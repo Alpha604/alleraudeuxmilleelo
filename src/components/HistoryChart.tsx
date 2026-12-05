@@ -796,15 +796,15 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
     });
 
     return (
-      <div className="rounded-xl sm:rounded-2xl border border-white/[0.1] bg-[#0e131d] p-2.5 sm:p-4 text-[11px] sm:text-xs shadow-2xl space-y-1.5 sm:space-y-3 min-w-[180px] max-w-[230px] sm:min-w-[260px] sm:max-w-none pointer-events-none">
+      <div className="rounded-xl sm:rounded-2xl border border-neutral-800 bg-[#0c0f14] p-2.5 sm:p-4 text-[11px] sm:text-xs shadow-2xl space-y-1.5 sm:space-y-3 min-w-[180px] max-w-[230px] sm:min-w-[260px] sm:max-w-none pointer-events-none">
         {/* Header with date and status badge */}
-        <div className="font-bold text-white capitalize border-b border-white/[0.08] pb-1.5 sm:pb-2 flex items-center justify-between gap-2">
+        <div className="font-bold text-white capitalize border-b border-neutral-800/80 pb-1.5 sm:pb-2 flex items-center justify-between gap-2">
           <span className="truncate">{fullDate}</span>
           <span
             className={`text-[9px] sm:text-[10px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded border shrink-0 ${
               pt.isDirectSync
-                ? 'bg-sky-400/15 text-sky-300 border-sky-400/30'
-                : 'bg-[#080b11] text-slate-400 border-white/[0.1]'
+                ? 'bg-[#facc15]/15 text-[#facc15] border-[#facc15]/30'
+                : 'bg-neutral-800 text-neutral-400 border-neutral-700'
             }`}
           >
             {pt.isDirectSync ? `${pt.mode || ''}` : 'Maintien'}
@@ -812,9 +812,9 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
         </div>
 
         {/* Ratings details */}
-        <div className="space-y-2 font-mono tabular-nums">
+        <div className="space-y-2 font-mono">
           <div className="flex items-center justify-between gap-4">
-            <span className="text-slate-400 flex items-center gap-1.5">
+            <span className="text-neutral-400 flex items-center gap-1.5">
               <span className={`h-2 w-2 rounded-full ${isLightTheme ? 'bg-slate-900' : 'bg-white'}`} />
               <span>Cible Théorique :</span>
             </span>
@@ -824,19 +824,19 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
           {realVal !== undefined && realVal !== null ? (
             <>
               <div className="flex items-center justify-between gap-4">
-                <span className="text-slate-400 flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-sky-400" />
+                <span className="text-neutral-400 flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#facc15]" />
                   <span>Votre Classement :</span>
                 </span>
-                <span className="font-bold text-sky-400">{realVal} Elo</span>
+                <span className="font-bold text-[#facc15]">{realVal} Elo</span>
               </div>
 
               {pt.dailyDelta !== null && pt.dailyDelta !== 0 && (
                 <div className="flex items-center justify-between gap-4 text-[11px]">
-                  <span className="text-slate-400">Évolution du jour :</span>
+                  <span className="text-neutral-400">Évolution du jour :</span>
                   <span
                     className={`font-bold ${
-                      pt.dailyDelta > 0 ? 'text-emerald-400' : 'text-rose-400'
+                      pt.dailyDelta > 0 ? 'text-[#10b981]' : 'text-[#ef4444]'
                     }`}
                   >
                     {pt.dailyDelta > 0 ? `+${pt.dailyDelta} pts` : `${pt.dailyDelta} pts`}
@@ -844,11 +844,11 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-4 pt-1.5 border-t border-white/[0.08]">
-                <span className="text-slate-400">Écart à la cible :</span>
+              <div className="flex items-center justify-between gap-4 pt-1.5 border-t border-neutral-800/80">
+                <span className="text-neutral-400">Écart à la cible :</span>
                 <span
                   className={`font-bold flex items-center gap-1 ${
-                    diff !== null && diff >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                    diff !== null && diff >= 0 ? 'text-[#10b981]' : 'text-[#ef4444]'
                   }`}
                 >
                   {diff !== null && diff >= 0 ? (
@@ -866,33 +866,33 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               </div>
             </>
           ) : (
-            <div className="pt-1 border-t border-white/[0.08] text-[11px] text-slate-400 italic">
+            <div className="pt-1 border-t border-neutral-800/80 text-[11px] text-neutral-400 italic">
               Projection future vers l&apos;objectif {targetElo} Elo
             </div>
           )}
 
           {showPuzzlesLine && pt.puzzlesElo !== null && (
-            <div className="flex items-center justify-between gap-4 pt-1.5 border-t border-white/[0.08]">
-              <span className="text-slate-400 flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#818cf8]" />
+            <div className="flex items-center justify-between gap-4 pt-1.5 border-t border-neutral-800/80">
+              <span className="text-neutral-400 flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#38bdf8]" />
                 <span>Problèmes (hors cadence) :</span>
               </span>
-              <span className="font-bold text-[#818cf8]">{pt.puzzlesElo}</span>
+              <span className="font-bold text-[#38bdf8]">{pt.puzzlesElo}</span>
             </div>
           )}
 
           {/* Special advance or delay milestone callout on tooltip */}
           {pt.dayKey === advanceMetric.equivalentDateKey && (
-            <div className="pt-2 border-t border-white/[0.08]">
+            <div className="pt-2 border-t border-neutral-800/80">
               {advanceMetric.isAhead ? (
-                <div className="rounded-xl bg-emerald-500/12 border border-emerald-500/35 p-2 text-[10px] text-emerald-400 font-semibold flex items-center gap-1.5">
+                <div className="rounded-xl bg-[#10b981]/15 border border-[#10b981]/40 p-2 text-[10px] text-[#10b981] font-bold flex items-center gap-1.5">
                   <Zap className="h-3.5 w-3.5 flex-shrink-0" />
-                  <span>Objectif théorique atteint en avance (+{advanceMetric.advanceDays} j)</span>
+                  <span>🚀 Objectif théorique atteint en avance (+{advanceMetric.advanceDays} j)</span>
                 </div>
               ) : advanceMetric.isBehind ? (
-                <div className="rounded-xl bg-rose-500/12 border border-rose-500/35 p-2 text-[10px] text-rose-400 font-semibold flex items-center gap-1.5">
+                <div className="rounded-xl bg-[#ef4444]/15 border border-[#ef4444]/40 p-2 text-[10px] text-[#ef4444] font-bold flex items-center gap-1.5">
                   <TrendingDown className="h-3.5 w-3.5 flex-shrink-0" />
-                  <span>Niveau théorique équivalent en retard ({advanceMetric.advanceDays} j)</span>
+                  <span>⚠️ Niveau théorique équivalent en retard ({advanceMetric.advanceDays} j)</span>
                 </div>
               ) : null}
             </div>
@@ -905,53 +905,53 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
   return (
     <div className="space-y-6">
       {/* 1. TOP HEADER & MAIN STATUS ROW */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-4 bg-[#0e131d] border border-white/[0.08] p-3.5 sm:p-5 rounded-2xl">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-4 bg-[#0d1117] border border-neutral-800 p-3 sm:p-5 rounded-2xl sm:rounded-3xl shadow-xl">
         <div className="hidden sm:block">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <h2 className="text-sm sm:text-lg font-bold text-white flex items-center gap-1.5 sm:gap-2">
-              <Compass className="h-4 w-4 sm:h-5 sm:w-5 text-sky-400" />
+            <h2 className="text-sm sm:text-lg font-black text-white flex items-center gap-1.5 sm:gap-2">
+              <Compass className="h-4 w-4 sm:h-5 sm:w-5 text-[#facc15]" />
               <span>Trajectoire Échiquéenne Complète</span>
             </h2>
-            <span className="text-[11px] font-mono text-slate-400 hidden sm:inline-block">
-              · Source : Journal ({dailyRecordsMap.size} relevés)
+            <span className="text-[10px] font-mono bg-neutral-900 text-[#facc15] font-bold px-2 py-0.5 rounded-full border border-neutral-800 hidden sm:inline-block">
+              Source : Journal ({dailyRecordsMap.size} relevés)
             </span>
-            <span className="text-[11px] font-mono text-slate-500 hidden md:inline-block">
-              · 1 point / jour + report plateau
+            <span className="text-[10px] font-mono bg-neutral-900 text-neutral-300 px-2 py-0.5 rounded-full border border-neutral-800 hidden md:inline-block">
+              1 point / jour + report plateau
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1 hidden sm:block">
+          <p className="text-xs text-neutral-400 mt-1 hidden sm:block">
             Alimenté en direct par le Journal Des Synchronisations Quotidiennes. Chaque journée sans relevé conserve votre classement précédent.
           </p>
         </div>
 
-        {/* Primary Status Chips */}
+        {/* Primary Status Chips (Blanc, Noir, Vert, Rouge, Jaune, Problèmes) */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#080b11] border border-white/[0.08] text-[11px] sm:text-xs font-mono tabular-nums">
-            <span className="text-slate-400">Actuel :</span>
-            <span className="font-bold text-sky-400">{currentRealElo} Elo</span>
+          <div className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#0c0f14] border border-neutral-800 text-[11px] sm:text-xs font-mono">
+            <span className="text-neutral-400">Actuel :</span>
+            <span className="font-bold text-[#facc15]">{currentRealElo} Elo</span>
           </div>
 
-          <div className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#080b11] border border-white/[0.08] text-[11px] sm:text-xs font-mono tabular-nums">
-            <span className="text-slate-400">Cible :</span>
+          <div className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#0c0f14] border border-neutral-800 text-[11px] sm:text-xs font-mono">
+            <span className="text-neutral-400">Cible :</span>
             <span className="font-bold text-white">{targetToday} Elo</span>
           </div>
 
           {currentPuzzlesElo !== null && (
             <div
-              className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-indigo-500/10 border border-indigo-400/30 text-[11px] sm:text-xs font-mono tabular-nums"
+              className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#38bdf8]/10 border border-[#38bdf8]/30 text-[11px] sm:text-xs font-mono"
               title="Score Problèmes (Tactique) — affiché dans le graphique uniquement, hors cadence"
             >
-              <Puzzle className="h-3 w-3 text-indigo-400" />
-              <span className="text-indigo-300/85">Problèmes :</span>
-              <span className="font-bold text-indigo-300">{currentPuzzlesElo}</span>
+              <Puzzle className="h-3 w-3 text-[#38bdf8]" />
+              <span className="text-sky-300/80">Problèmes :</span>
+              <span className="font-bold text-[#38bdf8]">{currentPuzzlesElo}</span>
             </div>
           )}
 
           <div
-            className={`flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold border tabular-nums ${
+            className={`flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border ${
               diffVsTarget >= 0
-                ? 'bg-emerald-500/12 text-emerald-400 border-emerald-500/30'
-                : 'bg-rose-500/12 text-rose-400 border-rose-500/30'
+                ? 'bg-[#10b981]/15 text-[#10b981] border-[#10b981]/30'
+                : 'bg-[#ef4444]/15 text-[#ef4444] border-[#ef4444]/30'
             }`}
           >
             {diffVsTarget >= 0 ? (
@@ -968,144 +968,144 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
           </div>
 
           {advanceMetric.isAhead && (
-            <div className="flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-emerald-500/12 text-emerald-400 border border-emerald-500/30 text-[11px] sm:text-xs font-semibold font-mono tabular-nums">
-              <Zap className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-400" />
+            <div className="flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30 text-[11px] sm:text-xs font-bold font-mono">
+              <Zap className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#10b981]" />
               <span>Avance : +{advanceMetric.advanceDays} j ({advanceMetric.equivalentDateLabel})</span>
             </div>
           )}
           {advanceMetric.isBehind && (
-            <div className="flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-rose-500/12 text-rose-400 border border-rose-500/30 text-[11px] sm:text-xs font-semibold font-mono tabular-nums">
-              <TrendingDown className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-rose-400" />
+            <div className="flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#ef4444]/15 text-[#ef4444] border border-[#ef4444]/30 text-[11px] sm:text-xs font-bold font-mono">
+              <TrendingDown className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#ef4444]" />
               <span>Retard : {advanceMetric.advanceDays} j ({advanceMetric.equivalentDateLabel})</span>
             </div>
           )}
         </div>
       </div>
 
-      {/* 2. ANALYTICS RIBBON */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+      {/* 2. ANALYTICS RIBBON (Optimized for Mobile 2x2 grid, Tablet & Desktop 6-col) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
         {/* Delta on period */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-3 sm:p-3.5 space-y-1">
-          <div className="text-[10px] uppercase font-semibold text-slate-400 flex items-center justify-between">
+        <div className="rounded-2xl border border-neutral-800 bg-[#0d1117] p-2.5 sm:p-3.5 space-y-0.5 sm:space-y-1">
+          <div className="text-[10px] uppercase font-bold text-neutral-400 flex items-center justify-between">
             <span>Évolution</span>
-            <Activity className="h-3.5 w-3.5 text-sky-400" />
+            <Activity className="h-3.5 w-3.5 text-[#facc15]" />
           </div>
-          <div className="text-base sm:text-lg font-bold font-mono tabular-nums">
+          <div className="text-base sm:text-lg font-black font-mono">
             <span
               className={
                 rangeKpis.netDelta > 0
-                  ? 'text-emerald-400'
+                  ? 'text-[#10b981]'
                   : rangeKpis.netDelta < 0
-                  ? 'text-rose-400'
+                  ? 'text-[#ef4444]'
                   : 'text-white'
               }
             >
               {rangeKpis.netDelta > 0 ? `+${rangeKpis.netDelta}` : rangeKpis.netDelta} pts
             </span>
           </div>
-          <div className="text-[10px] text-slate-400 hidden sm:block tabular-nums">
+          <div className="text-[10px] text-neutral-400 hidden sm:block">
             {rangeKpis.dailyRate > 0 ? `+${rangeKpis.dailyRate}` : rangeKpis.dailyRate} Elo/j. moy.
           </div>
         </div>
 
-        {/* Period Peak */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-3 sm:p-3.5 space-y-1 hidden sm:block">
-          <div className="text-[10px] uppercase font-semibold text-slate-400 flex items-center justify-between">
+        {/* Period Peak - Hidden on tiny mobile to keep clean 2x2 */}
+        <div className="rounded-2xl border border-neutral-800 bg-[#0d1117] p-2.5 sm:p-3.5 space-y-0.5 sm:space-y-1 hidden sm:block">
+          <div className="text-[10px] uppercase font-bold text-neutral-400 flex items-center justify-between">
             <span>Sommet Période</span>
-            <Trophy className="h-3.5 w-3.5 text-sky-400" />
+            <Trophy className="h-3.5 w-3.5 text-[#facc15]" />
           </div>
-          <div className="text-base sm:text-lg font-bold font-mono tabular-nums text-sky-400">
+          <div className="text-base sm:text-lg font-black font-mono text-[#facc15]">
             {rangeKpis.peak} Elo
           </div>
-          <div className="text-[10px] text-slate-400 tabular-nums">
+          <div className="text-[10px] text-neutral-400">
             Plancher : {rangeKpis.trough} Elo
           </div>
         </div>
 
-        {/* Activity & Regularity */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-3 sm:p-3.5 space-y-1 hidden sm:block">
-          <div className="text-[10px] uppercase font-semibold text-slate-400 flex items-center justify-between">
+        {/* Activity & Regularity - Hidden on tiny mobile to keep clean 2x2 */}
+        <div className="rounded-2xl border border-neutral-800 bg-[#0d1117] p-2.5 sm:p-3.5 space-y-0.5 sm:space-y-1 hidden sm:block">
+          <div className="text-[10px] uppercase font-bold text-neutral-400 flex items-center justify-between">
             <span>Activité Jouée</span>
-            <Flame className="h-3.5 w-3.5 text-indigo-400" />
+            <Flame className="h-3.5 w-3.5 text-[#facc15]" />
           </div>
-          <div className="text-base sm:text-lg font-bold font-mono tabular-nums text-white">
+          <div className="text-base sm:text-lg font-black font-mono text-white">
             {rangeKpis.playedDays} j.
           </div>
-          <div className="text-[10px] text-slate-400 tabular-nums">
+          <div className="text-[10px] text-neutral-400">
             {rangeKpis.carryoverDays} j. maintien
           </div>
         </div>
 
-        {/* Average difference vs Target */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-3 sm:p-3.5 space-y-1 hidden sm:block">
-          <div className="text-[10px] uppercase font-semibold text-slate-400 flex items-center justify-between">
+        {/* Average difference vs Target - Hidden on mobile phone */}
+        <div className="rounded-2xl border border-neutral-800 bg-[#0d1117] p-2.5 sm:p-3.5 space-y-0.5 sm:space-y-1 hidden sm:block">
+          <div className="text-[10px] uppercase font-bold text-neutral-400 flex items-center justify-between">
             <span>Écart Moyen</span>
-            <Target className="h-3.5 w-3.5 text-sky-400" />
+            <Target className="h-3.5 w-3.5 text-[#facc15]" />
           </div>
           <div
-            className={`text-base sm:text-lg font-bold font-mono tabular-nums ${
-              rangeKpis.avgDiff >= 0 ? 'text-emerald-400' : 'text-rose-400'
+            className={`text-base sm:text-lg font-black font-mono ${
+              rangeKpis.avgDiff >= 0 ? 'text-[#10b981]' : 'text-[#ef4444]'
             }`}
           >
             {rangeKpis.avgDiff >= 0 ? `+${rangeKpis.avgDiff}` : rangeKpis.avgDiff} pts
           </div>
-          <div className="text-[10px] text-slate-400">
+          <div className="text-[10px] text-neutral-400">
             Face à la cible
           </div>
         </div>
 
-        {/* Required Pace for 2000 */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-3 sm:p-3.5 space-y-1 hidden sm:block">
-          <div className="text-[10px] uppercase font-semibold text-slate-400 flex items-center justify-between">
+        {/* Required Pace for 2000 - Hidden on mobile phone */}
+        <div className="rounded-2xl border border-neutral-800 bg-[#0d1117] p-2.5 sm:p-3.5 space-y-0.5 sm:space-y-1 hidden sm:block">
+          <div className="text-[10px] uppercase font-bold text-neutral-400 flex items-center justify-between">
             <span>Rythme Requis</span>
-            <Zap className="h-3.5 w-3.5 text-sky-400" />
+            <Zap className="h-3.5 w-3.5 text-[#facc15]" />
           </div>
-          <div className="text-base sm:text-lg font-bold font-mono tabular-nums text-sky-400">
+          <div className="text-base sm:text-lg font-black font-mono text-[#facc15]">
             +{projectionInfo.requiredRatePerWeek} pts/sem.
           </div>
-          <div className="text-[10px] text-slate-400 tabular-nums">
+          <div className="text-[10px] text-neutral-400">
             {projectionInfo.pointsRemaining} pts restants
           </div>
         </div>
 
         {/* Projected Completion Date */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-3 sm:p-3.5 space-y-1">
-          <div className="text-[10px] uppercase font-semibold text-slate-400 flex items-center justify-between">
+        <div className="rounded-2xl border border-neutral-800 bg-[#0d1117] p-2.5 sm:p-3.5 space-y-0.5 sm:space-y-1">
+          <div className="text-[10px] uppercase font-bold text-neutral-400 flex items-center justify-between">
             <span>Projection 2000</span>
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#10b981]" />
           </div>
           <div className="text-xs sm:text-sm font-bold font-mono text-white truncate pt-0.5">
             {projectionInfo.projectedDateStr}
           </div>
-          <div className="text-[10px] text-slate-400 hidden sm:block">
+          <div className="text-[10px] text-neutral-400 hidden sm:block">
             Au rythme observé
           </div>
         </div>
       </div>
 
-      {/* Advance / Retard Calendar Alert Banner */}
+      {/* Advance / Retard Calendar Alert Banner - Hidden on mobile phone (< sm), visible on Tablet & Desktop */}
       {advanceMetric.isAhead && (
-        <div className="hidden sm:flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-500/10 border border-emerald-500/30 p-3 sm:p-4 rounded-2xl">
+        <div className="hidden sm:flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#10b981]/10 border border-[#10b981]/30 p-3 sm:p-4 rounded-2xl sm:rounded-3xl shadow-lg">
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 rounded-xl bg-emerald-500/15 text-emerald-400 flex-shrink-0">
+            <div className="p-2 sm:p-2.5 rounded-xl bg-[#10b981]/20 text-[#10b981] flex-shrink-0">
               <Zap className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div>
               <div className="text-xs font-bold text-white flex flex-wrap items-center gap-1.5">
                 <span>Avance Validée</span>
-                <span className="text-[10px] font-mono text-emerald-400 font-semibold">
-                  · +{advanceMetric.advanceDays} jours d&apos;avance
+                <span className="text-[10px] font-mono bg-[#10b981]/20 text-[#10b981] px-2 py-0.5 rounded-full border border-[#10b981]/40 font-bold">
+                  +{advanceMetric.advanceDays} jours d&apos;avance
                 </span>
               </div>
-              <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">
-                Votre Elo actuel de <strong className="text-sky-400">{currentRealElo}</strong> correspond à la cible du <strong className="text-emerald-400">{advanceMetric.equivalentDateLabel}</strong>.
+              <p className="text-[11px] sm:text-xs text-neutral-300 mt-0.5">
+                Votre Elo actuel de <strong className="text-[#facc15]">{currentRealElo}</strong> correspond à la cible du <strong className="text-[#10b981]">{advanceMetric.equivalentDateLabel}</strong>.
               </p>
             </div>
           </div>
           {markerIndex >= 0 && (
             <button
               onClick={handleFocusMarker}
-              className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-emerald-400 text-[#080b11] font-bold text-xs hover:bg-emerald-300 transition-all flex items-center justify-center gap-1.5 flex-shrink-0 min-h-[38px]"
+              className="w-full sm:w-auto px-3 py-2 rounded-xl bg-[#10b981] text-black font-black text-xs hover:bg-[#10b981]/90 transition-all flex items-center justify-center gap-1.5 shadow-md flex-shrink-0 min-h-[38px]"
               title="Centrer le graphique sur la barre d'avance"
             >
               <Eye className="h-3.5 w-3.5" />
@@ -1116,27 +1116,27 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
       )}
 
       {advanceMetric.isBehind && (
-        <div className="hidden sm:flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-rose-500/10 border border-rose-500/30 p-3 sm:p-4 rounded-2xl">
+        <div className="hidden sm:flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#ef4444]/10 border border-[#ef4444]/30 p-3 sm:p-4 rounded-2xl sm:rounded-3xl shadow-lg">
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 rounded-xl bg-rose-500/15 text-rose-400 flex-shrink-0">
+            <div className="p-2 sm:p-2.5 rounded-xl bg-[#ef4444]/20 text-[#ef4444] flex-shrink-0">
               <TrendingDown className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div>
               <div className="text-xs font-bold text-white flex flex-wrap items-center gap-1.5">
                 <span>Retard Constaté</span>
-                <span className="text-[10px] font-mono text-rose-400 font-semibold">
-                  · {advanceMetric.advanceDays} jours de retard
+                <span className="text-[10px] font-mono bg-[#ef4444]/20 text-[#ef4444] px-2 py-0.5 rounded-full border border-[#ef4444]/40 font-bold">
+                  {advanceMetric.advanceDays} jours de retard
                 </span>
               </div>
-              <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">
-                Votre Elo actuel de <strong className="text-sky-400">{currentRealElo}</strong> équivaut au niveau du <strong className="text-rose-400">{advanceMetric.equivalentDateLabel}</strong>.
+              <p className="text-[11px] sm:text-xs text-neutral-300 mt-0.5">
+                Votre Elo actuel de <strong className="text-[#facc15]">{currentRealElo}</strong> équivaut au niveau du <strong className="text-[#ef4444]">{advanceMetric.equivalentDateLabel}</strong>.
               </p>
             </div>
           </div>
           {markerIndex >= 0 && (
             <button
               onClick={handleFocusMarker}
-              className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-rose-500 text-white font-bold text-xs hover:bg-rose-400 transition-all flex items-center justify-center gap-1.5 flex-shrink-0 min-h-[38px]"
+              className="w-full sm:w-auto px-3 py-2 rounded-xl bg-[#ef4444] text-white font-black text-xs hover:bg-[#ef4444]/90 transition-all flex items-center justify-center gap-1.5 shadow-md flex-shrink-0 min-h-[38px]"
               title="Centrer le graphique sur la barre de retard"
             >
               <Eye className="h-3.5 w-3.5" />
@@ -1146,14 +1146,14 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
         </div>
       )}
 
-      {/* 3. MULTI-LEVEL FILTER & ZOOM TOOLBAR */}
-      <div className="bg-[#0e131d] border border-white/[0.08] p-3.5 sm:p-4 rounded-2xl space-y-3">
+      {/* 3. MULTI-LEVEL FILTER & ZOOM TOOLBAR - Touch & Mobile Optimized */}
+      <div className="bg-[#0d1117] border border-neutral-800 p-3 sm:p-4 rounded-2xl sm:rounded-3xl space-y-3">
         {/* Row 1: Mode selector + Timeframe presets */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-3">
           {/* Mode Selector + Non-cadence Problèmes toggle */}
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 md:pb-0">
-            <span className="text-[11px] sm:text-xs font-semibold text-slate-400 mr-1 flex items-center gap-1 shrink-0">
-              <SlidersHorizontal className="h-3.5 w-3.5 text-sky-400" />
+            <span className="text-[11px] sm:text-xs font-bold text-neutral-400 mr-1 flex items-center gap-1 shrink-0">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[#facc15]" />
               <span className="hidden sm:inline">Cadence :</span>
             </span>
             {[
@@ -1165,10 +1165,10 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               <button
                 key={m.id}
                 onClick={() => setSelectedMode(m.id as ModeFilter)}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 min-h-[36px] ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 min-h-[36px] ${
                   selectedMode === m.id
-                    ? 'bg-sky-400 text-[#080b11] font-bold'
-                    : 'bg-[#080b11] text-slate-300 hover:text-white border border-white/[0.08]'
+                    ? 'bg-[#facc15] text-black shadow-md'
+                    : 'bg-[#0c0f14] text-neutral-300 hover:text-white border border-neutral-800'
                 }`}
               >
                 <span className="sm:hidden">{m.label}</span>
@@ -1176,27 +1176,27 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               </button>
             ))}
 
-            <span aria-hidden="true" className="h-5 w-px bg-white/[0.08] mx-1 shrink-0" />
+            <span aria-hidden="true" className="h-5 w-px bg-neutral-800 mx-1 shrink-0" />
 
             <button
               onClick={() => setShowPuzzlesLine(!showPuzzlesLine)}
               title="Afficher/masquer la courbe Problèmes dans le graphique (hors cadence)"
-              className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 min-h-[36px] flex items-center gap-1.5 border ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 min-h-[36px] flex items-center gap-1.5 border ${
                 showPuzzlesLine
-                  ? 'bg-indigo-500/15 text-indigo-300 border-indigo-400/40'
-                  : 'bg-[#080b11] text-slate-500 hover:text-slate-300 border-white/[0.08] line-through'
+                  ? 'bg-[#38bdf8]/15 text-[#38bdf8] border-[#38bdf8]/40 shadow-sm'
+                  : 'bg-[#0c0f14] text-neutral-500 hover:text-neutral-300 border-neutral-800 line-through'
               }`}
             >
               <Puzzle className="h-3.5 w-3.5" />
               <span>Problèmes</span>
-              <span className="hidden xl:inline text-[10px] font-normal text-indigo-300/75">(hors cadence)</span>
+              <span className="hidden xl:inline text-[10px] font-normal text-sky-300/70">(hors cadence)</span>
             </button>
           </div>
 
-          {/* Quick presets */}
+          {/* Quick presets (Responsive filtering) */}
           <div className="flex items-center gap-1 overflow-x-auto scrollbar-none pb-1 md:pb-0">
-            <span className="text-[11px] sm:text-xs font-semibold text-slate-400 mr-1 flex items-center gap-1 shrink-0">
-              <Calendar className="h-3.5 w-3.5 text-sky-400" />
+            <span className="text-[11px] sm:text-xs font-bold text-neutral-400 mr-1 flex items-center gap-1 shrink-0">
+              <Calendar className="h-3.5 w-3.5 text-[#facc15]" />
               <span className="hidden sm:inline">Période :</span>
             </span>
             {[
@@ -1213,12 +1213,12 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               <button
                 key={p.id}
                 onClick={() => applyPreset(p.id as QuickPreset)}
-                className={`px-2 sm:px-2.5 py-1 rounded-lg text-xs font-medium transition-all shrink-0 min-h-[34px] ${
+                className={`px-2 sm:px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 min-h-[34px] ${
                   !p.always ? 'hidden sm:inline-block' : 'inline-block'
                 } ${
                   activePreset === p.id
-                    ? 'bg-sky-400/15 text-sky-300 border border-sky-400/40 font-semibold'
-                    : 'bg-[#080b11] text-slate-400 hover:text-white border border-white/[0.08]'
+                    ? 'bg-neutral-800 text-[#facc15] border border-[#facc15]/40 font-bold'
+                    : 'bg-[#0c0f14] text-neutral-400 hover:text-white border border-neutral-800/80'
                 }`}
               >
                 <span className="sm:hidden">{p.label}</span>
@@ -1229,17 +1229,17 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
         </div>
 
         {/* Row 2: Zoom controls (+, -, Pan, Reset) + Visual Layers Toggles */}
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pt-2.5 sm:pt-3 border-t border-white/[0.08]">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pt-2.5 sm:pt-3 border-t border-neutral-800/80">
           {/* Zoom Buttons */}
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="text-[11px] sm:text-xs font-semibold text-slate-400 mr-0.5 flex items-center gap-1">
-              <ZoomIn className="h-3.5 w-3.5 text-sky-400" />
+            <span className="text-[11px] sm:text-xs font-bold text-neutral-400 mr-0.5 flex items-center gap-1">
+              <ZoomIn className="h-3.5 w-3.5 text-[#facc15]" />
               <span className="hidden sm:inline">Zoom :</span>
             </span>
 
             <button
               onClick={() => handlePan('left')}
-              className="px-2 sm:px-2.5 py-1 rounded-lg bg-[#080b11] border border-white/[0.08] text-slate-300 hover:text-white text-xs font-semibold transition-all flex items-center gap-0.5 min-h-[34px]"
+              className="px-2 sm:px-2.5 py-1 rounded-lg bg-[#0c0f14] border border-neutral-800 text-neutral-300 hover:text-white text-xs font-bold transition-all flex items-center gap-0.5 min-h-[34px]"
               title="Décaler vers le passé"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
@@ -1248,25 +1248,25 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
 
             <button
               onClick={handleZoomIn}
-              className="px-2 sm:px-2.5 py-1 rounded-lg bg-[#080b11] border border-white/[0.08] text-slate-200 hover:text-white hover:border-sky-400/50 text-xs font-semibold transition-all flex items-center gap-0.5 min-h-[34px]"
+              className="px-2 sm:px-2.5 py-1 rounded-lg bg-[#0c0f14] border border-neutral-800 text-neutral-200 hover:text-white hover:border-[#facc15]/50 text-xs font-bold transition-all flex items-center gap-0.5 min-h-[34px]"
               title="Zoomer (+)"
             >
-              <ZoomIn className="h-3.5 w-3.5 text-sky-400" />
+              <ZoomIn className="h-3.5 w-3.5 text-[#facc15]" />
               <span>+</span>
             </button>
 
             <button
               onClick={handleZoomOut}
-              className="px-2 sm:px-2.5 py-1 rounded-lg bg-[#080b11] border border-white/[0.08] text-slate-200 hover:text-white hover:border-sky-400/50 text-xs font-semibold transition-all flex items-center gap-0.5 min-h-[34px]"
+              className="px-2 sm:px-2.5 py-1 rounded-lg bg-[#0c0f14] border border-neutral-800 text-neutral-200 hover:text-white hover:border-[#facc15]/50 text-xs font-bold transition-all flex items-center gap-0.5 min-h-[34px]"
               title="Dézoomer (-)"
             >
-              <ZoomOut className="h-3.5 w-3.5 text-sky-400" />
+              <ZoomOut className="h-3.5 w-3.5 text-[#facc15]" />
               <span>-</span>
             </button>
 
             <button
               onClick={() => handlePan('right')}
-              className="px-2 sm:px-2.5 py-1 rounded-lg bg-[#080b11] border border-white/[0.08] text-slate-300 hover:text-white text-xs font-semibold transition-all flex items-center gap-0.5 min-h-[34px]"
+              className="px-2 sm:px-2.5 py-1 rounded-lg bg-[#0c0f14] border border-neutral-800 text-neutral-300 hover:text-white text-xs font-bold transition-all flex items-center gap-0.5 min-h-[34px]"
               title="Décaler vers le futur"
             >
               <span className="hidden sm:inline">Futur</span>
@@ -1275,7 +1275,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
 
             <button
               onClick={() => applyPreset('full')}
-              className="px-2 sm:px-2.5 py-1 rounded-lg bg-[#080b11] border border-white/[0.1] text-slate-400 hover:text-white text-xs font-medium transition-all min-h-[34px]"
+              className="px-2 sm:px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-400 hover:text-white text-xs font-medium transition-all min-h-[34px]"
               title="Réinitialiser le zoom"
             >
               Reset
@@ -1285,7 +1285,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               advanceMetric.isAhead ? (
                 <button
                   onClick={handleFocusMarker}
-                  className="px-2 sm:px-2.5 py-1 rounded-lg bg-emerald-500/12 border border-emerald-500/35 text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold transition-all flex items-center gap-1 min-h-[34px]"
+                  className="px-2 sm:px-2.5 py-1 rounded-lg bg-[#10b981]/15 border border-[#10b981]/40 text-[#10b981] hover:bg-[#10b981]/25 text-xs font-bold transition-all flex items-center gap-1 shadow-sm min-h-[34px]"
                   title="Centrer la vue sur votre date d'avance"
                 >
                   <Zap className="h-3.5 w-3.5" />
@@ -1294,7 +1294,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               ) : advanceMetric.isBehind ? (
                 <button
                   onClick={handleFocusMarker}
-                  className="px-2 sm:px-2.5 py-1 rounded-lg bg-rose-500/12 border border-rose-500/35 text-rose-400 hover:bg-rose-500/20 text-xs font-semibold transition-all flex items-center gap-1 min-h-[34px]"
+                  className="px-2 sm:px-2.5 py-1 rounded-lg bg-[#ef4444]/15 border border-[#ef4444]/40 text-[#ef4444] hover:bg-[#ef4444]/25 text-xs font-bold transition-all flex items-center gap-1 shadow-sm min-h-[34px]"
                   title="Centrer la vue sur votre date de retard"
                 >
                   <TrendingDown className="h-3.5 w-3.5" />
@@ -1303,15 +1303,15 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               ) : null
             )}
 
-            <span className="text-[11px] font-mono text-slate-400 ml-2 hidden lg:inline-block tabular-nums">
+            <span className="text-[11px] font-mono text-neutral-400 ml-2 hidden lg:inline-block">
               {visiblePoints.length} jours ({visiblePoints[0]?.dateLabel} → {visiblePoints[visiblePoints.length - 1]?.dateLabel})
             </span>
           </div>
 
-          {/* Visual Layer Toggles */}
+          {/* Visual Layer Toggles - Hidden on mobile phone (< sm) */}
           <div className="hidden sm:flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="text-[11px] sm:text-xs font-semibold text-slate-400 mr-0.5 flex items-center gap-1">
-              <Layers className="h-3.5 w-3.5 text-sky-400" />
+            <span className="text-[11px] sm:text-xs font-bold text-neutral-400 mr-0.5 flex items-center gap-1">
+              <Layers className="h-3.5 w-3.5 text-[#facc15]" />
               <span className="hidden sm:inline">Couches :</span>
             </span>
 
@@ -1320,9 +1320,9 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition-all min-h-[32px] ${
                 showAdvanceMarker
                   ? advanceMetric.isAhead
-                    ? 'bg-emerald-500/12 text-emerald-400 border-emerald-500/35 font-semibold'
-                    : 'bg-rose-500/12 text-rose-400 border-rose-500/35 font-semibold'
-                  : 'bg-[#080b11] text-slate-500 border-white/[0.08] line-through'
+                    ? 'bg-[#10b981]/15 text-[#10b981] border-[#10b981]/40 font-bold'
+                    : 'bg-[#ef4444]/15 text-[#ef4444] border-[#ef4444]/40 font-bold'
+                  : 'bg-[#0c0f14] text-neutral-500 border-neutral-800 line-through'
               }`}
               title="Afficher/masquer la barre verticale d'avance ou de retard calendrier"
             >
@@ -1333,8 +1333,8 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               onClick={() => setShowTargetLine(!showTargetLine)}
               className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition-all min-h-[32px] ${
                 showTargetLine
-                  ? 'bg-white/10 text-white border-white/25'
-                  : 'bg-[#080b11] text-slate-500 border-white/[0.08] line-through'
+                  ? 'bg-white/10 text-white border-white/30'
+                  : 'bg-[#0c0f14] text-neutral-500 border-neutral-800 line-through'
               }`}
             >
               Cible
@@ -1344,8 +1344,8 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               onClick={() => setShowGrid(!showGrid)}
               className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition-all min-h-[32px] ${
                 showGrid
-                  ? 'bg-white/[0.08] text-white border-white/[0.14]'
-                  : 'bg-[#080b11] text-slate-500 border-white/[0.08]'
+                  ? 'bg-neutral-800 text-white border-neutral-700'
+                  : 'bg-[#0c0f14] text-neutral-500 border-neutral-800'
               }`}
             >
               Grille
@@ -1355,8 +1355,8 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               onClick={() => setShowAreaGlow(!showAreaGlow)}
               className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition-all min-h-[32px] hidden sm:inline-block ${
                 showAreaGlow
-                  ? 'bg-sky-400/12 text-sky-300 border-sky-400/35'
-                  : 'bg-[#080b11] text-slate-500 border-white/[0.08] line-through'
+                  ? 'bg-[#facc15]/10 text-[#facc15] border-[#facc15]/30'
+                  : 'bg-[#0c0f14] text-neutral-500 border-neutral-800 line-through'
               }`}
             >
               Lueur
@@ -1366,8 +1366,8 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               onClick={() => setShowPuzzlesLine(!showPuzzlesLine)}
               className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition-all min-h-[32px] ${
                 showPuzzlesLine
-                  ? 'bg-indigo-500/15 text-indigo-300 border-indigo-400/40 font-semibold'
-                  : 'bg-[#080b11] text-slate-500 border-white/[0.08] line-through'
+                  ? 'bg-[#38bdf8]/15 text-[#38bdf8] border-[#38bdf8]/40 font-bold'
+                  : 'bg-[#0c0f14] text-neutral-500 border-neutral-800 line-through'
               }`}
               title="Courbe Problèmes (hors cadence)"
             >
@@ -1378,8 +1378,8 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               onClick={() => setShowBrush(!showBrush)}
               className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition-all min-h-[32px] hidden md:inline-block ${
                 showBrush
-                  ? 'bg-white/[0.08] text-white border-white/[0.14]'
-                  : 'bg-[#080b11] text-slate-500 border-white/[0.08]'
+                  ? 'bg-neutral-800 text-white border-neutral-700'
+                  : 'bg-[#0c0f14] text-neutral-500 border-neutral-800'
               }`}
             >
               Slider
@@ -1389,53 +1389,53 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
       </div>
 
       {/* 4. MAIN RECHARTS COMPOSED CHART WITH BRUSH ZOOM */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-3 sm:p-5 space-y-3 sm:space-y-4">
+      <div className="rounded-2xl sm:rounded-3xl border border-neutral-800 bg-[#0c0f14] p-3 sm:p-6 shadow-2xl space-y-3 sm:space-y-4">
         {/* Chart Title & Legend */}
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-2.5 border-b border-white/[0.06]">
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-sky-400" />
-            <span className="text-[11px] sm:text-xs font-semibold text-white uppercase tracking-wider">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-2 border-b border-neutral-800/80">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <span className="h-2 w-2 rounded-full bg-[#facc15] animate-ping" />
+            <span className="text-[11px] sm:text-xs font-bold text-white uppercase tracking-wider">
               Graphique Dynamique
             </span>
-            <span className="text-[10px] font-mono text-slate-400 bg-[#080b11] px-2 py-0.5 rounded border border-white/[0.08] hidden sm:inline-block">
+            <span className="text-[10px] font-mono text-neutral-400 bg-neutral-900 px-2 py-0.5 rounded border border-neutral-800 hidden sm:inline-block">
               Glissez le curseur en bas pour naviguer
             </span>
           </div>
 
           {/* Color Legend */}
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-4 text-[11px] sm:text-xs font-mono tabular-nums">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-4 text-[11px] sm:text-xs font-mono">
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-[#38bdf8]" />
-              <span className="text-sky-400 font-semibold">Elo Réel</span>
+              <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-[#facc15]" />
+              <span className="text-[#facc15] font-bold">Elo Réel</span>
             </div>
             {showPuzzlesLine && currentPuzzlesElo !== null && (
               <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-[#818cf8]" />
-                <span className="text-indigo-400 font-semibold">Problèmes (hors cadence)</span>
+                <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-[#38bdf8]" />
+                <span className="text-[#38bdf8] font-bold">Problèmes (hors cadence)</span>
               </div>
             )}
             {showTargetLine && (
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <span
                   className={`h-1 sm:h-1.5 w-4 sm:w-5 border-b-2 border-dashed ${
-                    isLightTheme ? 'border-slate-900' : 'border-white/80'
+                    isLightTheme ? 'border-slate-900' : 'border-white'
                   }`}
                 />
-                <span className="text-slate-200">Cible Linéaire</span>
+                <span className="text-white">Cible Linéaire</span>
               </div>
             )}
             {showAdvanceMarker && (
               advanceMetric.isAhead ? (
                 <div className="flex items-center gap-1.5 sm:gap-2">
                   <span className="h-1.5 sm:h-2 w-3 sm:w-4 border-b-2 border-dashed border-[#10b981]" />
-                  <span className="text-emerald-400 font-semibold">
+                  <span className="text-[#10b981] font-bold">
                     Avance (+{advanceMetric.advanceDays} j)
                   </span>
                 </div>
               ) : advanceMetric.isBehind ? (
                 <div className="flex items-center gap-1.5 sm:gap-2">
                   <span className="h-1.5 sm:h-2 w-3 sm:w-4 border-b-2 border-dashed border-[#ef4444]" />
-                  <span className="text-rose-400 font-semibold">
+                  <span className="text-[#ef4444] font-bold">
                     Retard ({advanceMetric.advanceDays} j)
                   </span>
                 </div>
@@ -1452,18 +1452,18 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               margin={{ top: 15, right: 16, left: 2, bottom: showBrush ? 20 : 16 }}
             >
               <defs>
-                {/* Cobalt Sky glow gradient under real Elo */}
+                {/* Yellow glow gradient under real Elo */}
                 <linearGradient id="eloGlow" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.22} />
-                  <stop offset="60%" stopColor="#38bdf8" stopOpacity={0.05} />
-                  <stop offset="100%" stopColor="#38bdf8" stopOpacity={0.0} />
+                  <stop offset="0%" stopColor="#facc15" stopOpacity={0.25} />
+                  <stop offset="60%" stopColor="#facc15" stopOpacity={0.05} />
+                  <stop offset="100%" stopColor="#facc15" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
 
               {/* Grid */}
               {showGrid && (
                 <CartesianGrid
-                  stroke={isLightTheme ? '#e2e8f0' : '#1a2232'}
+                  stroke={isLightTheme ? '#e2e8f0' : '#1c2430'}
                   strokeDasharray="3 3"
                   vertical={false}
                 />
@@ -1502,12 +1502,12 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               {showTodayMarker && visiblePoints.some((p) => p.dayKey === todayKey) && (
                 <ReferenceLine
                   x={todayKey}
-                  stroke={isLightTheme ? '#0284c7' : '#38bdf8'}
+                  stroke={isLightTheme ? '#b45309' : '#facc15'}
                   strokeDasharray="4 4"
                   strokeWidth={1.5}
                   label={{
                     value: "Aujourd'hui",
-                    fill: isLightTheme ? '#0284c7' : '#38bdf8',
+                    fill: isLightTheme ? '#b45309' : '#facc15',
                     fontSize: 10,
                     position: 'insideTopRight',
                     fontWeight: 'bold',
@@ -1515,7 +1515,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                 />
               )}
 
-              {/* Vertical Reference Line: Ahead (Green) or Behind (Red) target date */}
+              {/* Vertical Reference Line: Ahead (Green) or Behind (Red) target date - No shaded area */}
               {showAdvanceMarker && visiblePoints.some((p) => p.dayKey === advanceMetric.equivalentDateKey) && (
                 advanceMetric.isAhead ? (
                   <ReferenceLine
@@ -1551,12 +1551,12 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               {/* Departure Line (Mode specific: Blitz 1458, Rapid 1289, Bullet 1500) */}
               <ReferenceLine
                 y={effectiveStartElo}
-                stroke={isLightTheme ? '#0f172a' : '#f8fafc'}
+                stroke={isLightTheme ? '#0f172a' : '#ffffff'}
                 strokeDasharray="4 4"
-                strokeOpacity={isLightTheme ? 0.35 : 0.35}
+                strokeOpacity={isLightTheme ? 0.35 : 0.4}
                 label={{
                   value: `Départ ${effectiveStartElo} Elo`,
-                  fill: isLightTheme ? '#0f172a' : '#e2e8f0',
+                  fill: isLightTheme ? '#0f172a' : '#ffffff',
                   fontSize: 10,
                   position: 'insideTopLeft',
                 }}
@@ -1565,12 +1565,12 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               {/* Target 2000 Line */}
               <ReferenceLine
                 y={targetElo}
-                stroke={isLightTheme ? '#0284c7' : '#38bdf8'}
+                stroke={isLightTheme ? '#b45309' : '#facc15'}
                 strokeDasharray="5 5"
                 strokeWidth={1.5}
                 label={{
-                  value: `Objectif ${targetElo} Elo`,
-                  fill: isLightTheme ? '#0284c7' : '#38bdf8',
+                  value: `Objectif ${targetElo} Elo 🏆`,
+                  fill: isLightTheme ? '#b45309' : '#facc15',
                   fontSize: 10,
                   fontWeight: 'bold',
                   position: 'insideTopLeft',
@@ -1583,7 +1583,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                   <ReferenceLine
                     key={m}
                     y={m}
-                    stroke={isLightTheme ? '#cbd5e1' : '#263145'}
+                    stroke={isLightTheme ? '#cbd5e1' : '#334155'}
                     strokeDasharray="2 4"
                     label={{
                       value: `${m}`,
@@ -1617,8 +1617,8 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                   type="linear"
                   dataKey="targetElo"
                   name="Cible Théorique"
-                  stroke={isLightTheme ? '#0f172a' : '#f8fafc'}
-                  strokeOpacity={isLightTheme ? 0.65 : 0.85}
+                  stroke={isLightTheme ? '#0f172a' : '#ffffff'}
+                  strokeOpacity={isLightTheme ? 0.65 : 0.9}
                   strokeWidth={1.8}
                   strokeDasharray="6 6"
                   dot={false}
@@ -1632,8 +1632,8 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                 type="monotone"
                 dataKey="realElo"
                 name="Votre Elo Réel"
-                stroke={isLightTheme ? '#0284c7' : '#38bdf8'}
-                strokeWidth={2.75}
+                stroke={isLightTheme ? '#d97706' : '#facc15'}
+                strokeWidth={3}
                 connectNulls={true}
                 /* Custom dot renderer: distinct style for direct sync vs carryover */
                 dot={(props: any) => {
@@ -1647,8 +1647,8 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                     return null;
                   }
 
-                  const dotFill = isLightTheme ? '#0284c7' : '#38bdf8';
-                  const dotStroke = isLightTheme ? '#ffffff' : '#0e131d';
+                  const dotFill = isLightTheme ? '#d97706' : '#facc15';
+                  const dotStroke = isLightTheme ? '#ffffff' : '#0c0f14';
 
                   // Direct sync day: larger prominent dot
                   if (payload.isDirectSync) {
@@ -1681,7 +1681,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                 }}
                 activeDot={{
                   r: 6,
-                  fill: isLightTheme ? '#0284c7' : '#38bdf8',
+                  fill: isLightTheme ? '#d97706' : '#facc15',
                   stroke: isLightTheme ? '#0f172a' : '#ffffff',
                   strokeWidth: 2,
                 }}
@@ -1694,7 +1694,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                   type="monotone"
                   dataKey="puzzlesElo"
                   name="Problèmes (hors cadence)"
-                  stroke={isLightTheme ? '#4f46e5' : '#818cf8'}
+                  stroke={isLightTheme ? '#0284c7' : '#38bdf8'}
                   strokeWidth={2.2}
                   strokeDasharray="4 3"
                   connectNulls={true}
@@ -1706,8 +1706,8 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                     if (!showAllDots && !payload.isDirectPuzzleSync) {
                       return null;
                     }
-                    const puzFill = isLightTheme ? '#4f46e5' : '#818cf8';
-                    const puzStroke = isLightTheme ? '#ffffff' : '#0e131d';
+                    const puzFill = isLightTheme ? '#0284c7' : '#38bdf8';
+                    const puzStroke = isLightTheme ? '#ffffff' : '#0c0f14';
                     if (payload.isDirectPuzzleSync) {
                       return (
                         <circle
@@ -1736,7 +1736,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                   }}
                   activeDot={{
                     r: 5.5,
-                    fill: isLightTheme ? '#4f46e5' : '#818cf8',
+                    fill: isLightTheme ? '#0284c7' : '#38bdf8',
                     stroke: isLightTheme ? '#0f172a' : '#ffffff',
                     strokeWidth: 2,
                   }}
@@ -1744,7 +1744,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                 />
               )}
 
-              {/* Recharts Brush component with wide handles and safe bounds */}
+              {/* Recharts Brush component with wide handles and safe bounds (never truncated) */}
               {showBrush && (
                 <Brush
                   dataKey="dayKey"
@@ -1752,8 +1752,8 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                   height={40}
                   travellerWidth={18}
                   padding={{ top: 4, bottom: 4, left: 4, right: 4 }}
-                  stroke={isLightTheme ? '#0284c7' : '#38bdf8'}
-                  fill={isLightTheme ? '#f1f5f9' : '#080b11'}
+                  stroke={isLightTheme ? '#b45309' : '#facc15'}
+                  fill={isLightTheme ? '#f1f5f9' : '#090d14'}
                   tickFormatter={(key: string) => {
                     const [y, m, d] = key.split('-').map(Number);
                     const dt = new Date(y, m - 1, d);
@@ -1767,23 +1767,23 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
 
         {/* Finger-Friendly Timeline Range Scrubber (Controls full timeline smoothly on mobile & PC) */}
         {allChartData.length > 2 && (
-          <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-3 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
-              <span className="text-slate-400 flex items-center gap-1.5">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-sky-400" />
+          <div className="rounded-2xl border border-neutral-800/90 bg-neutral-950/70 p-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+              <span className="text-neutral-400 flex items-center gap-1.5">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[#facc15]" />
                 <span>Fenêtre :</span>
                 <strong className="text-white">
                   {visiblePoints[0]?.dateLabel} → {visiblePoints[visiblePoints.length - 1]?.dateLabel}
                 </strong>
               </span>
-              <span className="text-sky-400 font-semibold shrink-0">
+              <span className="text-[#facc15] font-bold shrink-0">
                 {visiblePoints.length} j.
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="flex items-center gap-2.5 text-[11px] text-slate-400">
-                <span className="w-12 shrink-0 font-semibold text-slate-300">Début</span>
+              <label className="flex items-center gap-2.5 text-[11px] text-neutral-400">
+                <span className="w-12 shrink-0 font-bold text-neutral-300">Début</span>
                 <input
                   type="range"
                   min={0}
@@ -1798,12 +1798,12 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                     }));
                   }}
                   aria-label="Date de début du graphique"
-                  className="flex-1 h-2.5 accent-sky-400 cursor-pointer touch-pan-x"
+                  className="flex-1 h-2.5 accent-[#facc15] cursor-pointer touch-pan-x"
                 />
               </label>
 
-              <label className="flex items-center gap-2.5 text-[11px] text-slate-400">
-                <span className="w-12 shrink-0 font-semibold text-slate-300">Fin</span>
+              <label className="flex items-center gap-2.5 text-[11px] text-neutral-400">
+                <span className="w-12 shrink-0 font-bold text-neutral-300">Fin</span>
                 <input
                   type="range"
                   min={Math.min(allChartData.length - 1, zoomRange.startIndex + 3)}
@@ -1821,7 +1821,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                     }));
                   }}
                   aria-label="Date de fin du graphique"
-                  className="flex-1 h-2.5 accent-sky-400 cursor-pointer touch-pan-x"
+                  className="flex-1 h-2.5 accent-[#facc15] cursor-pointer touch-pan-x"
                 />
               </label>
             </div>
@@ -1829,13 +1829,13 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
         )}
 
         {/* 5. STEPPER PALIERS (1600 to 2000 Elo) */}
-        <div className="pt-5 border-t border-white/[0.06]">
-          <div className="flex items-center justify-between text-xs text-slate-400 mb-3">
-            <span className="font-semibold text-white flex items-center gap-1.5">
-              <Milestone className="h-4 w-4 text-sky-400" />
+        <div className="pt-5 border-t border-neutral-800">
+          <div className="flex items-center justify-between text-xs text-neutral-400 mb-3">
+            <span className="font-bold text-white flex items-center gap-1.5">
+              <Milestone className="h-4 w-4 text-[#facc15]" />
               <span>Paliers Du Projet Échiquéen (Tranches de 100 Elo)</span>
             </span>
-            <span className="font-mono text-slate-400 text-[11px] tabular-nums">
+            <span className="font-mono text-neutral-400 text-[11px]">
               Échéance :{' '}
               {projectEndDate.toLocaleDateString('fr-FR', {
                 day: '2-digit',
@@ -1859,26 +1859,26 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               return (
                 <div
                   key={m.elo}
-                  className={`rounded-xl p-3.5 border transition-all tabular-nums ${
+                  className={`rounded-2xl p-3.5 border transition-all ${
                     isPassed
-                      ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-400'
+                      ? 'bg-[#10b981]/15 border-[#10b981]/40 text-[#10b981]'
                       : isCurrentTarget
-                      ? 'bg-sky-400/12 border-sky-400/40 text-sky-300 ring-1 ring-sky-400/25'
-                      : 'bg-[#080b11] border-white/[0.08] text-slate-400'
+                      ? 'bg-[#facc15]/10 border-[#facc15]/40 text-[#facc15] ring-1 ring-[#facc15]/30'
+                      : 'bg-neutral-900/60 border-neutral-800 text-neutral-400'
                   }`}
                 >
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-semibold font-mono text-white">{m.elo} Elo</span>
+                    <span className="font-bold font-mono text-white">{m.elo} Elo</span>
                     {isPassed ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                      <CheckCircle2 className="h-4 w-4 text-[#10b981]" />
                     ) : (
-                      <span className="font-mono text-[10px] text-slate-400">{m.pct}</span>
+                      <span className="font-mono text-[10px] text-neutral-400">{m.pct}</span>
                     )}
                   </div>
-                  <div className="mt-1 text-xs font-semibold">{m.label}</div>
-                  <div className="mt-0.5 text-[10px] text-slate-400">
+                  <div className="mt-1 text-xs font-bold">{m.label}</div>
+                  <div className="mt-0.5 text-[10px] text-neutral-400">
                     {isPassed ? (
-                      <span className="text-emerald-400 font-semibold">Validé ✓</span>
+                      <span className="text-[#10b981] font-bold">Validé ✓</span>
                     ) : (
                       <span>{m.elo - currentRealElo} pts restants</span>
                     )}
@@ -1894,23 +1894,23 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
       <div className="sm:hidden text-center pt-1">
         <button
           onClick={() => setMobileShowTable(!mobileShowTable)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-white/[0.1] bg-[#0e131d] text-xs font-semibold text-slate-200 hover:text-white transition-all active:scale-95"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-neutral-700 bg-neutral-900 text-xs font-bold text-neutral-200 hover:text-white transition-all shadow-md active:scale-95"
         >
-          <Activity className="h-4 w-4 text-sky-400" />
+          <Activity className="h-4 w-4 text-[#facc15]" />
           <span>{mobileShowTable ? 'Masquer le tableau journalier' : 'Afficher le journal détaillé (tableau)'}</span>
         </button>
       </div>
 
       {/* 6. DAILY LOG INSPECTOR (Tableau détaillé et filtrable de chaque jour) */}
-      <div className={`rounded-2xl border border-white/[0.08] bg-[#0e131d] p-3.5 sm:p-5 space-y-4 ${mobileShowTable ? 'block' : 'hidden sm:block'}`}>
+      <div className={`rounded-3xl border border-neutral-800 bg-[#0d1117] p-3.5 sm:p-5 shadow-2xl space-y-4 ${mobileShowTable ? 'block' : 'hidden sm:block'}`}>
         {/* Table header with filters and search */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <Activity className="h-4 w-4 text-sky-400" />
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <Activity className="h-4 w-4 text-[#facc15]" />
               <span>Journal de Bord Journalier ({tableRows.length} entrées sur la période)</span>
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-neutral-400">
               Audit précis de chaque journée : parties synchronisées et reports de maintien au même niveau.
             </p>
           </div>
@@ -1918,7 +1918,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Search Input */}
             <div className="relative">
-              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="h-3.5 w-3.5 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={tableSearch}
@@ -1927,34 +1927,34 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                   setTablePage(1);
                 }}
                 placeholder="Rechercher une date..."
-                className="pl-8 pr-3 py-1.5 rounded-xl border border-white/[0.08] bg-[#080b11] text-xs text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none w-44"
+                className="pl-8 pr-3 py-1.5 rounded-xl border border-neutral-800 bg-[#0c0f14] text-xs text-white placeholder-neutral-500 focus:border-[#facc15] focus:outline-none w-44"
               />
             </div>
 
             {/* CSV Export Button */}
             <button
               onClick={handleExportCsv}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#080b11] border border-white/[0.08] text-xs text-slate-300 hover:text-white hover:border-white/[0.16] font-semibold transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-900 border border-neutral-800 text-xs text-neutral-300 hover:text-white hover:border-neutral-700 font-bold transition-all"
               title="Télécharger l'historique complet en CSV"
             >
-              <Download className="h-3.5 w-3.5 text-sky-400" />
+              <Download className="h-3.5 w-3.5 text-[#facc15]" />
               <span>Export CSV</span>
             </button>
           </div>
         </div>
 
         {/* Status filter tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-white/[0.06] pb-3">
-          <span className="text-xs font-semibold text-slate-400 mr-1 flex items-center gap-1">
-            <Filter className="h-3.5 w-3.5 text-sky-400" />
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-neutral-800 pb-3">
+          <span className="text-xs font-bold text-neutral-400 mr-1 flex items-center gap-1">
+            <Filter className="h-3.5 w-3.5 text-[#facc15]" />
             <span>Filtre d&apos;état :</span>
           </span>
           {[
             { id: 'all', label: `Tous (${visibleRealPoints.length})` },
-            { id: 'played', label: `Parties jouées (${rangeKpis.playedDays})` },
-            { id: 'carryover', label: `Maintien reporté (${rangeKpis.carryoverDays})` },
-            { id: 'ahead', label: 'En Avance' },
-            { id: 'behind', label: 'En Retard' },
+            { id: 'played', label: `🎯 Parties jouées (${rangeKpis.playedDays})` },
+            { id: 'carryover', label: `⏸️ Maintien reporté (${rangeKpis.carryoverDays})` },
+            { id: 'ahead', label: '🟢 En Avance' },
+            { id: 'behind', label: '🔴 En Retard' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -1962,10 +1962,10 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                 setTableFilter(tab.id as TableStatusFilter);
                 setTablePage(1);
               }}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all tabular-nums ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
                 tableFilter === tab.id
-                  ? 'bg-sky-400 text-[#080b11] font-semibold'
-                  : 'bg-[#080b11] text-slate-400 hover:text-white border border-white/[0.08]'
+                  ? 'bg-[#facc15] text-black font-bold shadow-sm'
+                  : 'bg-[#0c0f14] text-neutral-400 hover:text-white border border-neutral-800/80'
               }`}
             >
               {tab.label}
@@ -1974,9 +1974,9 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
         </div>
 
         {/* Table content */}
-        <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
-          <table className="w-full text-left text-xs font-mono tabular-nums">
-            <thead className="bg-[#080b11] text-slate-400 border-b border-white/[0.08] uppercase text-[10px] tracking-wider">
+        <div className="overflow-x-auto rounded-2xl border border-neutral-800">
+          <table className="w-full text-left text-xs font-mono">
+            <thead className="bg-[#0c0f14] text-neutral-400 border-b border-neutral-800 uppercase text-[10px] tracking-wider">
               <tr>
                 <th className="py-2.5 px-4">Date</th>
                 <th className="py-2.5 px-4">Classement Réel</th>
@@ -1985,70 +1985,70 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                 <th className="py-2.5 px-4">Cible Théorique</th>
                 <th className="py-2.5 px-4">Écart Cible</th>
                 <th className="py-2.5 px-4">Cadence</th>
-                <th className="py-2.5 px-4 text-indigo-400">Problèmes</th>
+                <th className="py-2.5 px-4 text-sky-400">Problèmes</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.05] bg-[#0e131d]">
+            <tbody className="divide-y divide-neutral-800/60 bg-[#0d1117]">
               {paginatedRows.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-500 font-sans italic">
+                  <td colSpan={8} className="py-8 text-center text-neutral-500 font-sans italic">
                     Aucune journée ne correspond aux filtres sélectionnés.
                   </td>
                 </tr>
               ) : (
                 paginatedRows.map((row) => (
-                  <tr key={row.dayKey} className="hover:bg-white/[0.03] transition-colors">
-                    <td className="py-2.5 px-4 font-semibold text-white whitespace-nowrap">
+                  <tr key={row.dayKey} className="hover:bg-neutral-900/60 transition-colors">
+                    <td className="py-2.5 px-4 font-bold text-white whitespace-nowrap">
                       {row.dayKey} ({row.dateLabel})
                     </td>
-                    <td className="py-2.5 px-4 font-semibold text-sky-400 whitespace-nowrap">
+                    <td className="py-2.5 px-4 font-bold text-[#facc15] whitespace-nowrap">
                       {row.realElo} Elo
                     </td>
                     <td className="py-2.5 px-4 whitespace-nowrap">
                       {row.dailyDelta !== null && row.dailyDelta !== 0 ? (
                         <span
-                          className={`font-semibold ${
-                            row.dailyDelta > 0 ? 'text-emerald-400' : 'text-rose-400'
+                          className={`font-bold ${
+                            row.dailyDelta > 0 ? 'text-[#10b981]' : 'text-[#ef4444]'
                           }`}
                         >
                           {row.dailyDelta > 0 ? `+${row.dailyDelta}` : row.dailyDelta}
                         </span>
                       ) : (
-                        <span className="text-slate-600">—</span>
+                        <span className="text-neutral-600">—</span>
                       )}
                     </td>
                     <td className="py-2.5 px-4 whitespace-nowrap">
                       {row.isDirectSync ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-sky-400/15 text-sky-300 border border-sky-400/30">
-                          Partie synchronisée
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#facc15]/15 text-[#facc15] border border-[#facc15]/30">
+                          🎯 Partie synchronisée
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#080b11] text-slate-400 border border-white/[0.08]">
-                          Report (maintien)
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-neutral-800/80 text-neutral-400 border border-neutral-700/60">
+                          ⏸️ Report (maintien)
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 px-4 text-slate-200 whitespace-nowrap">
+                    <td className="py-2.5 px-4 text-white whitespace-nowrap">
                       {row.targetElo} Elo
                     </td>
-                    <td className="py-2.5 px-4 whitespace-nowrap font-semibold">
+                    <td className="py-2.5 px-4 whitespace-nowrap font-bold">
                       {row.diff !== null ? (
                         <span
                           className={
-                            row.diff >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                            row.diff >= 0 ? 'text-[#10b981]' : 'text-[#ef4444]'
                           }
                         >
                           {row.diff >= 0 ? `+${row.diff} pts` : `${row.diff} pts`}
                         </span>
                       ) : (
-                        <span className="text-slate-500">—</span>
+                        <span className="text-neutral-500">—</span>
                       )}
                     </td>
-                    <td className="py-2.5 px-4 uppercase text-[11px] text-slate-400 whitespace-nowrap">
+                    <td className="py-2.5 px-4 uppercase text-[11px] text-neutral-400 whitespace-nowrap">
                       {row.mode || 'N/A'}
                     </td>
-                    <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-indigo-300">
-                      {row.puzzlesElo !== null ? row.puzzlesElo : <span className="text-slate-600">—</span>}
+                    <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-sky-400">
+                      {row.puzzlesElo !== null ? row.puzzlesElo : <span className="text-neutral-600">—</span>}
                     </td>
                   </tr>
                 ))
@@ -2059,22 +2059,22 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
 
         {/* Pagination controls */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between text-xs text-slate-400 pt-2">
-            <span className="tabular-nums">
+          <div className="flex items-center justify-between text-xs text-neutral-400 pt-2">
+            <span>
               Page {tablePage} sur {totalPages} ({tableRows.length} journées)
             </span>
             <div className="flex items-center gap-2">
               <button
                 disabled={tablePage <= 1}
                 onClick={() => setTablePage((p) => Math.max(1, p - 1))}
-                className="px-3 py-1 rounded-lg bg-[#080b11] border border-white/[0.08] text-slate-300 disabled:opacity-40 hover:text-white transition-all"
+                className="px-3 py-1 rounded-lg bg-[#0c0f14] border border-neutral-800 text-neutral-300 disabled:opacity-40 hover:text-white transition-all"
               >
                 Précédent
               </button>
               <button
                 disabled={tablePage >= totalPages}
                 onClick={() => setTablePage((p) => Math.min(totalPages, p + 1))}
-                className="px-3 py-1 rounded-lg bg-[#080b11] border border-white/[0.08] text-slate-300 disabled:opacity-40 hover:text-white transition-all"
+                className="px-3 py-1 rounded-lg bg-[#0c0f14] border border-neutral-800 text-neutral-300 disabled:opacity-40 hover:text-white transition-all"
               >
                 Suivant
               </button>

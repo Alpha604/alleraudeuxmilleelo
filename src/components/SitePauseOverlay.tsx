@@ -57,9 +57,9 @@ interface SitePauseOverlayProps {
 }
 
 const MODE_ICONS: Record<SitePauseMode, React.ReactNode> = {
-  arret: <PowerOff className="h-8 w-8 text-rose-400" />,
-  maintenance: <Wrench className="h-8 w-8 text-indigo-400" />,
-  administration: <ShieldCheck className="h-8 w-8 text-sky-400" />,
+  arret: <PowerOff className="h-8 w-8 text-[#ef4444]" />,
+  maintenance: <Wrench className="h-8 w-8 text-amber-400" />,
+  administration: <ShieldCheck className="h-8 w-8 text-[#facc15]" />,
   moderation: <ShieldAlert className="h-8 w-8 text-purple-400" />,
   mise_a_jour: <RefreshCw className="h-8 w-8 text-sky-400 animate-spin" />,
 };
@@ -167,7 +167,7 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
   const cleanExtendedDetails = (config.extendedDetails || '').trim();
 
   return (
-    <div className="fixed inset-0 z-[100] bg-[#080b11] text-slate-100 flex flex-col justify-between p-4 sm:p-8 overflow-y-auto">
+    <div className="fixed inset-0 z-[100] bg-[#07090e] text-neutral-100 flex flex-col justify-between p-4 sm:p-8 overflow-y-auto">
       {/* Subtle Ambient Accent Glow */}
       <div className="fixed inset-0 pointer-events-none">
         <div
@@ -180,7 +180,7 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
       <div className="h-4 shrink-0" aria-hidden="true" />
 
       {/* Main Centered Visitor Notice Card */}
-      <div className="relative z-10 mx-auto w-full max-w-xl rounded-3xl border border-white/[0.08] bg-[#0e131d] p-6 sm:p-10 shadow-2xl space-y-5 text-center">
+      <div className="relative z-10 mx-auto w-full max-w-xl rounded-3xl border border-neutral-800 bg-[#0b0e14] p-6 sm:p-10 shadow-2xl space-y-5 text-center">
         {/* Brand Header */}
         <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs font-display font-bold tracking-wider">
           <BrandLogo size="sm" />
@@ -229,12 +229,12 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
 
         {/* Extended Rich Pause Information */}
         {cleanExtendedDetails && (
-          <div className="rounded-2xl border border-white/[0.08] bg-[#080b11]/85 p-4 sm:p-5 text-left space-y-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
-              <FileText className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+          <div className="rounded-2xl border border-neutral-800/90 bg-neutral-950/85 p-4 sm:p-5 text-left space-y-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-neutral-200">
+              <FileText className="h-3.5 w-3.5 text-[#facc15] shrink-0" />
               <span>Informations complémentaires</span>
             </div>
-            <div className="text-xs sm:text-sm text-slate-300 leading-relaxed whitespace-pre-line">
+            <div className="text-xs sm:text-sm text-neutral-300 leading-relaxed whitespace-pre-line">
               {cleanExtendedDetails}
             </div>
           </div>
@@ -242,22 +242,22 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
 
         {/* Estimated Resume Countdown / Time Box */}
         {config.resumeAtTimestamp && (
-          <div className="rounded-2xl border border-white/[0.08] bg-[#080b11]/90 p-4 space-y-1.5">
-            <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
-              <Clock className="h-3.5 w-3.5 text-sky-400" />
+          <div className="rounded-2xl border border-neutral-800 bg-neutral-950/90 p-4 space-y-1.5">
+            <div className="flex items-center justify-center gap-2 text-xs text-neutral-400">
+              <Clock className="h-3.5 w-3.5 text-[#facc15]" />
               <span>Reprise estimée</span>
             </div>
             {evaluation.secondsUntilResume !== null && evaluation.secondsUntilResume > 0 ? (
               <>
-                <div className="text-2xl sm:text-3xl font-mono font-bold tabular-nums text-sky-400">
+                <div className="text-2xl sm:text-3xl font-mono font-bold tabular-nums text-[#facc15]">
                   {formatRemainingDuration(evaluation.secondsUntilResume)}
                 </div>
-                <div className="text-[11px] font-mono text-slate-400">
+                <div className="text-[11px] font-mono text-neutral-400">
                   Prévu le {formatJsonBinTimestamp(config.resumeAtTimestamp)} (Paris)
                 </div>
               </>
             ) : (
-              <div className="text-xs font-mono text-slate-300">
+              <div className="text-xs font-mono text-neutral-300">
                 Prévu le {formatJsonBinTimestamp(config.resumeAtTimestamp)} (Paris)
               </div>
             )}
@@ -265,16 +265,16 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
         )}
 
         {/* Context Metadata & Refresh */}
-        <div className="flex flex-col items-center gap-3 pt-2 border-t border-white/[0.07]">
-          <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-mono text-slate-400">
+        <div className="flex flex-col items-center gap-3 pt-2 border-t border-neutral-800/80">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-mono text-neutral-400">
             <span className="inline-flex items-center gap-1.5">
-              <DeviceIcon className="h-3.5 w-3.5 text-slate-400" />
+              <DeviceIcon className="h-3.5 w-3.5 text-neutral-400" />
               <span>{deviceLabel}</span>
             </span>
             {isIframe && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-indigo-400">Iframe intégré</span>
+                <span className="text-amber-400">Iframe intégré</span>
               </>
             )}
             {clientIp && (
@@ -288,9 +288,9 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
           <button
             type="button"
             onClick={onRefreshStatus}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/[0.08] bg-[#080b11] hover:bg-white/[0.06] text-xs font-bold text-slate-200 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-neutral-800 bg-neutral-950 hover:bg-neutral-900 text-xs font-bold text-neutral-200 transition-colors cursor-pointer"
           >
-            <RefreshCw className="h-3.5 w-3.5 text-sky-400" />
+            <RefreshCw className="h-3.5 w-3.5 text-[#facc15]" />
             <span>Vérifier l&apos;état</span>
           </button>
         </div>
@@ -326,10 +326,10 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md rounded-3xl border border-white/[0.08] bg-[#0e131d] p-5 sm:p-6 shadow-2xl space-y-4 text-left"
+            className="relative w-full max-w-md rounded-3xl border border-neutral-800 bg-[#0b0e14] p-5 sm:p-6 shadow-2xl space-y-4 text-left"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-sky-400">
+            <div className="flex items-center justify-between gap-3 border-b border-neutral-800 pb-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#facc15]">
                 <Lock className="h-4 w-4" />
                 <span>Accès Administrateur (A2F)</span>
               </div>
@@ -340,14 +340,14 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
                   setAdminDrawerOpen(false);
                 }}
                 aria-label="Fermer l'accès admin"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-[#080b11] text-slate-400 hover:text-white transition-colors cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-800 bg-neutral-900 text-neutral-400 hover:text-white transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {!enrolled && (
-              <div className="p-3 rounded-xl border border-sky-400/35 bg-sky-400/10 text-xs text-sky-200 flex items-center justify-between gap-2">
+              <div className="p-3 rounded-xl border border-[#facc15]/40 bg-[#facc15]/10 text-xs text-amber-200 flex items-center justify-between gap-2">
                 <span>Scannez d&apos;abord votre QR code A2F pour activer votre clé.</span>
                 <button
                   type="button"
@@ -355,7 +355,7 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
                     setAdminDrawerOpen(false);
                     onOpenAdminUnlock();
                   }}
-                  className="px-2.5 py-1.5 rounded-lg bg-sky-400 text-slate-950 text-[11px] font-bold shrink-0 cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#facc15] text-black text-[11px] font-bold shrink-0 cursor-pointer"
                 >
                   QR Code
                 </button>
@@ -388,20 +388,20 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
                     }
                   }}
                   placeholder="Code à 6 chiffres..."
-                  className="w-full rounded-xl border border-white/[0.1] bg-[#080b11] pl-10 pr-3 py-3 text-base font-mono font-bold tracking-[0.35em] text-sky-400 placeholder:tracking-normal placeholder:font-sans placeholder:text-xs placeholder:text-slate-500 focus:border-sky-400 focus:outline-none disabled:opacity-45"
+                  className="w-full rounded-xl border border-neutral-800 bg-[#07090e] pl-10 pr-3 py-3 text-base font-mono font-bold tracking-[0.35em] text-[#facc15] placeholder:tracking-normal placeholder:font-sans placeholder:text-xs placeholder:text-neutral-500 focus:border-[#facc15] focus:outline-none disabled:opacity-45"
                 />
-                <KeyRound className="h-4 w-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <KeyRound className="h-4 w-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
 
               {lockoutSeconds > 0 && (
-                <div className="flex items-center gap-2 rounded-xl border border-rose-400/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-400 font-semibold">
+                <div className="flex items-center gap-2 rounded-xl border border-[#ef4444]/35 bg-[#ef4444]/10 px-3 py-2 text-xs text-[#ef4444] font-semibold">
                   <Lock className="h-3.5 w-3.5 shrink-0" />
                   <span>Blocage anti-spam actif : réessayez dans {lockoutSeconds}s.</span>
                 </div>
               )}
 
               {inlineError && lockoutSeconds === 0 && (
-                <div className="flex items-start gap-1.5 text-xs text-rose-400 font-medium">
+                <div className="flex items-start gap-1.5 text-xs text-[#ef4444] font-medium">
                   <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                   <span>{inlineError}</span>
                 </div>
@@ -414,16 +414,16 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
                     setAdminDrawerOpen(false);
                     onOpenAdminUnlock();
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-sky-400 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-300 hover:text-[#facc15] cursor-pointer"
                 >
-                  <QrCode className="h-3.5 w-3.5 text-sky-400" />
+                  <QrCode className="h-3.5 w-3.5 text-[#facc15]" />
                   <span>{enrolled ? 'Afficher QR / Changer A2F' : 'Configurer l’A2F'}</span>
                 </button>
 
                 <button
                   type="submit"
                   disabled={isVerifyingInline || lockoutSeconds > 0 || inlineCode.length !== 6}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-extrabold transition-colors disabled:opacity-40 shrink-0 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs font-extrabold transition-colors disabled:opacity-40 shrink-0 cursor-pointer"
                 >
                   <Unlock className="h-3.5 w-3.5" />
                   <span>

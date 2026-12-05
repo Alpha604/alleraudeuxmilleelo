@@ -224,7 +224,7 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
   const getSeverityBadge = (severity: DiagnosticSeverity, resolved: boolean) => {
     if (resolved) {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-400">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#10b981]/15 border border-[#10b981]/30 text-[10px] font-bold text-[#10b981]">
           <CheckCircle2 className="h-3 w-3" />
           Résolu
         </span>
@@ -232,7 +232,7 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
     }
     if (severity === 'error') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-[10px] font-bold text-rose-400">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#ef4444]/15 border border-[#ef4444]/30 text-[10px] font-bold text-[#ef4444]">
           <XCircle className="h-3 w-3" />
           Erreur
         </span>
@@ -240,14 +240,14 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
     }
     if (severity === 'warning') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-[10px] font-bold text-indigo-300">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[10px] font-bold text-amber-300">
           <AlertTriangle className="h-3 w-3" />
           Alerte
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-400/15 border border-sky-400/30 text-[10px] font-bold text-sky-300">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-[10px] font-bold text-sky-300">
         Info
       </span>
     );
@@ -258,16 +258,16 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
       key={issue.id}
       className={`rounded-2xl border p-3.5 space-y-2 transition-colors ${
         issue.resolved
-          ? 'border-white/[0.06] bg-[#080b11] opacity-75'
+          ? 'border-neutral-800/70 bg-neutral-900/30 opacity-75'
           : issue.severity === 'error'
-          ? 'border-rose-500/35 bg-rose-500/10'
-          : 'border-indigo-500/30 bg-indigo-500/10'
+          ? 'border-[#ef4444]/35 bg-[#ef4444]/10'
+          : 'border-amber-500/30 bg-amber-500/10'
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {getSeverityBadge(issue.severity, issue.resolved)}
-          <span className="px-2 py-0.5 rounded-lg bg-[#080b11] border border-white/[0.08] text-[10px] font-mono uppercase text-slate-300">
+          <span className="px-2 py-0.5 rounded-lg bg-black/40 border border-neutral-800 text-[10px] font-mono uppercase text-neutral-300">
             {issue.source}
           </span>
           {issue.count > 1 && (
@@ -276,24 +276,24 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
             </span>
           )}
         </div>
-        <span className="text-[10px] font-mono text-slate-400">
+        <span className="text-[10px] font-mono text-neutral-400">
           {formatJsonBinTimestamp(issue.lastSeenAt)}
         </span>
       </div>
 
       <div>
         <div className="text-xs font-bold text-white">{issue.title}</div>
-        <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">{issue.message}</p>
+        <p className="text-[11px] text-neutral-300 mt-0.5 leading-relaxed">{issue.message}</p>
       </div>
 
       {issue.suggestion && !issue.resolved && (
-        <div className="rounded-xl border border-white/[0.08] bg-[#080b11] px-3 py-2 text-[11px] text-sky-300">
+        <div className="rounded-xl border border-white/10 bg-black/35 px-3 py-2 text-[11px] text-[#facc15]">
           <strong>Conseil :</strong> {issue.suggestion}
         </div>
       )}
 
       {issue.technicalDetail && (
-        <div className="rounded-xl bg-[#080b11] border border-white/[0.08] px-2.5 py-1.5 font-mono text-[10px] text-slate-400 break-all">
+        <div className="rounded-xl bg-black/50 border border-neutral-800/80 px-2.5 py-1.5 font-mono text-[10px] text-neutral-400 break-all">
           {issue.technicalDetail}
         </div>
       )}
@@ -310,12 +310,12 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-2xl max-h-[92vh] flex flex-col rounded-2xl border border-white/[0.08] bg-[#0e131d] text-slate-100 shadow-2xl overflow-hidden"
+        className="relative w-full max-w-2xl max-h-[92vh] flex flex-col rounded-3xl border border-neutral-800 bg-[#0a0d14] text-neutral-100 shadow-2xl overflow-hidden"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 sm:px-6 py-4 bg-[#0c1018]">
+        <div className="flex items-center justify-between border-b border-neutral-800/80 px-5 sm:px-6 py-4 bg-[#0d111a]">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-400/15 border border-sky-400/35 text-sky-400 shrink-0">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-400 shrink-0">
               <Flame className="h-5 w-5" />
             </div>
             <div className="min-w-0">
@@ -324,12 +324,12 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                   Suivi Firebase & Problèmes Reportés
                 </h2>
                 {unresolvedCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-indigo-500 text-white text-[10px] font-bold tabular-nums">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500 text-black text-[10px] font-black tabular-nums">
                     {unresolvedCount}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-slate-400 font-mono truncate">
+              <p className="text-[11px] text-neutral-400 font-mono truncate">
                 {FIREBASE_META.projectId} ·{' '}
                 {hostMode === 'static' ? 'Mode Statique (Firebase Principal)' : 'Mode Serveur Express · Firebase Principal'}
               </p>
@@ -342,7 +342,7 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
               e.stopPropagation();
               onClose();
             }}
-            className="relative z-20 flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-[#080b11] text-slate-400 hover:text-white hover:border-white/20 transition-colors shrink-0"
+            className="relative z-20 flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-800 bg-neutral-900 text-neutral-400 hover:text-white hover:border-neutral-700 transition-colors shrink-0"
             aria-label="Fermer la fenêtre Firebase"
           >
             <X className="h-4 w-4" />
@@ -354,17 +354,17 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
           {/* Top 4 Live Indicators */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* 1. Connectivity */}
-            <div className="rounded-2xl border border-white/[0.08] bg-[#080b11] p-3.5 flex items-center justify-between gap-3">
+            <div className="rounded-2xl border border-neutral-800 bg-[#0d121c] p-3.5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
                   className={`h-9 w-9 rounded-xl border flex items-center justify-center shrink-0 ${
                     fb.connection === 'online'
-                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
+                      ? 'bg-[#10b981]/15 border-[#10b981]/35 text-[#10b981]'
                       : fb.connection === 'blocked'
-                      ? 'bg-indigo-500/15 border-indigo-500/35 text-indigo-400'
+                      ? 'bg-amber-500/15 border-amber-500/35 text-amber-400'
                       : fb.connection === 'offline'
-                      ? 'bg-rose-500/15 border-rose-500/35 text-rose-400'
-                      : 'bg-sky-400/15 border-sky-400/35 text-sky-400'
+                      ? 'bg-[#ef4444]/15 border-[#ef4444]/35 text-[#ef4444]'
+                      : 'bg-[#facc15]/15 border-[#facc15]/35 text-[#facc15]'
                   }`}
                 >
                   {fb.connection === 'online' ? (
@@ -376,7 +376,7 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[11px] text-slate-400 font-medium">Serveur Firestore</div>
+                  <div className="text-[11px] text-neutral-400 font-medium">Serveur Firestore</div>
                   <div className="text-xs font-bold text-white truncate">
                     {fb.connection === 'online'
                       ? 'En ligne'
@@ -389,22 +389,22 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                 </div>
               </div>
               {fb.latencyMs !== null && fb.connection === 'online' && (
-                <span className="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-mono tabular-nums text-[11px] font-bold shrink-0">
+                <span className="px-2 py-1 rounded-lg bg-[#10b981]/15 text-[#10b981] font-mono text-[11px] font-bold shrink-0">
                   {fb.latencyMs} ms
                 </span>
               )}
             </div>
 
             {/* 2. Active Read Source */}
-            <div className="rounded-2xl border border-white/[0.08] bg-[#080b11] p-3.5 flex items-center justify-between gap-3">
+            <div className="rounded-2xl border border-neutral-800 bg-[#0d121c] p-3.5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
                   className={`h-9 w-9 rounded-xl border flex items-center justify-center shrink-0 ${
                     fb.activeReadSource === 'firebase'
-                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
+                      ? 'bg-[#10b981]/15 border-[#10b981]/35 text-[#10b981]'
                       : fb.activeReadSource === 'jsonbin'
-                      ? 'bg-indigo-500/15 border-indigo-500/35 text-indigo-400'
-                      : 'bg-white/[0.04] border-white/[0.08] text-slate-300'
+                      ? 'bg-amber-500/15 border-amber-500/35 text-amber-400'
+                      : 'bg-neutral-800 border-neutral-700 text-neutral-300'
                   }`}
                 >
                   {fb.activeReadSource === 'firebase' ? (
@@ -414,7 +414,7 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[11px] text-slate-400 font-medium">Source des données</div>
+                  <div className="text-[11px] text-neutral-400 font-medium">Source des données</div>
                   <div className="text-xs font-bold text-white truncate">
                     {fb.activeReadSource === 'firebase'
                       ? 'Firebase (Principal)'
@@ -424,27 +424,27 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                   </div>
                 </div>
               </div>
-              <span className="px-2 py-1 rounded-lg bg-white/[0.04] border border-white/[0.08] font-mono tabular-nums text-[11px] font-bold text-slate-200 shrink-0">
+              <span className="px-2 py-1 rounded-lg bg-white/5 border border-neutral-800 font-mono text-[11px] font-bold text-neutral-200 shrink-0">
                 {fb.recordsCount} j.
               </span>
             </div>
 
             {/* 3. Realtime Listener */}
-            <div className="rounded-2xl border border-white/[0.08] bg-[#080b11] p-3.5 flex items-center justify-between gap-3">
+            <div className="rounded-2xl border border-neutral-800 bg-[#0d121c] p-3.5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
                   className={`h-9 w-9 rounded-xl border flex items-center justify-center shrink-0 ${
                     fb.realtimeListener === 'connected'
-                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
+                      ? 'bg-[#10b981]/15 border-[#10b981]/35 text-[#10b981]'
                       : fb.realtimeListener === 'error'
-                      ? 'bg-rose-500/15 border-rose-500/35 text-rose-400'
-                      : 'bg-sky-400/15 border-sky-400/35 text-sky-400'
+                      ? 'bg-[#ef4444]/15 border-[#ef4444]/35 text-[#ef4444]'
+                      : 'bg-[#facc15]/15 border-[#facc15]/35 text-[#facc15]'
                   }`}
                 >
                   <Radio className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[11px] text-slate-400 font-medium">Temps réel (Blocage)</div>
+                  <div className="text-[11px] text-neutral-400 font-medium">Temps réel (Blocage)</div>
                   <div className="text-xs font-bold text-white truncate">
                     {fb.realtimeListener === 'connected'
                       ? 'Écoute active'
@@ -459,28 +459,28 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
               <span
                 className={`h-2.5 w-2.5 rounded-full shrink-0 ${
                   fb.realtimeListener === 'connected'
-                    ? 'bg-emerald-400'
+                    ? 'bg-[#10b981] shadow-[0_0_8px_rgba(16,185,129,0.8)]'
                     : fb.realtimeListener === 'error'
-                    ? 'bg-rose-400'
-                    : 'bg-sky-400'
+                    ? 'bg-[#ef4444]'
+                    : 'bg-[#facc15] animate-pulse'
                 }`}
               />
             </div>
 
             {/* 4. Google Firebase Auth */}
-            <div className="rounded-2xl border border-white/[0.08] bg-[#080b11] p-3.5 flex items-center justify-between gap-2">
+            <div className="rounded-2xl border border-neutral-800 bg-[#0d121c] p-3.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
                   className={`h-9 w-9 rounded-xl border flex items-center justify-center shrink-0 ${
                     fb.authState === 'authenticated'
-                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
-                      : 'bg-sky-400/15 border-sky-400/35 text-sky-400'
+                      ? 'bg-[#10b981]/15 border-[#10b981]/35 text-[#10b981]'
+                      : 'bg-[#facc15]/15 border-[#facc15]/35 text-[#facc15]'
                   }`}
                 >
                   <ShieldCheck className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[11px] text-slate-400 font-medium">Auth Google Firebase</div>
+                  <div className="text-[11px] text-neutral-400 font-medium">Auth Google Firebase</div>
                   <div className="text-xs font-bold text-white truncate">
                     {fb.authState === 'authenticated'
                       ? 'Compte Google autorisé'
@@ -495,7 +495,7 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                   type="button"
                   onClick={handleGoogleSignOut}
                   disabled={authBusy}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-white/[0.1] bg-[#0e131d] hover:bg-white/[0.06] text-[11px] font-bold text-slate-300 transition-colors shrink-0 disabled:opacity-50"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-[11px] font-bold text-neutral-300 transition-colors shrink-0 disabled:opacity-50"
                   title="Déconnecter le compte Google Firebase"
                 >
                   <LogOut className="h-3 w-3" />
@@ -506,7 +506,7 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                   type="button"
                   onClick={handleGoogleSignIn}
                   disabled={authBusy}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-sky-400/40 bg-sky-400/15 hover:bg-sky-400/25 text-[11px] font-bold text-sky-300 transition-colors shrink-0 disabled:opacity-50"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#facc15]/40 bg-[#facc15]/15 hover:bg-[#facc15]/25 text-[11px] font-bold text-[#facc15] transition-colors shrink-0 disabled:opacity-50"
                 >
                   <LogIn className="h-3 w-3" />
                   <span>{authBusy ? '...' : 'Google'}</span>
@@ -517,43 +517,43 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
 
           {/* Blocked Client Advice Banner (when ERR_BLOCKED_BY_CLIENT happens) */}
           {fb.connection === 'blocked' && (
-            <div className="rounded-2xl border border-indigo-500/40 bg-indigo-500/10 p-3.5 space-y-1.5 text-xs">
-              <div className="flex items-center gap-2 font-bold text-indigo-300">
+            <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-1.5 text-xs">
+              <div className="flex items-center gap-2 font-bold text-amber-300">
                 <ShieldAlert className="h-4 w-4 shrink-0" />
                 <span>Canal Firestore bloqué côté navigateur (ERR_BLOCKED_BY_CLIENT)</span>
               </div>
-              <p className="text-[11px] text-slate-200 leading-relaxed">
+              <p className="text-[11px] text-neutral-200 leading-relaxed">
                 Un bloqueur de publicités ou bouclier de confidentialité (Brave Shields, uBlock Origin, AdGuard) bloque les requêtes vers{' '}
-                <code className="text-indigo-300 font-mono">firestore.googleapis.com</code>. Le site utilise temporairement le cache navigateur en attendant le déblocage.
+                <code className="text-amber-300 font-mono">firestore.googleapis.com</code>. Le site utilise temporairement le cache navigateur en attendant le déblocage.
               </p>
             </div>
           )}
 
           {/* Fallback Reason & Timestamps */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#080b11] p-3.5 space-y-2.5">
+          <div className="rounded-2xl border border-neutral-800 bg-[#0d121c] p-3.5 space-y-2.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-              <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0e131d] px-3 py-2 border border-white/[0.06]">
-                <span className="flex items-center gap-1.5 text-slate-400">
-                  <Clock className="h-3.5 w-3.5 text-slate-500" />
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-black/30 px-3 py-2 border border-neutral-800/70">
+                <span className="flex items-center gap-1.5 text-neutral-400">
+                  <Clock className="h-3.5 w-3.5 text-neutral-500" />
                   Dernière lecture :
                 </span>
-                <span className="font-mono font-semibold text-slate-200">
+                <span className="font-mono font-semibold text-neutral-200">
                   {formatJsonBinTimestamp(fb.lastReadAt)}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0e131d] px-3 py-2 border border-white/[0.06]">
-                <span className="flex items-center gap-1.5 text-slate-400">
-                  <UploadCloud className="h-3.5 w-3.5 text-slate-500" />
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-black/30 px-3 py-2 border border-neutral-800/70">
+                <span className="flex items-center gap-1.5 text-neutral-400">
+                  <UploadCloud className="h-3.5 w-3.5 text-neutral-500" />
                   Dernier envoi :
                 </span>
-                <span className="font-mono font-semibold text-slate-200">
+                <span className="font-mono font-semibold text-neutral-200">
                   {formatJsonBinTimestamp(fb.lastWriteAt)}
                 </span>
               </div>
             </div>
 
             {fb.lastFallbackReason && fb.activeReadSource !== 'firebase' && (
-              <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-[11px] text-indigo-200">
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
                 <strong>Motif du repli :</strong> {fb.lastFallbackReason}
               </div>
             )}
@@ -564,9 +564,9 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                 type="button"
                 onClick={handleTestConnection}
                 disabled={testing}
-                className="flex-1 min-w-[130px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-white/[0.1] bg-[#0e131d] hover:bg-white/[0.06] text-xs font-bold text-slate-200 transition-colors disabled:opacity-50"
+                className="flex-1 min-w-[130px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-xs font-bold text-neutral-200 transition-colors disabled:opacity-50"
               >
-                <Server className={`h-3.5 w-3.5 ${testing ? 'text-sky-400' : ''}`} />
+                <Server className={`h-3.5 w-3.5 ${testing ? 'animate-pulse text-[#facc15]' : ''}`} />
                 <span>{testing ? 'Test...' : 'Tester Firestore'}</span>
               </button>
 
@@ -574,7 +574,7 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                 type="button"
                 onClick={handlePush}
                 disabled={pushing}
-                className="flex-1 min-w-[150px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-sky-400/40 bg-sky-400/15 hover:bg-sky-400/25 text-xs font-bold text-sky-300 transition-colors disabled:opacity-50"
+                className="flex-1 min-w-[150px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#facc15]/40 bg-[#facc15]/15 hover:bg-[#facc15]/25 text-xs font-bold text-[#facc15] transition-colors disabled:opacity-50"
               >
                 <UploadCloud className={`h-3.5 w-3.5 ${pushing ? 'animate-bounce' : ''}`} />
                 <span>{pushing ? 'Envoi...' : 'Pousser → Firebase'}</span>
@@ -584,7 +584,7 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                 type="button"
                 onClick={handleReconcile}
                 disabled={reconciling}
-                className="flex-1 min-w-[140px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-bold text-emerald-400 transition-colors disabled:opacity-50"
+                className="flex-1 min-w-[140px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#10b981]/40 bg-[#10b981]/15 hover:bg-[#10b981]/25 text-xs font-bold text-[#10b981] transition-colors disabled:opacity-50"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${reconciling ? 'animate-spin' : ''}`} />
                 <span>{reconciling ? 'Synchro...' : 'Recharger Cloud'}</span>
@@ -599,7 +599,7 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                 <h3 className="text-xs sm:text-sm font-bold text-white">
                   Problèmes reportés ({diag.issues.length})
                 </h3>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-neutral-400">
                   Journal automatique des erreurs Firebase, JSONBin et ressources locales
                 </p>
               </div>
@@ -608,10 +608,10 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyDiagnosticReport}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-white/[0.08] bg-[#080b11] hover:bg-white/[0.06] text-[11px] font-bold text-slate-300 transition-colors"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-[11px] font-bold text-neutral-300 transition-colors"
                 >
                   {copiedReport ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    <Check className="h-3.5 w-3.5 text-[#10b981]" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
@@ -621,7 +621,7 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                   <button
                     type="button"
                     onClick={() => clearSyncIssues()}
-                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-white/[0.08] bg-[#080b11] hover:bg-rose-500/15 hover:border-rose-500/40 text-[11px] font-bold text-slate-300 hover:text-rose-400 transition-colors"
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-neutral-800 bg-neutral-900 hover:bg-[#ef4444]/15 hover:border-[#ef4444]/40 text-[11px] font-bold text-neutral-300 hover:text-[#ef4444] transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>Vider</span>
@@ -655,8 +655,8 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                   onClick={() => setIssueFilter(tab.id)}
                   className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-colors ${
                     issueFilter === tab.id
-                      ? 'border-sky-400/50 bg-sky-400/15 text-sky-400'
-                      : 'border-white/[0.08] bg-[#080b11] text-slate-400 hover:text-white'
+                      ? 'border-[#facc15]/50 bg-[#facc15]/15 text-[#facc15]'
+                      : 'border-neutral-800 bg-neutral-900/60 text-neutral-400 hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -665,10 +665,10 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
             </div>
 
             {filteredIssues.length === 0 ? (
-              <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-5 text-center space-y-1.5">
-                <CheckCircle2 className="h-6 w-6 text-emerald-400 mx-auto" />
+              <div className="rounded-2xl border border-[#10b981]/25 bg-[#10b981]/5 p-5 text-center space-y-1.5">
+                <CheckCircle2 className="h-6 w-6 text-[#10b981] mx-auto" />
                 <div className="text-xs font-bold text-white">Aucun problème reporté</div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-neutral-400">
                   La synchronisation principale Firebase fonctionne normalement (archive JSONBin préservée).
                 </p>
               </div>
@@ -679,7 +679,7 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] px-5 sm:px-6 py-3.5 bg-[#0c1018]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-800/80 px-5 sm:px-6 py-3.5 bg-[#0d111a]">
           <div className="flex flex-wrap items-center gap-2">
             {onOpenNetworkModal && (
               <button
@@ -688,9 +688,9 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                   onClose();
                   onOpenNetworkModal();
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/[0.1] bg-[#080b11] hover:bg-white/[0.06] text-xs font-bold text-slate-200 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-xs font-bold text-neutral-200 transition-colors"
               >
-                <Database className="h-3.5 w-3.5 text-sky-400" />
+                <Database className="h-3.5 w-3.5 text-[#facc15]" />
                 <span>JSONBin</span>
               </button>
             )}
@@ -701,9 +701,9 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
                   onClose();
                   onOpenFirebaseSettings();
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/[0.1] bg-[#080b11] hover:bg-white/[0.06] text-xs font-bold text-slate-200 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-xs font-bold text-neutral-200 transition-colors"
               >
-                <Flame className="h-3.5 w-3.5 text-sky-400" />
+                <Flame className="h-3.5 w-3.5 text-amber-400" />
                 <span>Explorateur Firebase</span>
               </button>
             )}
@@ -712,7 +712,7 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-[#080b11] text-xs font-bold transition-colors"
+            className="px-4 py-1.5 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs font-black transition-colors"
           >
             Fermer
           </button>

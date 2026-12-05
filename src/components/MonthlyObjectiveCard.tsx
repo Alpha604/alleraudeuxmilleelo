@@ -13,57 +13,57 @@ interface MonthlyObjectiveCardProps {
 
 export const MonthlyObjectiveCard: React.FC<MonthlyObjectiveCardProps> = ({ objective }) => {
   const statusLabels = {
-    ahead: { label: 'En Avance', color: 'text-emerald-400' },
-    on_track: { label: 'Dans le Tempo', color: 'text-sky-400' },
-    behind: { label: 'En Retard', color: 'text-rose-400' },
-    goal_reached: { label: 'Objectif Atteint', color: 'text-emerald-400' },
+    ahead: { label: 'En Avance', color: 'text-[#10b981]', badgeClass: 'bg-[#10b981]/15 border-[#10b981]/30 text-[#10b981]' },
+    on_track: { label: 'Dans le Tempo', color: 'text-[#facc15]', badgeClass: 'bg-[#facc15]/15 border-[#facc15]/30 text-[#facc15]' },
+    behind: { label: 'En Retard', color: 'text-[#ef4444]', badgeClass: 'bg-[#ef4444]/15 border-[#ef4444]/30 text-[#ef4444]' },
+    goal_reached: { label: 'Objectif Atteint', color: 'text-[#10b981]', badgeClass: 'bg-[#10b981]/20 border-[#10b981]/40 text-[#10b981]' },
   };
 
   const status = statusLabels[objective.status];
 
   return (
-    <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0e131d] p-4 sm:p-6 lg:p-7">
+    <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-neutral-800 bg-[#0c0f14] p-4 sm:p-6 lg:p-7 shadow-xl">
       <div>
-        <div className="flex items-center justify-between gap-2.5 sm:gap-3 border-b border-white/[0.07] pb-3.5 sm:pb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-400/10 border border-sky-400/25 text-sky-400">
-              <Calendar className="h-4 w-4" />
+        <div className="flex items-center justify-between gap-2.5 sm:gap-3 border-b border-neutral-800 pb-3.5 sm:pb-4">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-xl bg-[#facc15]/10 border border-[#facc15]/30 text-[#facc15]">
+              <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </div>
             <div>
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.1em] text-white">
+              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-white">
                 Objectif Mensuel
               </span>
-              <p className="text-[10px] sm:text-[11px] capitalize text-slate-400">Palier de {objective.monthName}</p>
+              <p className="text-[10px] sm:text-[11px] capitalize text-neutral-400">Palier de {objective.monthName}</p>
             </div>
           </div>
 
-          <div className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold ${status.color}`}>
+          <div className={`inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-full border text-[11px] sm:text-xs font-bold ${status.badgeClass}`}>
             <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             <span>{status.label}</span>
           </div>
         </div>
 
         {/* Core Comparison Display */}
-        <div className="mt-4 sm:mt-6 grid grid-cols-2 gap-3 sm:gap-4 border-b border-white/[0.07] pb-4 sm:pb-6">
-          <div className="space-y-1">
-            <span className="text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-400">
+        <div className="mt-4 sm:mt-6 grid grid-cols-2 gap-3 sm:gap-4 border-b border-neutral-800 pb-4 sm:pb-6">
+          <div className="space-y-0.5 sm:space-y-1">
+            <span className="text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-neutral-400">
               Cible fin de mois
             </span>
-            <div className="font-mono text-3xl sm:text-4xl font-extrabold text-white tabular-nums">
+            <div className="font-mono text-3xl sm:text-4xl font-black text-white tabular-nums">
               {objective.targetElo}
             </div>
-            <span className="text-[10px] text-slate-500 hidden sm:block">Au dernier jour du mois</span>
+            <span className="text-[10px] text-neutral-500 hidden sm:block">Au dernier jour du mois</span>
           </div>
 
-          <div className="space-y-1">
-            <span className="text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-400">
+          <div className="space-y-0.5 sm:space-y-1">
+            <span className="text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-neutral-400">
               Progression requise
             </span>
-            <div className="font-mono text-3xl sm:text-4xl font-extrabold text-sky-400 tabular-nums">
+            <div className="font-mono text-3xl sm:text-4xl font-black text-[#facc15] tabular-nums">
               {objective.pointsToTarget}
-              <span className="text-xs font-normal text-slate-400 ml-1">pts</span>
+              <span className="text-xs font-normal text-neutral-400 ml-1">pts</span>
             </div>
-            <div className="text-[10px] text-slate-400 font-mono tabular-nums">
+            <div className="text-[10px] text-neutral-400 font-mono">
               Sur {objective.daysRemainingInMonth} j. restants
             </div>
           </div>
@@ -72,33 +72,33 @@ export const MonthlyObjectiveCard: React.FC<MonthlyObjectiveCardProps> = ({ obje
         {/* Detailed Metrics */}
         <div className="mt-3.5 sm:mt-5 space-y-2 sm:space-y-3 text-[11px] sm:text-xs">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-slate-400">Écart au palier :</span>
-            <span className="font-mono font-bold text-right tabular-nums">
+            <span className="text-neutral-400">Écart au palier :</span>
+            <span className="font-mono font-bold text-right">
               {objective.diff >= 0 ? (
-                <span className="text-emerald-400">+{objective.diff} pts (Sécurisé)</span>
+                <span className="text-[#10b981]">+{objective.diff} pts (Sécurisé ✓)</span>
               ) : (
-                <span className="text-rose-400">{objective.diff} pts</span>
+                <span className="text-[#ef4444]">{objective.diff} pts</span>
               )}
             </span>
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-slate-400">Rythme d&apos;avancement :</span>
+            <span className="text-neutral-400">Rythme d&apos;avancement :</span>
             <span className={`font-bold ${status.color}`}>
               {status.label}
             </span>
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-slate-400">Actualisation :</span>
-            <span className="text-slate-300 font-mono">Chaque 1er du mois</span>
+            <span className="text-neutral-400">Actualisation :</span>
+            <span className="text-neutral-400 font-mono">Chaque 1er du mois</span>
           </div>
         </div>
       </div>
 
-      <div className="mt-4 sm:mt-6 pt-3.5 border-t border-white/[0.06] text-[11px] sm:text-xs text-slate-400 leading-relaxed">
+      <div className="mt-4 sm:mt-6 rounded-2xl bg-neutral-900/80 p-3 sm:p-3.5 text-[11px] sm:text-xs text-neutral-300 border border-neutral-800">
         {objective.diff >= 0 ? (
-          <span className="text-emerald-400 flex items-center gap-1.5 font-semibold">
+          <span className="text-[#10b981] flex items-center gap-1.5 font-bold">
             <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
             Le palier prévu pour la fin du mois est validé !
           </span>

@@ -139,25 +139,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       aria-label="Navigation latérale gauche"
-      className={`hidden lg:flex fixed top-0 left-0 bottom-0 z-40 flex-col bg-[#080b11] border-r border-white/[0.08] transition-all duration-300 ease-in-out ${
+      className={`hidden lg:flex fixed top-0 left-0 bottom-0 z-40 flex-col bg-[#07090e] border-r border-neutral-800/80 transition-all duration-300 ease-in-out shadow-2xl ${
         isExpanded ? 'w-64' : 'w-20'
       }`}
     >
       {/* Top Header: Open/Close Toggle Button (Zero Logo) */}
-      <div className="flex items-center justify-between p-3 border-b border-white/[0.08] h-14 shrink-0">
+      <div className="flex items-center justify-between p-3 border-b border-neutral-800/80 h-14 shrink-0">
         {isExpanded ? (
           <>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 pl-1">
-              Navigation
+            <span className="text-xs font-bold uppercase tracking-wider text-neutral-400 pl-1">
+              Menu
             </span>
             <button
               type="button"
               onClick={onToggleExpanded}
-              className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl border border-white/[0.08] bg-[#0e131d] text-slate-300 hover:text-white hover:border-sky-400/50 transition-all"
+              className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl border border-neutral-800 bg-neutral-900 text-neutral-300 hover:text-[#facc15] hover:border-[#facc15]/50 transition-all"
               title="Fermer le menu"
             >
-              <PanelLeftClose className="h-4 w-4 text-sky-400" />
-              <span className="text-[11px] font-medium">Réduire</span>
+              <PanelLeftClose className="h-4 w-4 text-[#facc15]" />
+              <span className="text-[11px] font-medium">Fermer</span>
             </button>
           </>
         ) : (
@@ -165,7 +165,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onToggleExpanded}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-[#0e131d] text-sky-400 hover:border-sky-400/60 hover:bg-sky-400/10 transition-all"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-800 bg-neutral-900 text-[#facc15] hover:border-[#facc15] hover:bg-[#facc15]/10 transition-all shadow-sm"
               title="Ouvrir le menu"
             >
               <PanelLeftOpen className="h-4 w-4" />
@@ -184,15 +184,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={() => handleTabClick(item.key)}
               title={!isExpanded ? item.label : undefined}
-              className={`w-full flex items-center rounded-xl text-xs font-semibold transition-all relative group ${
+              className={`w-full flex items-center rounded-xl text-xs font-bold transition-all relative group ${
                 isExpanded ? 'gap-3 px-3 py-2.5' : 'justify-center p-2.5'
               } ${
                 isActive
-                  ? 'bg-sky-400 text-[#080b11] font-bold'
-                  : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+                  ? 'bg-[#facc15] text-black shadow-md'
+                  : 'text-neutral-300 hover:text-white hover:bg-white/[0.06]'
               }`}
             >
-              <span className={`shrink-0 ${isActive ? 'text-[#080b11]' : 'text-slate-400 group-hover:text-white'}`}>
+              <span className={`shrink-0 ${isActive ? 'text-black' : 'text-neutral-400 group-hover:text-white'}`}>
                 {item.icon}
               </span>
 
@@ -203,14 +203,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {item.protected && !isAdmin && (
                 <Lock
                   className={`h-3 w-3 shrink-0 ${
-                    isActive ? 'text-[#080b11]' : 'text-sky-400'
+                    isActive ? 'text-black' : 'text-[#facc15]'
                   } ${!isExpanded ? 'absolute top-1.5 right-1.5' : ''}`}
                 />
               )}
 
               {/* Floating Tooltip in collapsed mode (docked to right of sidebar) */}
               {!isExpanded && (
-                <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-[#0e131d] border border-white/[0.12] text-xs text-white whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-xl">
+                <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-xs text-white whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-xl">
                   {item.label}
                   {item.protected && !isAdmin && ' (2FA)'}
                 </div>
@@ -220,13 +220,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
       </div>
 
-      {/* Action Controls Section: Sync, Cloud, 2FA */}
-      <div className="border-t border-white/[0.08] p-2.5 space-y-2 bg-[#0c1018]">
+        {/* Action Controls Section: Sync, JSONBin, 2FA (Single-Account Mode) */}
+      <div className="border-t border-neutral-800/80 p-2.5 space-y-2 bg-[#090c12]/60">
 
         {/* Spectator Mode Indicator */}
         {isSpectator && (
           <div
-            className={`w-full flex items-center rounded-xl font-semibold text-xs border border-sky-400/35 bg-sky-400/10 text-sky-300 ${
+            className={`w-full flex items-center rounded-xl font-bold text-xs border border-sky-500/40 bg-sky-500/10 text-sky-400 ${
               isExpanded ? 'gap-2.5 px-3 py-2' : 'justify-center p-2.5'
             }`}
           >
@@ -242,23 +242,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onSync}
             disabled={isSyncing}
             title="Synchroniser immédiatement avec l'API Chess.com"
-            className={`w-full flex items-center rounded-xl font-semibold text-xs transition-all active:scale-95 disabled:opacity-50 border ${
+            className={`w-full flex items-center rounded-xl font-bold text-xs transition-all active:scale-95 disabled:opacity-50 border ${
               isExpanded
-                ? 'gap-2.5 px-3 py-2.5 bg-[#0e131d] border-sky-400/35 hover:border-sky-400/60 hover:bg-sky-400/10 text-white'
-                : 'justify-center p-2.5 bg-[#0e131d] border-white/[0.08] hover:border-sky-400/60 text-sky-400'
+                ? 'gap-2.5 px-3 py-2.5 bg-neutral-900 border-[#facc15]/40 hover:border-[#facc15] hover:bg-[#facc15]/10 text-white'
+                : 'justify-center p-2.5 bg-neutral-900 border-neutral-800 hover:border-[#facc15] text-[#facc15]'
             }`}
           >
             <RefreshCw
-              className={`h-4 w-4 shrink-0 text-sky-400 ${
+              className={`h-4 w-4 shrink-0 text-[#facc15] ${
                 isSyncing ? 'animate-spin' : ''
               }`}
             />
             {isExpanded && (
               <div className="flex flex-col text-left leading-tight truncate">
-                <span className="text-white font-semibold">
+                <span className="text-white font-bold">
                   {isSyncing ? 'Sync...' : 'Synchroniser'}
                 </span>
-                <span className="text-[10px] font-mono tabular-nums text-slate-400">
+                <span className="text-[10px] font-mono text-neutral-400">
                   {formattedSyncTime ? `Dernière : ${formattedSyncTime}` : 'Non synchronisé'}
                 </span>
               </div>
@@ -282,26 +282,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 ? 'Synchro...'
                 : 'En attente'
             } · Dernière MàJ : ${formatJsonBinTimestamp(lastJsonBinSyncTime)}`}
-            className={`w-full flex items-center rounded-xl font-semibold text-xs transition-all border ${
+            className={`w-full flex items-center rounded-xl font-bold text-xs transition-all border ${
               isExpanded
-                ? 'gap-2.5 px-3 py-2 bg-[#0e131d] hover:bg-[#131926]'
-                : 'justify-center p-2.5 bg-[#0e131d] hover:bg-[#131926]'
+                ? 'gap-2.5 px-3 py-2 bg-black/40 hover:bg-neutral-900/90'
+                : 'justify-center p-2.5 bg-black/40 hover:bg-neutral-900/90'
             } ${
               !isNetworkOnline || jsonBinStatus === 'error'
-                ? 'border-rose-500/40 text-rose-400'
+                ? 'border-[#ef4444]/40 text-[#ef4444]'
                 : JSONBIN_TEMPORARILY_DISABLED || jsonBinStatus === 'disabled'
-                ? 'border-sky-400/30 text-sky-300'
+                ? 'border-amber-500/40 text-amber-300'
                 : jsonBinStatus === 'synced'
-                ? 'border-emerald-500/40 text-emerald-400'
-                : 'border-indigo-400/40 text-indigo-300'
+                ? 'border-[#10b981]/40 text-[#10b981]'
+                : 'border-[#facc15]/40 text-[#facc15]'
             }`}
           >
             <Database className="h-4 w-4 shrink-0" />
             {isExpanded && (
               <div className="flex-1 flex items-center justify-between text-left leading-tight min-w-0">
                 <div className="flex flex-col min-w-0">
-                  <span className="text-slate-200">Cache JSONBin</span>
-                  <span className="text-[10px] font-mono tabular-nums text-slate-400 truncate">
+                  <span className="text-neutral-200">Cache JSONBin</span>
+                  <span className="text-[10px] font-mono text-neutral-400 truncate">
                     {JSONBIN_TEMPORARILY_DISABLED || jsonBinStatus === 'disabled'
                       ? 'Firebase Principal'
                       : lastJsonBinSyncTime
@@ -312,27 +312,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span
                   className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono shrink-0 ${
                     JSONBIN_TEMPORARILY_DISABLED || jsonBinStatus === 'disabled'
-                      ? 'bg-sky-400/15 text-sky-300'
+                      ? 'bg-amber-500/20 text-amber-300'
                       : jsonBinStatus === 'error'
-                      ? 'bg-rose-500/15 text-rose-400'
+                      ? 'bg-[#ef4444]/20 text-[#ef4444]'
                       : jsonBinStatus === 'synced'
-                      ? 'bg-emerald-500/15 text-emerald-400'
-                      : 'bg-indigo-400/15 text-indigo-300'
+                      ? 'bg-[#10b981]/20 text-[#10b981]'
+                      : 'bg-[#facc15]/20 text-[#facc15]'
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
                       JSONBIN_TEMPORARILY_DISABLED || jsonBinStatus === 'disabled'
-                        ? 'bg-sky-400'
+                        ? 'bg-amber-400'
                         : jsonBinStatus === 'error'
-                        ? 'bg-rose-400'
+                        ? 'bg-[#ef4444]'
                         : jsonBinStatus === 'synced'
-                        ? 'bg-emerald-400'
-                        : 'bg-indigo-400'
+                        ? 'bg-[#10b981]'
+                        : 'bg-[#facc15]'
                     }`}
                   />
                   {JSONBIN_TEMPORARILY_DISABLED || jsonBinStatus === 'disabled'
-                    ? 'Archivé'
+                    ? 'Pause'
                     : jsonBinStatus === 'error'
                     ? 'Err'
                     : jsonBinStatus === 'synced'
@@ -364,24 +364,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
             } · Dernière MàJ : ${formatJsonBinTimestamp(lastFirebaseSyncTime)}${
               firebaseIssuesCount > 0 ? ` · ${firebaseIssuesCount} problème(s)` : ''
             }`}
-            className={`relative w-full flex items-center rounded-xl font-semibold text-xs transition-all border ${
+            className={`relative w-full flex items-center rounded-xl font-bold text-xs transition-all border ${
               isExpanded
-                ? 'gap-2.5 px-3 py-2 bg-[#0e131d] hover:bg-[#131926]'
-                : 'justify-center p-2.5 bg-[#0e131d] hover:bg-[#131926]'
+                ? 'gap-2.5 px-3 py-2 bg-black/40 hover:bg-neutral-900/90'
+                : 'justify-center p-2.5 bg-black/40 hover:bg-neutral-900/90'
             } ${
               firebaseStatus === 'error' || firebaseStatus === 'offline'
-                ? 'border-rose-500/40 text-rose-400'
+                ? 'border-[#ef4444]/40 text-[#ef4444]'
                 : firebaseStatus === 'synced'
-                ? 'border-emerald-500/40 text-emerald-400'
-                : 'border-indigo-400/40 text-indigo-300'
+                ? 'border-[#10b981]/40 text-[#10b981]'
+                : 'border-amber-500/40 text-amber-300'
             }`}
           >
             <Flame className="h-4 w-4 shrink-0" />
             {isExpanded ? (
               <div className="flex-1 flex items-center justify-between text-left leading-tight min-w-0">
                 <div className="flex flex-col min-w-0">
-                  <span className="text-slate-200">Firebase Cloud</span>
-                  <span className="text-[10px] font-mono tabular-nums text-slate-400 truncate">
+                  <span className="text-neutral-200">Firebase Cloud</span>
+                  <span className="text-[10px] font-mono text-neutral-400 truncate">
                     {lastFirebaseSyncTime
                       ? `MàJ : ${formatJsonBinShortTime(lastFirebaseSyncTime)}`
                       : firebaseStatus === 'blocked'
@@ -392,19 +392,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span
                   className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono shrink-0 ${
                     firebaseStatus === 'error' || firebaseStatus === 'offline'
-                      ? 'bg-rose-500/15 text-rose-400'
+                      ? 'bg-[#ef4444]/20 text-[#ef4444]'
                       : firebaseStatus === 'synced' && firebaseIssuesCount === 0
-                      ? 'bg-emerald-500/15 text-emerald-400'
-                      : 'bg-indigo-400/15 text-indigo-300'
+                      ? 'bg-[#10b981]/20 text-[#10b981]'
+                      : 'bg-amber-500/20 text-amber-300'
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
                       firebaseStatus === 'error' || firebaseStatus === 'offline'
-                        ? 'bg-rose-400'
+                        ? 'bg-[#ef4444]'
                         : firebaseStatus === 'synced' && firebaseIssuesCount === 0
-                        ? 'bg-emerald-400'
-                        : 'bg-indigo-400'
+                        ? 'bg-[#10b981]'
+                        : 'bg-amber-400'
                     }`}
                   />
                   {firebaseIssuesCount > 0
@@ -424,7 +424,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             ) : (
               firebaseIssuesCount > 0 && (
-                <span className="absolute top-1 right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-indigo-400 text-[#080b11] text-[9px] font-black flex items-center justify-center tabular-nums">
+                <span className="absolute top-1 right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-amber-500 text-black text-[9px] font-black flex items-center justify-center tabular-nums">
                   {firebaseIssuesCount > 9 ? '9+' : firebaseIssuesCount}
                 </span>
               )
@@ -440,7 +440,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 onClick={onLockAdmin}
                 title="Session active. Cliquez pour verrouiller."
-                className={`w-full flex items-center rounded-xl font-semibold text-xs transition-all border border-emerald-500/40 bg-emerald-500/12 text-emerald-400 hover:bg-emerald-500/20 ${
+                className={`w-full flex items-center rounded-xl font-bold text-xs transition-all border border-[#10b981]/40 bg-[#10b981]/15 text-[#10b981] hover:bg-[#10b981]/25 ${
                   isExpanded ? 'gap-2 px-3 py-2' : 'justify-center p-2.5'
                 }`}
               >
@@ -457,7 +457,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 onClick={() => onOpenSecurityModal('Espace Administrateur')}
                 title="Accès protégé par 2FA Authenticator. Cliquez pour déverrouiller."
-                className={`w-full flex items-center rounded-xl font-semibold text-xs transition-all border border-sky-400/35 bg-sky-400/10 text-sky-300 hover:bg-sky-400/20 ${
+                className={`w-full flex items-center rounded-xl font-bold text-xs transition-all border border-[#facc15]/40 bg-[#facc15]/10 text-[#facc15] hover:bg-[#facc15]/20 ${
                   isExpanded ? 'gap-2 px-3 py-2' : 'justify-center p-2.5'
                 }`}
               >
@@ -465,7 +465,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {isExpanded && (
                   <div className="flex-1 flex items-center justify-between">
                     <span>2FA</span>
-                    <span className="text-[10px] text-sky-300">Déverrouiller</span>
+                    <span className="text-[10px] text-[#facc15]">Déverrouiller</span>
                   </div>
                 )}
               </button>
@@ -475,32 +475,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* User Account Footer with Dropdown Menu */}
-      <div className="relative border-t border-white/[0.08]">
+      <div className="relative border-t border-neutral-800/80">
         <button
           type="button"
           onClick={() => setDropdownOpen(!dropdownOpen)}
           title="Ouvrir le menu déroulant de votre compte"
-          className="p-3 flex items-center gap-2.5 bg-[#080b11] hover:bg-[#0e131d] transition-colors w-full text-left group"
+          className="p-3 flex items-center gap-2.5 bg-[#07090e] hover:bg-neutral-900/60 transition-colors w-full text-left group"
         >
           {profile?.avatar ? (
             <img
               src={profile.avatar}
               alt={profile.name || username}
               referrerPolicy="no-referrer"
-              className="h-8 w-8 rounded-full border border-sky-400/60 object-cover shrink-0 group-hover:scale-105 transition-transform"
+              className="h-8 w-8 rounded-full border border-[#facc15] object-cover shrink-0 group-hover:scale-105 transition-transform"
             />
           ) : (
-            <div className="flex h-8 w-8 items-center justify-center rounded-full border border-sky-400/60 bg-[#0e131d] text-xs font-black text-sky-300 shrink-0 group-hover:scale-105 transition-transform">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#facc15] bg-neutral-900 text-xs font-black text-[#facc15] shrink-0 group-hover:scale-105 transition-transform">
               {username.substring(0, 2).toUpperCase()}
             </div>
           )}
 
           {isExpanded && (
             <div className="flex flex-col leading-tight min-w-0 flex-1">
-              <span className="text-xs font-bold text-white truncate group-hover:text-sky-300 transition-colors">
+              <span className="text-xs font-bold text-white truncate group-hover:text-[#facc15] transition-colors">
                 {profile?.name || username}
               </span>
-              <span className="text-[10px] font-mono text-slate-400 truncate">
+              <span className="text-[10px] font-mono text-neutral-400 truncate">
                 @{username}
               </span>
             </div>

@@ -557,10 +557,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   if (isIframe) {
     return (
       <div className="max-w-4xl mx-auto space-y-6">
-        <div className="rounded-2xl border border-sky-400/30 bg-sky-400/[0.06] p-8 text-center space-y-3">
-          <Lock className="h-10 w-10 text-sky-400 mx-auto" />
-          <h3 className="text-base font-semibold text-sky-300">Mode Iframe Sécurisé (Lecture Seule)</h3>
-          <p className="text-xs text-slate-300 max-w-xl mx-auto leading-relaxed">
+        <div className="rounded-2xl border border-[#facc15]/30 bg-[#facc15]/10 p-8 text-center space-y-3">
+          <Lock className="h-10 w-10 text-[#facc15] mx-auto" />
+          <h3 className="text-base font-bold text-[#facc15]">Mode Iframe Sécurisé (Lecture Seule)</h3>
+          <p className="text-xs text-neutral-300 max-w-xl mx-auto leading-relaxed">
             Cette intégration fonctionne en mode consultation restreinte. La modification des paramètres, le changement de pseudo, l'effacement de données et les synchronisations manuelles sont formellement bloqués dans un contexte iframe.
           </p>
         </div>
@@ -572,19 +572,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   if (!isAdmin) {
     return (
       <div className="max-w-4xl mx-auto space-y-6">
-        <div className="rounded-2xl border border-white/[0.1] bg-[#0e131d] p-8 text-center space-y-5 shadow-2xl">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-400/30 bg-sky-400/10 text-sky-400">
+        <div className="rounded-2xl border border-[#facc15]/40 bg-neutral-900/90 p-8 text-center space-y-5 shadow-2xl">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#facc15]/30 bg-[#facc15]/10 text-[#facc15]">
             <Lock className="h-7 w-7" />
           </div>
           <div className="space-y-1.5">
-            <h3 className="text-lg font-semibold text-white">Espace Paramètres Verrouillé (2FA)</h3>
-            <p className="text-xs text-slate-400 max-w-lg mx-auto leading-relaxed">
+            <h3 className="text-lg font-bold text-white">Espace Paramètres Verrouillé (2FA)</h3>
+            <p className="text-xs text-neutral-400 max-w-lg mx-auto leading-relaxed">
               Pour des raisons de sécurité, la modification de la configuration du projet nécessite une authentification à deux facteurs avec votre smartphone.
             </p>
           </div>
           <button
             onClick={() => onOpenSecurityModal && onOpenSecurityModal('Accès aux Paramètres')}
-            className="inline-flex items-center gap-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-[#080b11] px-6 py-3 text-xs font-bold transition-all"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black px-6 py-3 text-xs font-bold transition-all shadow-[0_0_20px_rgba(250,204,21,0.25)]"
           >
             <ShieldCheck className="h-4 w-4" />
             <span>Déverrouiller avec Microsoft / Google Authenticator (2FA)</span>
@@ -597,7 +597,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const handleSelectTheme = (_themeId: AppTheme) => {
     setForm((prev) => ({ ...prev, theme: 'dark' }));
     onPreviewTheme?.('dark');
-    onShowMessage('Le thème est verrouillé sur le thème de base (Obsidian & Cobalt).', 'info');
+    onShowMessage('Le thème est verrouillé sur le thème de base (Noir & Or).', 'info');
   };
 
   const sectionTabs: {
@@ -624,15 +624,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-100 flex items-center gap-2 flex-wrap">
-            <SettingsIcon className="h-5 w-5 text-sky-400" />
+          <h2 className="text-lg font-bold text-neutral-100 flex items-center gap-2 flex-wrap">
+            <SettingsIcon className="h-5 w-5 text-[#facc15]" />
             <span>Paramètres Du Projet</span>
-            <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+            <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
               <ShieldCheck className="h-3 w-3" />
               <span>Admin 2FA</span>
             </span>
           </h2>
-          <p className="text-xs text-slate-400 hidden sm:block">
+          <p className="text-xs text-neutral-400 hidden sm:block">
             Sélectionnez une catégorie ci-dessous pour configurer vos préférences, objectifs, sécurité ou cloud.
           </p>
         </div>
@@ -651,7 +651,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <button
             onClick={handleReset}
-            className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
+            className="flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white transition-colors"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Réinitialiser</span>
@@ -660,7 +660,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Selectable Multi-Section Tab Strip */}
-      <div className="flex flex-nowrap items-center gap-1.5 p-1.5 rounded-2xl border border-white/[0.08] bg-[#0e131d] overflow-x-auto scrollbar-none">
+      <div className="flex flex-nowrap items-center gap-1.5 p-1.5 rounded-2xl border border-neutral-800 bg-[#0c0f14] overflow-x-auto scrollbar-none">
         {sectionTabs.map((sec) => {
           const isActive = activeSection === sec.id;
           return (
@@ -670,10 +670,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onClick={() => setActiveSection(sec.id)}
               className={`${
                 sec.desktopOnly ? 'hidden sm:flex' : 'flex'
-              } items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
+              } items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                 isActive
-                  ? 'bg-sky-400 text-[#080b11]'
-                  : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                  ? 'bg-[#facc15] text-black shadow-md'
+                  : 'text-neutral-300 hover:text-white hover:bg-white/[0.04]'
               }`}
             >
               {sec.icon}
@@ -687,32 +687,32 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {activeSection === 'preferences' && (
         <form onSubmit={handleSubmit} className="space-y-5 animate-in fade-in duration-150">
           {/* Locked Base Theme Card */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-4 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-400">
+          <div className="rounded-2xl border border-neutral-800 bg-neutral-900/90 p-4 sm:p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between gap-2 border-b border-neutral-800 pb-3">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#facc15]">
                 <Palette className="h-4 w-4" />
                 <span>Thème Visuel Verrouillé</span>
               </div>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-sky-400/10 border border-sky-400/30 text-[11px] font-semibold text-sky-300">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#facc15]/10 border border-[#facc15]/30 text-[11px] font-bold text-[#facc15]">
                 <Lock className="h-3 w-3" />
                 <span>Verrouillé</span>
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl border border-sky-400/35 bg-sky-400/[0.06]">
+            <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl border border-[#facc15]/40 bg-[#facc15]/[0.06]">
               <div className="flex items-center gap-3 min-w-0">
                 <div
-                  className="h-10 w-10 rounded-xl border border-white/15 shrink-0"
-                  style={{ background: 'linear-gradient(135deg, #080b11 55%, #38bdf8 100%)' }}
+                  className="h-10 w-10 rounded-xl border border-white/15 shrink-0 shadow-inner"
+                  style={{ background: 'linear-gradient(135deg, #07090e 55%, #facc15 100%)' }}
                 />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <Moon className="h-4 w-4 text-sky-400" />
-                    <span className="text-xs font-bold text-white">
-                      Thème Base (Obsidian &amp; Cobalt)
+                    <Moon className="h-4 w-4 text-[#facc15]" />
+                    <span className="text-xs font-extrabold text-white">
+                      Thème Base (Carbone &amp; Or)
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-neutral-400 mt-0.5">
                     Seul le thème de base est autorisé sur l&apos;ensemble du site. Le changement de thème est désactivé.
                   </p>
                 </div>
@@ -720,7 +720,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleSelectTheme('dark')}
-                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sky-400/30 bg-[#080b11] text-[11px] font-semibold text-sky-300"
+                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#facc15]/30 bg-black/50 text-[11px] font-bold text-[#facc15]"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>Actif</span>
@@ -729,14 +729,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {/* Performance Notifications */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-4 sm:p-6 space-y-4">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-400 border-b border-white/[0.06] pb-3">
+          <div className="rounded-2xl border border-neutral-800 bg-neutral-900/90 p-4 sm:p-6 shadow-xl space-y-4">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#facc15] border-b border-neutral-800 pb-3">
               <Bell className="h-4 w-4" />
               <span>Alertes & Notifications De Performance</span>
             </div>
 
-            <div className="space-y-2.5 text-xs text-slate-300">
-              <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-white/[0.08] bg-[#080b11] cursor-pointer">
+            <div className="space-y-2.5 text-xs text-neutral-300">
+              <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-neutral-800/80 bg-neutral-950/60 cursor-pointer">
                 <span>Alerter lors d&apos;un nouveau record Elo personnel</span>
                 <input
                   type="checkbox"
@@ -747,10 +747,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       notifications: { ...form.notifications, newPeak: e.target.checked },
                     })
                   }
-                  className="h-4 w-4 accent-sky-400"
+                  className="h-4 w-4 accent-[#facc15]"
                 />
               </label>
-              <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-white/[0.08] bg-[#080b11] cursor-pointer">
+              <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-neutral-800/80 bg-neutral-950/60 cursor-pointer">
                 <span>Notifier lors du franchissement d&apos;un palier mensuel</span>
                 <input
                   type="checkbox"
@@ -761,10 +761,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       notifications: { ...form.notifications, milestoneReached: e.target.checked },
                     })
                   }
-                  className="h-4 w-4 accent-sky-400"
+                  className="h-4 w-4 accent-[#facc15]"
                 />
               </label>
-              <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-white/[0.08] bg-[#080b11] cursor-pointer">
+              <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-neutral-800/80 bg-neutral-950/60 cursor-pointer">
                 <span>Signaler un écart important sur la trajectoire théorique</span>
                 <input
                   type="checkbox"
@@ -775,13 +775,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       notifications: { ...form.notifications, significantDelay: e.target.checked },
                     })
                   }
-                  className="h-4 w-4 accent-sky-400"
+                  className="h-4 w-4 accent-[#facc15]"
                 />
               </label>
             </div>
 
             {notifPrefs && onUpdateNotifPrefs && (
-              <div className="pt-2 border-t border-white/[0.06]">
+              <div className="pt-2 border-t border-neutral-800/80">
                 <LiquidGlassDurationSlider
                   value={notifPrefs.autoHideSeconds}
                   onChange={(autoHideSeconds) =>
@@ -799,14 +799,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <span>Préférences enregistrées !</span>
               </span>
             ) : (
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-neutral-500">
                 Pensez à enregistrer pour appliquer vos préférences sur tous vos appareils.
               </span>
             )}
 
             <button
               type="submit"
-              className="flex items-center gap-2 rounded-xl bg-sky-400 hover:bg-sky-300 active:scale-[0.98] text-[#080b11] px-5 py-2.5 text-xs font-bold transition-all"
+              className="flex items-center gap-2 rounded-xl bg-[#facc15] hover:bg-[#eab308] active:scale-[0.98] text-black px-5 py-2.5 text-xs font-bold transition-all shadow-[0_0_15px_rgba(250,204,21,0.3)]"
             >
               <Save className="h-4 w-4" />
               <span>Enregistrer</span>
@@ -819,15 +819,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {activeSection === 'project' && (
         <form onSubmit={handleSubmit} className="space-y-6 animate-in fade-in duration-150">
           {/* Section 1: Profil & Objectifs Principaux */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-5 sm:p-6 space-y-4">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-400 border-b border-white/[0.06] pb-3">
+          <div className="rounded-2xl border border-neutral-800 bg-neutral-900/90 p-5 sm:p-6 shadow-xl space-y-4">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#facc15] border-b border-neutral-800 pb-3">
               <User className="h-4 w-4" />
               <span>Identité & Objectifs Du Projet</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-neutral-300 mb-1.5">
                   Pseudo Chess.com
                 </label>
                 <input
@@ -835,21 +835,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   value={form.username}
                   onChange={(e) => setForm({ ...form, username: e.target.value })}
                   required
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3.5 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white focus:border-[#facc15] focus:outline-none"
                 />
-                <span className="text-[11px] text-slate-400 mt-1 block">
-                  Par défaut : <strong className="text-slate-200">alpharomeo1500</strong>.
+                <span className="text-[11px] text-neutral-400 mt-1 block">
+                  Par défaut : <strong className="text-neutral-200">alpharomeo1500</strong>.
                 </span>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-neutral-300 mb-1.5">
                   Mode de sélection du classement principal
                 </label>
                 <select
                   value={form.selectedMode}
                   onChange={(e) => setForm({ ...form, selectedMode: e.target.value as 'auto' | GameMode })}
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3.5 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white focus:border-[#facc15] focus:outline-none"
                 >
                   <option value="auto">Automatique (Meilleur parmi Blitz, Rapid, Bullet)</option>
                   <option value="bullet">Fixer sur Bullet uniquement</option>
@@ -859,7 +859,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-neutral-300 mb-1.5">
                   Classement de départ (Base immuable)
                 </label>
                 <input
@@ -869,12 +869,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   value={form.startElo}
                   onChange={(e) => setForm({ ...form, startElo: Number(e.target.value) })}
                   required
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3.5 py-2 text-xs text-white focus:border-sky-400 focus:outline-none font-mono tabular-nums"
+                  className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white focus:border-[#facc15] focus:outline-none font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-neutral-300 mb-1.5">
                   Objectif Final (Elo cible)
                 </label>
                 <input
@@ -884,12 +884,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   value={form.targetElo}
                   onChange={(e) => setForm({ ...form, targetElo: Number(e.target.value) })}
                   required
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3.5 py-2 text-xs text-white focus:border-sky-400 focus:outline-none font-mono tabular-nums"
+                  className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white focus:border-[#facc15] focus:outline-none font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-neutral-300 mb-1.5">
                   Date de début du projet
                 </label>
                 <input
@@ -897,12 +897,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   value={form.startDate}
                   onChange={(e) => setForm({ ...form, startDate: e.target.value })}
                   required
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3.5 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white focus:border-[#facc15] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-neutral-300 mb-1.5">
                   Date d&apos;échéance finale
                 </label>
                 <input
@@ -910,28 +910,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   value={form.targetDate.substring(0, 16)}
                   onChange={(e) => setForm({ ...form, targetDate: `${e.target.value}:59` })}
                   required
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3.5 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white focus:border-[#facc15] focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
           {/* Section 2: Algorithme de trajectoire & Synchronisation */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-5 sm:p-6 space-y-4">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-400 border-b border-white/[0.06] pb-3">
+          <div className="rounded-2xl border border-neutral-800 bg-neutral-900/90 p-5 sm:p-6 shadow-xl space-y-4">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#facc15] border-b border-neutral-800 pb-3">
               <Sliders className="h-4 w-4" />
               <span>Moteur De Calcul & Synchronisation</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-neutral-300 mb-1.5">
                   Algorithme de progression théorique
                 </label>
                 <select
                   value={form.trajectoryModel}
                   onChange={(e) => setForm({ ...form, trajectoryModel: e.target.value as TrajectoryModel })}
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3.5 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white focus:border-[#facc15] focus:outline-none"
                 >
                   <option value="linear">1. Progression Linéaire (Recommandé - Simple et transparent)</option>
                   <option value="milestones">2. Paliers Mensuels Step Trajectory</option>
@@ -940,13 +940,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-neutral-300 mb-1.5">
                   Intervalle d&apos;actualisation automatique
                 </label>
                 <select
                   value={form.autoSyncMinutes}
                   onChange={(e) => setForm({ ...form, autoSyncMinutes: Number(e.target.value) })}
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3.5 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white focus:border-[#facc15] focus:outline-none"
                 >
                   <option value="0">Manuel uniquement (Aucun appel périodique)</option>
                   <option value="5">Toutes les 5 minutes</option>
@@ -965,14 +965,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <span>Modifications appliquées !</span>
               </span>
             ) : (
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-neutral-500">
                 Toutes les modifications sont prises en compte dans les calculs.
               </span>
             )}
 
             <button
               type="submit"
-              className="flex items-center gap-2 rounded-xl bg-sky-400 hover:bg-sky-300 active:scale-[0.98] text-[#080b11] px-5 py-2.5 text-xs font-bold transition-all"
+              className="flex items-center gap-2 rounded-xl bg-[#facc15] hover:bg-[#eab308] active:scale-[0.98] text-black px-5 py-2.5 text-xs font-bold transition-all shadow-[0_0_15px_rgba(250,204,21,0.3)]"
             >
               <Save className="h-4 w-4" />
               <span>Enregistrer</span>
@@ -985,9 +985,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {activeSection === 'updates' && (
         <div className="space-y-5 animate-in fade-in duration-150">
           {/* Current Version Overview Card */}
-          <div className="rounded-2xl border border-sky-400/30 bg-[#0e131d] p-5 sm:p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-400">
+          <div className="rounded-2xl border border-[#facc15]/30 bg-neutral-900/90 p-5 sm:p-6 shadow-xl space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-3">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#facc15]">
                 <Tag className="h-4 w-4" />
                 <span>Version Active En Production</span>
               </div>
@@ -996,44 +996,44 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <button
                     type="button"
                     onClick={onPreviewReleasePopup}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/[0.1] bg-[#080b11] hover:border-sky-400/50 text-[11px] font-semibold text-slate-200 hover:text-sky-300 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral-700 bg-neutral-950 hover:border-[#facc15]/50 text-[11px] font-bold text-neutral-200 hover:text-[#facc15] transition-colors"
                   >
                     <Eye className="h-3.5 w-3.5" />
                     <span>Aperçu Pop-up</span>
                   </button>
                 )}
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-400/15 border border-sky-400/35 font-mono text-xs font-bold text-sky-300 tabular-nums">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#facc15]/15 border border-[#facc15]/35 font-mono text-xs font-black text-[#facc15]">
                   v{normalizeSiteVersion(settings.siteVersion)}
                 </span>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-3.5 space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+              <div className="rounded-xl border border-neutral-800 bg-black/40 p-3.5 space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block">
                   Titre de la version
                 </span>
-                <span className="text-white font-semibold block truncate">
+                <span className="text-white font-bold block truncate">
                   {settings.siteVersionTitle || `Version v${normalizeSiteVersion(settings.siteVersion)}`}
                 </span>
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-3.5 space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+              <div className="rounded-xl border border-neutral-800 bg-black/40 p-3.5 space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block">
                   Dernière publication
                 </span>
-                <span className="font-mono text-slate-200 font-semibold block tabular-nums">
+                <span className="font-mono text-neutral-200 font-semibold block">
                   {settings.siteVersionUpdatedAt
                     ? formatJsonBinTimestamp(settings.siteVersionUpdatedAt)
                     : 'Version initiale'}
                 </span>
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-3.5 space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+              <div className="rounded-xl border border-neutral-800 bg-black/40 p-3.5 space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block">
                   Versions archivées
                 </span>
-                <span className="font-mono text-sky-400 font-semibold block tabular-nums">
+                <span className="font-mono text-[#facc15] font-bold block">
                   {getEffectiveReleaseHistory(form).length} publication(s)
                 </span>
               </div>
@@ -1043,10 +1043,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {/* Publish / Edit Site Release Form */}
           <form
             onSubmit={handlePublishSiteUpdate}
-            className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-5 sm:p-6 space-y-5"
+            className="rounded-2xl border border-neutral-800 bg-neutral-900/90 p-5 sm:p-6 shadow-xl space-y-5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-3">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#facc15]">
                 <Sparkles className="h-4 w-4" />
                 <span>
                   {editingReleaseId
@@ -1059,7 +1059,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={handleCancelEditRelease}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-white"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-neutral-400 hover:text-white"
                 >
                   <X className="h-3.5 w-3.5" />
                   <span>Annuler la modification</span>
@@ -1071,28 +1071,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <label className="text-xs font-medium text-slate-300">
+                  <label className="text-xs font-medium text-neutral-300">
                     Numéro de version
                   </label>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => handleBumpSemver('patch')}
-                      className="px-2 py-0.5 rounded-md border border-white/[0.08] bg-[#080b11] hover:border-sky-400/50 text-[10px] font-mono font-semibold text-slate-200 hover:text-sky-300 transition-colors"
+                      className="px-2 py-0.5 rounded-md border border-neutral-700 bg-neutral-950 hover:border-[#facc15]/50 text-[10px] font-mono font-bold text-neutral-200 hover:text-[#facc15] transition-colors"
                     >
                       +0.0.1
                     </button>
                     <button
                       type="button"
                       onClick={() => handleBumpSemver('minor')}
-                      className="px-2 py-0.5 rounded-md border border-white/[0.08] bg-[#080b11] hover:border-sky-400/50 text-[10px] font-mono font-semibold text-slate-200 hover:text-sky-300 transition-colors"
+                      className="px-2 py-0.5 rounded-md border border-neutral-700 bg-neutral-950 hover:border-[#facc15]/50 text-[10px] font-mono font-bold text-neutral-200 hover:text-[#facc15] transition-colors"
                     >
                       +0.1.0
                     </button>
                     <button
                       type="button"
                       onClick={() => handleBumpSemver('major')}
-                      className="px-2 py-0.5 rounded-md border border-white/[0.08] bg-[#080b11] hover:border-sky-400/50 text-[10px] font-mono font-semibold text-slate-200 hover:text-sky-300 transition-colors"
+                      className="px-2 py-0.5 rounded-md border border-neutral-700 bg-neutral-950 hover:border-[#facc15]/50 text-[10px] font-mono font-bold text-neutral-200 hover:text-[#facc15] transition-colors"
                     >
                       +1.0.0
                     </button>
@@ -1100,7 +1100,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
 
                 <div className="relative">
-                  <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-xs font-mono font-bold text-sky-400">
+                  <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-xs font-mono font-bold text-[#facc15]">
                     v
                   </span>
                   <input
@@ -1110,13 +1110,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     value={versionInput}
                     onChange={(e) => setVersionInput(e.target.value)}
                     placeholder="1.1.0"
-                    className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] pl-7 pr-4 py-2.5 text-sm font-mono font-bold text-white focus:border-sky-400 focus:outline-none"
+                    className="w-full rounded-xl border border-neutral-800 bg-neutral-950 pl-7 pr-4 py-2.5 text-sm font-mono font-bold text-white focus:border-[#facc15] focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-neutral-300 mb-1.5">
                   Titre principal de la version
                 </label>
                 <input
@@ -1125,14 +1125,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   value={versionTitleInput}
                   onChange={(e) => setVersionTitleInput(e.target.value)}
                   placeholder="Ex: Nouveau système de suivi & mode hors-ligne"
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3.5 py-2.5 text-xs text-white placeholder-slate-600 focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-xs text-white placeholder-neutral-600 focus:border-[#facc15] focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Category Selector */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-slate-300">
+              <label className="block text-xs font-medium text-neutral-300">
                 Catégorie de mise à jour
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -1151,7 +1151,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     {
                       id: 'fix',
                       label: 'Correctifs',
-                      icon: <Wrench className="h-3.5 w-3.5 text-indigo-400" />,
+                      icon: <Wrench className="h-3.5 w-3.5 text-amber-400" />,
                     },
                     {
                       id: 'security',
@@ -1161,7 +1161,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     {
                       id: 'major',
                       label: 'Majeure',
-                      icon: <Crown className="h-3.5 w-3.5 text-sky-300" />,
+                      icon: <Crown className="h-3.5 w-3.5 text-[#facc15]" />,
                     },
                   ] as const
                 ).map((cat) => {
@@ -1173,8 +1173,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       onClick={() => setVersionCategoryInput(cat.id)}
                       className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all ${
                         selected
-                          ? 'border-sky-400 bg-sky-400/15 text-white'
-                          : 'border-white/[0.08] bg-[#080b11] text-slate-400 hover:text-white hover:border-white/20'
+                          ? 'border-[#facc15] bg-[#facc15]/15 text-white'
+                          : 'border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white hover:border-neutral-700'
                       }`}
                     >
                       {cat.icon}
@@ -1188,10 +1188,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* Detailed Summary */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-medium text-slate-300">
+                <label className="text-xs font-medium text-neutral-300">
                   Description / Résumé pour les visiteurs
                 </label>
-                <span className="text-[10px] font-mono text-slate-500">
+                <span className="text-[10px] font-mono text-neutral-500">
                   {versionNoteInput.length}/600
                 </span>
               </div>
@@ -1201,17 +1201,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 value={versionNoteInput}
                 onChange={(e) => setVersionNoteInput(e.target.value)}
                 placeholder="Décrivez brièvement les nouveautés affichées dans la pop-up d'accueil et le journal des versions..."
-                className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3.5 py-2.5 text-xs text-white placeholder-slate-600 focus:border-sky-400 focus:outline-none resize-y leading-relaxed"
+                className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-xs text-white placeholder-neutral-600 focus:border-[#facc15] focus:outline-none resize-y leading-relaxed"
               />
             </div>
 
             {/* Interactive Bullet Changes Builder */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-medium text-slate-300">
+                <label className="text-xs font-medium text-neutral-300">
                   Points détaillés (Changelog affiché dans la pop-up)
                 </label>
-                <span className="text-[10px] font-mono text-slate-500">
+                <span className="text-[10px] font-mono text-neutral-500">
                   {versionChangesInput.length}/20 points
                 </span>
               </div>
@@ -1229,12 +1229,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     }
                   }}
                   placeholder="Ex: Historique des versions consultable depuis le pied de page"
-                  className="flex-1 rounded-xl border border-white/[0.08] bg-[#080b11] px-3.5 py-2 text-xs text-white placeholder-slate-600 focus:border-sky-400 focus:outline-none"
+                  className="flex-1 rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white placeholder-neutral-600 focus:border-[#facc15] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={handleAddChangeBullet}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sky-400/40 bg-sky-400/15 hover:bg-sky-400/25 text-xs font-bold text-sky-400 transition-colors shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#facc15]/40 bg-[#facc15]/15 hover:bg-[#facc15]/25 text-xs font-bold text-[#facc15] transition-colors shrink-0"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Ajouter</span>
@@ -1245,7 +1245,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <ul className="space-y-2 pt-1">
                   {versionChangesInput.map((item, idx) => (
                     <li key={idx} className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono font-bold text-sky-400 w-5 text-center shrink-0">
+                      <span className="text-[10px] font-mono font-bold text-[#facc15] w-5 text-center shrink-0">
                         {idx + 1}.
                       </span>
                       <input
@@ -1253,12 +1253,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         maxLength={220}
                         value={item}
                         onChange={(e) => handleUpdateChangeBullet(idx, e.target.value)}
-                        className="flex-1 rounded-lg border border-white/[0.08] bg-[#080b11] px-3 py-1.5 text-xs text-slate-200 focus:border-sky-400 focus:outline-none"
+                        className="flex-1 rounded-lg border border-neutral-800 bg-black/50 px-3 py-1.5 text-xs text-neutral-200 focus:border-[#facc15] focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => handleRemoveChangeBullet(idx)}
-                        className="h-8 w-8 rounded-lg border border-white/[0.08] bg-[#080b11] text-slate-400 hover:text-rose-400 hover:border-rose-500/40 flex items-center justify-center shrink-0 transition-colors"
+                        className="h-8 w-8 rounded-lg border border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-rose-400 hover:border-rose-500/40 flex items-center justify-center shrink-0 transition-colors"
                         title="Retirer ce point"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -1270,12 +1270,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             {/* Pop-up Behavior Toggle */}
-            <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-white/[0.08] bg-[#080b11] cursor-pointer text-xs">
+            <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-neutral-800 bg-neutral-950/60 cursor-pointer text-xs">
               <div>
                 <span className="font-bold text-white block">
                   Afficher automatiquement la pop-up sur les appareils
                 </span>
-                <span className="text-[11px] text-slate-400 block mt-0.5">
+                <span className="text-[11px] text-neutral-400 block mt-0.5">
                   Les nouveaux appareils et ceux n&apos;ayant pas encore vu cette version verront la fenêtre d&apos;information à leur arrivée.
                 </span>
               </div>
@@ -1283,7 +1283,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="checkbox"
                 checked={forcePopupInput}
                 onChange={(e) => setForcePopupInput(e.target.checked)}
-                className="h-4 w-4 accent-sky-400 shrink-0"
+                className="h-4 w-4 accent-[#facc15] shrink-0"
               />
             </label>
 
@@ -1294,7 +1294,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <span>Version v{normalizeSiteVersion(settings.siteVersion)} enregistrée !</span>
                 </span>
               ) : (
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[11px] text-neutral-500">
                   {JSONBIN_TEMPORARILY_DISABLED
                     ? 'Synchronisé en temps réel via Firebase (JSONBin archivé).'
                     : 'Synchronisé en temps réel via Firebase & JSONBin.'}
@@ -1303,7 +1303,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
               <button
                 type="submit"
-                className="flex items-center gap-2 rounded-xl bg-sky-400 hover:bg-sky-300 active:scale-[0.98] text-[#080b11] px-5 py-2.5 text-xs font-bold transition-all"
+                className="flex items-center gap-2 rounded-xl bg-[#facc15] hover:bg-[#eab308] active:scale-[0.98] text-black px-5 py-2.5 text-xs font-black transition-all shadow-[0_0_15px_rgba(250,204,21,0.3)]"
               >
                 <Sparkles className="h-4 w-4" />
                 <span>
@@ -1314,13 +1314,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </form>
 
           {/* Release History Timeline */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
+          <div className="rounded-2xl border border-neutral-800 bg-neutral-900/90 p-5 sm:p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#facc15]">
                 <History className="h-4 w-4" />
                 <span>Historique des versions publiées</span>
               </div>
-              <span className="text-[11px] font-mono text-slate-400">
+              <span className="text-[11px] font-mono text-neutral-400">
                 {getEffectiveReleaseHistory(form).length} entrée(s)
               </span>
             </div>
@@ -1331,13 +1331,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   key={entry.id}
                   className={`rounded-xl border p-4 space-y-2.5 transition-colors ${
                     idx === 0
-                      ? 'border-sky-400/35 bg-sky-400/[0.05]'
-                      : 'border-white/[0.08] bg-[#080b11]'
+                      ? 'border-[#facc15]/35 bg-[#facc15]/[0.04]'
+                      : 'border-neutral-800 bg-black/35'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-xs font-bold text-sky-400">
+                      <span className="font-mono text-xs font-black text-[#facc15]">
                         v{entry.version}
                       </span>
                       {idx === 0 && (
@@ -1351,13 +1351,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono text-slate-500">
+                      <span className="text-[10px] font-mono text-neutral-500">
                         {formatJsonBinTimestamp(entry.publishedAt)}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleLoadReleaseForEdit(entry)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/[0.1] bg-[#080b11] hover:border-sky-400/50 text-[11px] font-bold text-slate-200 hover:text-sky-400 transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-neutral-700 bg-neutral-900 hover:border-[#facc15]/50 text-[11px] font-bold text-neutral-200 hover:text-[#facc15] transition-colors"
                       >
                         <Pencil className="h-3 w-3" />
                         <span>Modifier</span>
@@ -1366,7 +1366,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleDeleteReleaseFromHistory(entry.id)}
-                          className="h-7 w-7 rounded-lg border border-white/[0.08] bg-[#080b11] text-slate-400 hover:text-rose-400 hover:border-rose-500/40 flex items-center justify-center transition-colors"
+                          className="h-7 w-7 rounded-lg border border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-rose-400 hover:border-rose-500/40 flex items-center justify-center transition-colors"
                           title="Supprimer cette version de l'historique"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -1376,16 +1376,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </div>
 
                   {entry.summary && (
-                    <p className="text-xs text-slate-300 leading-relaxed">
+                    <p className="text-xs text-neutral-300 leading-relaxed">
                       {entry.summary}
                     </p>
                   )}
 
                   {entry.changes.length > 0 && (
-                    <ul className="space-y-1 text-[11px] text-slate-400 pl-1">
+                    <ul className="space-y-1 text-[11px] text-neutral-400 pl-1">
                       {entry.changes.map((chg, cIdx) => (
                         <li key={cIdx} className="flex items-start gap-2">
-                          <span className="text-sky-400 font-bold">•</span>
+                          <span className="text-[#facc15] font-bold">•</span>
                           <span>{chg}</span>
                         </li>
                       ))}
@@ -1403,16 +1403,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="space-y-6 animate-in fade-in duration-150">
 
       {/* Section 5: Sécurité A2F Principale Unique */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
+      <div className="rounded-2xl border border-neutral-800 bg-neutral-900/90 p-6 shadow-xl space-y-4">
+        <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#facc15]">
             <KeyRound className="h-4 w-4" />
             <span>Sécurité : A2F Principale Unique</span>
           </div>
           <span className="text-[11px] text-emerald-400 font-mono">Sans mot de passe</span>
         </div>
 
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-2">
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-emerald-300 flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-emerald-400" />
@@ -1422,16 +1422,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               Protection Exclusive Active
             </span>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
+          <p className="text-xs text-neutral-300 leading-relaxed">
             Seule votre application Authenticator générant les codes à 6 chiffres de l'<strong>A2F principale</strong> permet de vous connecter et de déverrouiller les accès. Aucun mot de passe maître n'est accepté.
           </p>
           <div className="pt-1">
             <button
               type="button"
               onClick={() => onOpenSecurityModal && onOpenSecurityModal('Gestion Authenticator 2FA')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/[0.08] bg-[#080b11] hover:bg-white/[0.06] text-xs font-medium text-slate-200 hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-xs font-medium text-neutral-200 hover:text-white transition-colors"
             >
-              <Smartphone className="h-3.5 w-3.5 text-sky-400" />
+              <Smartphone className="h-3.5 w-3.5 text-[#facc15]" />
               <span>Jumeler un nouveau téléphone / Afficher le QR Code</span>
             </button>
           </div>
@@ -1439,10 +1439,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Section 6: Gestion de multiples IPs de Confiance pour scan instantané */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
-            <Zap className="h-4 w-4 text-sky-400" />
+      <div className="rounded-2xl border border-neutral-800 bg-neutral-900/90 p-6 shadow-xl space-y-4">
+        <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#facc15]">
+            <Zap className="h-4 w-4 text-[#facc15]" />
             <span>IPs De Confiance : Autorisation Instantanée Par QR Code (Multi-IP)</span>
           </div>
           <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5">
@@ -1452,14 +1452,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         <div className="space-y-4 max-w-2xl">
-          <p className="text-xs text-slate-300 leading-relaxed">
+          <p className="text-xs text-neutral-300 leading-relaxed">
             Vous pouvez configurer <strong>plusieurs adresses IP de confiance</strong> (ex: le WiFi de votre domicile, votre connexion au bureau ou le partage 4G/5G). Tout smartphone scannant le QR code depuis l'une de ces adresses IP est <strong>immédiatement autorisé</strong> sans avoir besoin de saisir de mot de passe !
           </p>
 
           {/* Form to add a new IP */}
           <form onSubmit={handleAddTrustedIp} className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              <label className="block text-xs font-medium text-neutral-300 mb-1.5">
                 Ajouter une adresse IP publique de confiance
               </label>
               <div className="flex flex-col sm:flex-row gap-2.5">
@@ -1469,9 +1469,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     value={newIpInput}
                     onChange={(e) => setNewIpInput(e.target.value.trim())}
                     placeholder="Ex: 82.64.12.34 (ou cliquez sur Détecter)"
-                    className="w-full rounded-lg border border-white/[0.08] bg-[#080b11] px-3.5 py-2 text-xs text-white placeholder-slate-600 focus:border-sky-400 focus:outline-none font-mono"
+                    className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white placeholder-neutral-600 focus:border-[#facc15] focus:outline-none font-mono"
                   />
-                  <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-500">
+                  <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-neutral-500">
                     <Globe className="h-4 w-4" />
                   </div>
                 </div>
@@ -1480,16 +1480,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   type="button"
                   onClick={handleDetectCurrentIp}
                   disabled={isDetectingIp}
-                  className="flex items-center justify-center gap-2 rounded-lg border border-white/[0.1] bg-[#080b11] hover:bg-white/[0.06] text-slate-200 px-3.5 py-2 text-xs font-medium transition-colors disabled:opacity-50 shrink-0"
+                  className="flex items-center justify-center gap-2 rounded-lg border border-neutral-700 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 px-3.5 py-2 text-xs font-medium transition-colors disabled:opacity-50 shrink-0"
                 >
-                  <Wifi className="h-3.5 w-3.5 text-sky-400" />
+                  <Wifi className="h-3.5 w-3.5 text-[#facc15]" />
                   <span>{isDetectingIp ? 'Détection...' : 'Détecter mon IP actuelle'}</span>
                 </button>
 
                 <button
                   type="submit"
                   disabled={newIpInput.trim().length < 7}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-sky-400 hover:bg-sky-300 text-[#080b11] px-4 py-2 text-xs font-bold transition-all disabled:opacity-40 shrink-0"
+                  className="flex items-center justify-center gap-2 rounded-lg bg-[#facc15] hover:bg-[#eab308] text-black px-4 py-2 text-xs font-bold transition-all shadow-[0_0_15px_rgba(250,204,21,0.2)] disabled:opacity-40 shrink-0"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Ajouter cette IP</span>
@@ -1498,7 +1498,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             {ipMessage && (
-              <div className="flex items-center gap-2 text-xs text-sky-400 font-medium">
+              <div className="flex items-center gap-2 text-xs text-[#facc15] font-medium">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                 <span>{ipMessage}</span>
               </div>
@@ -1508,14 +1508,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {/* List of active trusted IPs */}
           <div className="space-y-2 pt-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-300">
+              <span className="font-semibold text-neutral-300">
                 Adresses IP autorisées pour le déverrouillage direct ({trustedIps.length})
               </span>
               {trustedIps.length > 0 && (
                 <button
                   type="button"
                   onClick={handleClearAllTrustedIps}
-                  className="text-[11px] text-slate-400 hover:text-rose-400 transition-colors"
+                  className="text-[11px] text-neutral-400 hover:text-rose-400 transition-colors"
                 >
                   Tout supprimer
                 </button>
@@ -1523,7 +1523,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             {trustedIps.length === 0 ? (
-              <div className="p-4 rounded-xl border border-white/[0.08] bg-[#080b11] text-center text-xs text-slate-500">
+              <div className="p-4 rounded-xl border border-neutral-800/80 bg-neutral-950/60 text-center text-xs text-neutral-500">
                 Aucune adresse IP de confiance enregistrée. Ajoutez-en une pour déverrouiller instantanément par QR code sans mot de passe.
               </div>
             ) : (
@@ -1531,7 +1531,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 {trustedIps.map((ip) => (
                   <div
                     key={ip}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-emerald-300 text-xs font-mono"
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-emerald-800/60 bg-emerald-950/30 text-emerald-300 text-xs font-mono"
                   >
                     <Globe className="h-3.5 w-3.5 text-emerald-400" />
                     <span>{ip}</span>
@@ -1539,7 +1539,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       type="button"
                       onClick={() => handleRemoveTrustedIp(ip)}
                       title={`Supprimer ${ip}`}
-                      className="text-slate-400 hover:text-rose-400 p-0.5 rounded transition-colors ml-1"
+                      className="text-neutral-400 hover:text-rose-400 p-0.5 rounded transition-colors ml-1"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -1557,8 +1557,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {activeSection === 'cloud' && (
       <div className="space-y-6 animate-in fade-in duration-150">
       {/* Zone de purge & sécurité des données */}
-      <div className="rounded-2xl border border-rose-500/35 bg-rose-500/[0.06] p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-rose-500/25 pb-3">
+      <div className="rounded-2xl border border-rose-900/40 bg-rose-950/15 p-5 sm:p-6 shadow-xl space-y-4">
+        <div className="flex items-center justify-between border-b border-rose-900/30 pb-3">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-rose-400">
             <Trash2 className="h-4 w-4" />
             <span>Purge Du Cache & Réinitialisation Du Joueur</span>
@@ -1567,14 +1567,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <p className="text-xs text-slate-300 leading-relaxed max-w-xl">
+          <p className="text-xs text-neutral-300 leading-relaxed max-w-xl">
             Supprime immédiatement tous les relevés en cache local et relance une synchronisation neuve avec Chess.com pour <strong>@{form.username}</strong>.
           </p>
 
           <button
             type="button"
             onClick={handleInitiatePurge}
-            className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 px-4 py-2 text-xs font-bold transition-all shrink-0 active:scale-95"
+            className="flex items-center gap-2 rounded-lg border border-rose-800 bg-rose-950/60 hover:bg-rose-900 text-rose-200 px-4 py-2 text-xs font-bold transition-all shrink-0 active:scale-95"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>Purger & Re-synchroniser @{form.username}</span>
@@ -1583,10 +1583,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Section 7: Cache Cloud & Synchronisation JSONBin.io (Protégé par 2FA) */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-white/[0.08] pb-3">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
-            <Cloud className="h-4 w-4 text-sky-400" />
+      <div className="rounded-2xl border border-neutral-800 bg-neutral-900/90 p-5 sm:p-6 shadow-xl space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-neutral-800 pb-3">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#facc15]">
+            <Cloud className="h-4 w-4 text-[#facc15]" />
             <span>Cache Cloud & Synchronisation JSONBin.io</span>
           </div>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
@@ -1600,24 +1600,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
             <div>
               <strong className="text-emerald-300">Relais Firebase activé · JSONBin archivé (données conservées)</strong>
-              <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+              <p className="text-[11px] text-neutral-300 mt-0.5 leading-relaxed">
                 Firebase Firestore assure désormais l&apos;ensemble de la synchronisation multi-appareils. Vos identifiants (Bin ID / clés) et toutes vos données stockées dans JSONBin sont strictement conservés sans aucune suppression.
               </p>
             </div>
           </div>
         )}
 
-        <p className="text-xs text-slate-300 leading-relaxed max-w-2xl">
+        <p className="text-xs text-neutral-300 leading-relaxed max-w-2xl">
           Les modifications des identifiants et clés de votre compte JSONBin sont <strong>strictement réservées à l&apos;administrateur déverrouillé par 2FA</strong>. En revanche, la synchronisation quotidienne de vos données reste <strong>entièrement gérée via Firebase</strong> entre tous vos appareils.
         </p>
 
         {/* Live Status and Quota Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Card A: Connection State */}
-          <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-3.5 space-y-2">
+          <div className="rounded-xl border border-neutral-800 bg-black/40 p-3.5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                <Database className="h-3.5 w-3.5 text-sky-400" />
+              <span className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider flex items-center gap-1.5">
+                <Database className="h-3.5 w-3.5 text-[#facc15]" />
                 État du Bin Cloud
               </span>
               {JSONBIN_TEMPORARILY_DISABLED || jsonBinInfo?.lastStatus === 'disabled' ? (
@@ -1627,24 +1627,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </span>
               ) : jsonBinInfo?.configured ? (
                 jsonBinInfo.lastStatus === 'synced' ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/40">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#10b981]" />
                     <span>Synchronisé</span>
                   </span>
                 ) : jsonBinInfo.lastStatus === 'syncing' ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-400/15 text-sky-400 border border-sky-400/40">
-                    <RefreshCw className="h-3 w-3 animate-spin text-sky-400" />
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#facc15]/15 text-[#facc15] border border-[#facc15]/40">
+                    <RefreshCw className="h-3 w-3 animate-spin text-[#facc15]" />
                     <span>En cours...</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/40">
-                    <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#ef4444]/15 text-[#ef4444] border border-[#ef4444]/40">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#ef4444]" />
                     <span>Erreur de clé</span>
                   </span>
                 )
               ) : (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/40">
-                  <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#facc15]/15 text-[#facc15] border border-[#facc15]/40">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#facc15]" />
                   <span>En attente de codes</span>
                 </span>
               )}
@@ -1652,7 +1652,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="font-mono text-xs text-white truncate">
               {jsonBinInfo?.binId ? `Bin ID : ${jsonBinInfo.binId}` : 'Aucun Bin ID configuré'}
             </div>
-            <div className="text-[11px] font-mono text-sky-400">
+            <div className="text-[11px] font-mono text-[#facc15]">
               Dernière MàJ : {formatJsonBinTimestamp(jsonBinInfo?.lastSyncTime || jsonBinInfo?.remoteUpdatedAt)}
             </div>
             {jsonBinInfo?.lastError && !JSONBIN_TEMPORARILY_DISABLED && (
@@ -1661,23 +1661,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {/* Card B: Quota Protection Counter */}
-          <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-3.5 space-y-2">
+          <div className="rounded-xl border border-neutral-800 bg-black/40 p-3.5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider flex items-center gap-1.5">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#10b981]" />
                 Protection Quota Active
               </span>
-              <span className="text-[10px] font-mono text-emerald-400">0 gaspillage</span>
+              <span className="text-[10px] font-mono text-[#10b981]">0 gaspillage</span>
             </div>
             <div className="flex items-center justify-between font-mono text-xs">
-              <span className="text-slate-400 text-[11px] font-sans">Aujourd'hui :</span>
-              <span className="font-bold text-white tabular-nums">
+              <span className="text-neutral-400 text-[11px] font-sans">Aujourd'hui :</span>
+              <span className="font-bold text-white">
                 {jsonBinInfo?.quotaInfo?.requestsToday ?? 0} requête(s)
               </span>
             </div>
             <div className="flex items-center justify-between font-mono text-xs">
-              <span className="text-slate-400 text-[11px] font-sans">Économisées :</span>
-              <span className="font-bold text-emerald-400 tabular-nums">
+              <span className="text-neutral-400 text-[11px] font-sans">Économisées :</span>
+              <span className="font-bold text-[#10b981]">
                 +{jsonBinInfo?.quotaInfo?.savedRequests ?? 0} évitées
               </span>
             </div>
@@ -1685,17 +1685,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {/* Configuration Form (Protected by 2FA) */}
-        <form onSubmit={handleSaveJsonBin} className="space-y-4 rounded-xl border border-white/[0.08] bg-[#080b11] p-4">
+        <form onSubmit={handleSaveJsonBin} className="space-y-4 rounded-xl border border-neutral-800/80 bg-neutral-950/60 p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-white flex items-center gap-1.5">
-              <KeyRound className="h-4 w-4 text-sky-400" />
+              <KeyRound className="h-4 w-4 text-[#facc15]" />
               <span>Identifiants & Clés d'Accès JSONBin.io</span>
             </span>
             <a
               href="https://jsonbin.io"
               target="_blank"
               rel="noreferrer"
-              className="text-[11px] text-sky-400 hover:underline inline-flex items-center gap-1 font-bold"
+              className="text-[11px] text-[#facc15] hover:underline inline-flex items-center gap-1 font-bold"
             >
               jsonbin.io <ExternalLink className="h-3 w-3" />
             </a>
@@ -1703,7 +1703,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-neutral-300 mb-1">
                 Bin ID (Ex: 6730a4d5e41b4d34e449xxxx)
               </label>
               <input
@@ -1711,12 +1711,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 value={binIdInput}
                 onChange={(e) => setBinIdInput(e.target.value)}
                 placeholder="Identifiant du Bin"
-                className="w-full rounded-lg border border-white/[0.08] bg-[#0e131d] px-3.5 py-2 text-xs text-white placeholder-slate-600 focus:border-sky-400 focus:outline-none font-mono"
+                className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white placeholder-neutral-600 focus:border-[#facc15] focus:outline-none font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-neutral-300 mb-1">
                 Master Key ou Access Key (JSONBin)
               </label>
               <div className="relative">
@@ -1725,12 +1725,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   value={apiKeyInput}
                   onChange={(e) => setApiKeyInput(e.target.value)}
                   placeholder="$2a$10$..."
-                  className="w-full rounded-lg border border-white/[0.08] bg-[#0e131d] px-3.5 py-2 pr-10 text-xs text-white placeholder-slate-600 focus:border-sky-400 focus:outline-none font-mono"
+                  className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 pr-10 text-xs text-white placeholder-neutral-600 focus:border-[#facc15] focus:outline-none font-mono"
                 />
                 <button
                   type="button"
                   onClick={() => setShowApiKey(!showApiKey)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-white"
                 >
                   {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -1742,8 +1742,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div
               className={`p-2.5 rounded-lg text-xs flex items-center gap-2 ${
                 binFeedback.isError
-                  ? 'bg-rose-500/10 border border-rose-500/40 text-rose-300'
-                  : 'bg-emerald-500/10 border border-emerald-500/40 text-emerald-300'
+                  ? 'bg-rose-950/40 border border-rose-800/60 text-rose-300'
+                  : 'bg-emerald-950/40 border border-emerald-800/60 text-emerald-300'
               }`}
             >
               <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -1757,7 +1757,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="button"
                 onClick={handleManualSyncToJsonBin}
                 disabled={JSONBIN_TEMPORARILY_DISABLED || isSyncingBin || !jsonBinInfo?.configured}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-xs font-bold text-emerald-400 hover:bg-emerald-500/25 transition-all disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#10b981]/40 bg-[#10b981]/15 text-xs font-bold text-[#10b981] hover:bg-[#10b981]/25 transition-all disabled:opacity-40"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${isSyncingBin ? 'animate-spin' : ''}`} />
                 <span>{JSONBIN_TEMPORARILY_DISABLED ? 'Archive (Firebase Actif)' : 'Sauvegarder vers JSONBin'}</span>
@@ -1767,7 +1767,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="button"
                 onClick={handlePullFromJsonBinNow}
                 disabled={JSONBIN_TEMPORARILY_DISABLED || isSyncingBin || !jsonBinInfo?.configured}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/[0.1] bg-[#0e131d] text-xs font-bold text-white hover:bg-white/[0.06] transition-all disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-700 bg-neutral-900 text-xs font-bold text-white hover:bg-neutral-800 transition-all disabled:opacity-40"
               >
                 <Server className="h-3.5 w-3.5" />
                 <span>{JSONBIN_TEMPORARILY_DISABLED ? 'Archive conservée' : 'Restaurer depuis JSONBin'}</span>
@@ -1777,7 +1777,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="submit"
               disabled={isSavingBin}
-              className="flex items-center gap-2 rounded-lg bg-sky-400 hover:bg-sky-300 text-[#080b11] px-4 py-2 text-xs font-bold transition-all disabled:opacity-50"
+              className="flex items-center gap-2 rounded-lg bg-[#facc15] hover:bg-[#eab308] text-black px-4 py-2 text-xs font-bold transition-all shadow-md disabled:opacity-50"
             >
               {isSavingBin ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
               <span>Enregistrer & Tester la clé</span>
@@ -1786,36 +1786,36 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </form>
 
         {/* Official 9 Records JSON Template & Copy */}
-        <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#080b11] p-4">
+        <div className="space-y-2 rounded-xl border border-neutral-800/80 bg-neutral-950/60 p-4">
           <div className="flex items-center justify-between">
             <div>
               <span className="text-xs font-bold text-white block">
                 Structure JSON Officielle (9 Relevés Quotidiens Certifiés)
               </span>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-neutral-400">
                 1 sync par jour du 02 au 10 nov. 2026 · Format conforme à coller directement sur JSONBin
               </span>
             </div>
             <button
               type="button"
               onClick={handleCopyOfficialTemplate}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0e131d] border border-white/[0.1] text-xs font-bold text-slate-200 hover:text-white hover:border-sky-400/50 transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-neutral-900 border border-neutral-700 text-xs font-bold text-neutral-200 hover:text-white hover:border-[#facc15]/50 transition-all"
             >
               {copiedBinJson ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
-                  <span className="text-emerald-400">Copié !</span>
+                  <Check className="h-3.5 w-3.5 text-[#10b981]" />
+                  <span className="text-[#10b981]">Copié !</span>
                 </>
               ) : (
                 <>
-                  <Copy className="h-3.5 w-3.5 text-sky-400" />
+                  <Copy className="h-3.5 w-3.5 text-[#facc15]" />
                   <span>Copier le JSON</span>
                 </>
               )}
             </button>
           </div>
 
-          <pre className="max-h-48 overflow-y-auto p-3 rounded-lg bg-[#0c1018] border border-white/[0.08] font-mono text-[10px] text-slate-300 leading-relaxed scrollbar-thin">
+          <pre className="max-h-48 overflow-y-auto p-3 rounded-lg bg-black/80 border border-neutral-800/80 font-mono text-[10px] text-neutral-300 leading-relaxed scrollbar-thin">
             {JSON.stringify(
               jsonBinInfo?.template || {
                 exportedAt: '2026-11-10T17:24:51.128Z',

@@ -1581,26 +1581,26 @@ export default function App() {
   // Render Visitor Block Screen if this visitor/IP has been blocked by Admin (non-bypassable unless A2F unlocked)
   if (!isAdmin && visitorBlockState.blocked) {
     return (
-      <div className="min-h-screen w-full bg-[#080b11] text-slate-100 flex flex-col justify-between p-4 sm:p-8 font-sans">
+      <div className="min-h-screen w-full bg-[#07090e] text-neutral-100 flex flex-col justify-between p-4 sm:p-8 font-sans">
         <div />
-        <div className="w-full max-w-md mx-auto rounded-2xl border border-rose-500/40 bg-[#0e131d] p-6 sm:p-8 text-center space-y-5 shadow-2xl">
-          <div className="mx-auto h-14 w-14 rounded-2xl border border-rose-500/35 bg-rose-500/10 flex items-center justify-center text-rose-400">
+        <div className="w-full max-w-md mx-auto rounded-2xl border border-[#ef4444]/40 bg-[#0b0e14] p-6 sm:p-8 text-center space-y-5 shadow-2xl">
+          <div className="mx-auto h-14 w-14 rounded-2xl border border-[#ef4444]/35 bg-[#ef4444]/10 flex items-center justify-center text-[#ef4444]">
             <Ban className="h-7 w-7" />
           </div>
           <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/35 text-[11px] font-bold uppercase tracking-wider text-rose-400">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#ef4444]/15 border border-[#ef4444]/35 text-[11px] font-bold uppercase tracking-wider text-[#ef4444]">
               Accès Bloqué
             </span>
             <h1 className="text-xl font-bold text-white font-display">
               Votre accès à ce site a été restreint
             </h1>
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className="text-xs text-neutral-300 leading-relaxed">
               {visitorBlockState.reason ||
                 "L'administrateur a bloqué la connexion depuis cet appareil ou cette adresse IP."}
             </p>
           </div>
           {clientIp && (
-            <div className="rounded-xl border border-white/[0.08] bg-[#080b11] px-3 py-2 text-[11px] font-mono text-slate-400">
+            <div className="rounded-xl border border-neutral-800 bg-black/50 px-3 py-2 text-[11px] font-mono text-neutral-400">
               Adresse détectée : {clientIp}
             </div>
           )}
@@ -1610,7 +1610,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => handleOpenSecurityModal('Déverrouillage Administrateur')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium text-slate-500 hover:text-slate-300 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium text-neutral-600 hover:text-neutral-300 transition-colors"
           >
             <Lock className="h-3 w-3" />
             <span>Accès Admin</span>
@@ -1669,14 +1669,14 @@ export default function App() {
   // Wait for Firebase Auth restoration before rendering protected screens
   if (!readOnlyEmbed && !googleAuthState.ready) {
     return (
-      <div className="min-h-screen w-full bg-[#080b11] text-slate-100 flex flex-col items-center justify-center p-6 font-sans">
+      <div className="min-h-screen w-full bg-[#07090e] text-neutral-100 flex flex-col items-center justify-center p-6 font-sans">
         <div className="flex flex-col items-center gap-4 text-center">
-          <div className="h-12 w-12 rounded-2xl border border-sky-400/30 bg-sky-400/10 flex items-center justify-center">
-            <span className="h-5 w-5 rounded-full border-2 border-sky-400 border-t-transparent animate-spin" />
+          <div className="h-12 w-12 rounded-2xl border border-[#facc15]/30 bg-[#facc15]/10 flex items-center justify-center">
+            <span className="h-5 w-5 rounded-full border-2 border-[#facc15] border-t-transparent animate-spin" />
           </div>
           <div className="space-y-1">
             <p className="text-sm font-bold text-white">Vérification de la session Google...</p>
-            <p className="text-xs font-mono text-slate-500">
+            <p className="text-xs font-mono text-neutral-500">
               Version v{normalizeSiteVersion(settings.siteVersion)}
             </p>
           </div>
@@ -1718,14 +1718,14 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen bg-[#080b11] text-slate-100 flex flex-col font-sans transition-all duration-300 relative selection:bg-sky-400/25 selection:text-white ${
+      className={`min-h-screen bg-[#07090e] text-neutral-100 flex flex-col font-sans transition-all duration-300 relative selection:bg-[#facc15]/30 selection:text-white ${
         isSidebarExpanded ? 'lg:pl-64' : 'lg:pl-20'
       }`}
     >
-      {/* Subtle Cool Obsidian & Cobalt Sheen */}
+      {/* Subtle Ambient Lighting in deep carbon and yellow tones */}
       <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[420px] bg-gradient-to-b from-sky-400/[0.04] via-white/[0.015] to-transparent blur-3xl opacity-80" />
-        <div className="absolute top-[620px] right-0 w-[480px] h-[480px] bg-indigo-500/[0.02] blur-3xl rounded-full" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[450px] bg-gradient-to-b from-white/[0.04] via-[#facc15]/[0.03] to-transparent blur-3xl opacity-70" />
+        <div className="absolute top-[600px] right-0 w-[500px] h-[500px] bg-[#10b981]/[0.02] blur-3xl rounded-full" />
       </div>
 
       {/* PC Web Left Sidebar (with Panel Admin & Quick Account Switcher) */}
@@ -1804,10 +1804,10 @@ export default function App() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 pb-28 sm:pb-8 space-y-5 sm:space-y-8">
         {/* Scheduled Countdown Warning Banner */}
         {siteActivityEvaluation.isCountdownActive && (isAdmin || siteActivityConfig.showCountdownBanner) && (
-          <div className="rounded-2xl border border-indigo-400/35 bg-indigo-500/10 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2 font-bold text-indigo-300">
-                <span className="h-2 w-2 rounded-full bg-indigo-400" />
+              <div className="flex flex-wrap items-center gap-2 font-black text-amber-300">
+                <span className="h-2 w-2 rounded-full bg-amber-400 animate-ping" />
                 <span>
                   Pause programmée ({SITE_PAUSE_MODE_META[siteActivityConfig.mode].label}) dans{' '}
                   <span className="font-mono text-white">
@@ -1815,16 +1815,16 @@ export default function App() {
                   </span>
                 </span>
                 {isAdmin && siteActivityConfig.upcomingVersion && (
-                  <span className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 text-sky-300 font-mono text-[10px]">
+                  <span className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/35 text-sky-300 font-mono text-[10px]">
                     v{siteActivityConfig.upcomingVersion.replace(/^v+/i, '')}
                   </span>
                 )}
               </div>
-              <p className="text-slate-300">
+              <p className="text-neutral-300">
                 {siteActivityConfig.customTitle} — Pensez à enregistrer vos saisies avant l&apos;interruption.
               </p>
               {isAdmin && (
-                <p className="text-[11px] font-mono text-indigo-200/90">
+                <p className="text-[11px] font-mono text-amber-200/90">
                   Début : {siteActivityConfig.pauseAtTimestamp ? formatJsonBinTimestamp(siteActivityConfig.pauseAtTimestamp) : 'Bientôt'}
                   {' · '}
                   Fin :{' '}
@@ -1853,14 +1853,14 @@ export default function App() {
                       showToast('Programmation de pause annulée.', 'success', 'Activité du site');
                     });
                   }}
-                  className="px-3 py-1.5 rounded-xl border border-white/[0.12] bg-[#0e131d] hover:bg-white/[0.06] text-slate-200 font-bold text-xs transition-colors"
+                  className="px-3 py-1.5 rounded-xl border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 font-bold text-xs transition-colors"
                 >
                   Annuler
                 </button>
                 <button
                   type="button"
                   onClick={() => setCurrentTab('admin')}
-                  className="px-3 py-1.5 rounded-xl bg-sky-400 text-slate-950 font-bold text-xs hover:bg-sky-300 transition-colors"
+                  className="px-3 py-1.5 rounded-xl bg-amber-500 text-black font-bold text-xs hover:bg-amber-400 transition-colors"
                 >
                   Gérer la programmation
                 </button>
@@ -1879,19 +1879,19 @@ export default function App() {
                   Site en pause ({SITE_PAUSE_MODE_META[siteActivityConfig.mode].label})
                 </strong>
                 {siteActivityConfig.upcomingVersion && (
-                  <span className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 text-sky-300 font-mono text-[10px] font-bold">
+                  <span className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/35 text-sky-300 font-mono text-[10px] font-bold">
                     v{siteActivityConfig.upcomingVersion.replace(/^v+/i, '')}
                   </span>
                 )}
-                <span className="text-[11px] font-mono text-slate-400">
+                <span className="text-[11px] font-mono text-neutral-400">
                   rév. #{siteActivityConfig.revision || 1}
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-300 font-mono">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-neutral-300 font-mono">
                 <span>
                   Fin :{' '}
                   {siteActivityConfig.resumeType === 'manual' ? (
-                    <strong className="text-sky-300">Réouverture manuelle</strong>
+                    <strong className="text-amber-300">Réouverture manuelle</strong>
                   ) : siteActivityConfig.resumeAtTimestamp ? (
                     <>
                       <strong className="text-white">
@@ -2265,30 +2265,30 @@ export default function App() {
       )}
 
       {/* Editorial Clean Footer - Responsive for Mobile & Tablet */}
-      <footer className="relative z-10 border-t border-white/[0.06] bg-[#080b11] pt-4 pb-28 sm:py-6 text-center text-xs text-slate-400 transition-colors">
+      <footer className="relative z-10 border-t border-white/[0.06] bg-[#070a10] pt-4 pb-28 sm:py-6 text-center text-xs text-neutral-400 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 text-center sm:text-left">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
             <span className="font-bold text-white tracking-wide">ROAD TO 2000 ELO</span>
-            <span aria-hidden="true" className="text-slate-600 hidden sm:inline">·</span>
+            <span aria-hidden="true" className="text-neutral-600 hidden sm:inline">·</span>
             <span className="hidden sm:inline">Programme Officiel de Performance</span>
             {isIframe && (
               <>
-                <span aria-hidden="true" className="text-slate-600">·</span>
-                <span className="text-sky-400 font-bold">[Iframe]</span>
+                <span aria-hidden="true" className="text-neutral-600">·</span>
+                <span className="text-[#facc15] font-bold">[Iframe]</span>
               </>
             )}
             {isSpectator && (
               <>
-                <span aria-hidden="true" className="text-slate-600">·</span>
+                <span aria-hidden="true" className="text-neutral-600">·</span>
                 <span className="text-sky-400 font-bold">[Spectateur]</span>
               </>
             )}
           </div>
-          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-mono text-slate-400">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-mono text-neutral-400">
             <span>@{settings.username}</span>
-            <span aria-hidden="true" className="text-slate-600">·</span>
+            <span aria-hidden="true" className="text-neutral-600">·</span>
             <span>Échéance 31/12/2027</span>
-            <span aria-hidden="true" className="text-slate-600">·</span>
+            <span aria-hidden="true" className="text-neutral-600">·</span>
             <button
               type="button"
               onClick={() => {
@@ -2297,7 +2297,7 @@ export default function App() {
                 setReleaseModalOpen(true);
               }}
               title={settings.siteVersionNote || 'Voir les nouveautés et l’historique des versions'}
-              className="inline-flex items-center px-2 py-0.5 rounded-md bg-sky-400/10 hover:bg-sky-400/20 border border-sky-400/25 hover:border-sky-400/45 text-sky-400 font-bold transition-colors cursor-pointer"
+              className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#facc15]/10 hover:bg-[#facc15]/20 border border-[#facc15]/25 hover:border-[#facc15]/45 text-[#facc15] font-bold transition-colors cursor-pointer"
             >
               Version v{normalizeSiteVersion(settings.siteVersion)}
             </button>

@@ -62,12 +62,12 @@ export const TwoFactorUnlockLoader: React.FC<TwoFactorUnlockLoaderProps> = ({
   const dashOffset = circumference * (1 - progress);
 
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-[#080b11] p-5 sm:p-6 space-y-5 animate-in fade-in duration-200">
+    <div className="rounded-2xl border border-neutral-800/90 bg-[#0b0f17] p-5 sm:p-6 shadow-inner space-y-5 animate-in fade-in duration-200">
       <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
         {/* Ambient precision glow */}
         <div
           className={`absolute inset-2 rounded-full blur-xl transition-colors duration-500 ${
-            isUnlocked ? 'bg-emerald-500/20' : 'bg-sky-400/15'
+            isUnlocked ? 'bg-emerald-500/20' : 'bg-[#facc15]/15'
           }`}
         />
 
@@ -75,7 +75,7 @@ export const TwoFactorUnlockLoader: React.FC<TwoFactorUnlockLoaderProps> = ({
         <svg viewBox="0 0 88 88" className="h-24 w-24 relative z-10">
           <defs>
             <linearGradient id="a2fVaultGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#38bdf8" />
+              <stop offset="0%" stopColor="#facc15" />
               <stop offset="100%" stopColor="#10b981" />
             </linearGradient>
           </defs>
@@ -87,7 +87,7 @@ export const TwoFactorUnlockLoader: React.FC<TwoFactorUnlockLoaderProps> = ({
               cy="44"
               r="41"
               fill="none"
-              stroke={isUnlocked ? 'rgba(16,185,129,0.28)' : 'rgba(56,189,248,0.22)'}
+              stroke={isUnlocked ? 'rgba(16,185,129,0.28)' : 'rgba(250,204,21,0.22)'}
               strokeWidth="1"
               strokeDasharray="3 6"
             />
@@ -124,7 +124,7 @@ export const TwoFactorUnlockLoader: React.FC<TwoFactorUnlockLoaderProps> = ({
           className={`absolute z-20 flex h-12 w-12 items-center justify-center rounded-2xl border transition-all duration-300 ${
             isUnlocked
               ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-400 scale-105'
-              : 'border-sky-400/40 bg-sky-400/10 text-sky-400'
+              : 'border-[#facc15]/40 bg-[#facc15]/10 text-[#facc15]'
           }`}
         >
           {isUnlocked ? (
@@ -139,12 +139,12 @@ export const TwoFactorUnlockLoader: React.FC<TwoFactorUnlockLoaderProps> = ({
       <div className="text-center space-y-1">
         <span
           className={`inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.2em] ${
-            isUnlocked ? 'text-emerald-400' : 'text-sky-400'
+            isUnlocked ? 'text-emerald-400' : 'text-[#facc15]'
           }`}
         >
           <span
             className={`h-1.5 w-1.5 rounded-full ${
-              isUnlocked ? 'bg-emerald-400' : 'bg-sky-400'
+              isUnlocked ? 'bg-emerald-400' : 'bg-[#facc15] animate-pulse'
             }`}
           />
           <span>{isUnlocked ? 'Accès Administrateur Actif' : 'Validation A2F'}</span>
@@ -152,7 +152,7 @@ export const TwoFactorUnlockLoader: React.FC<TwoFactorUnlockLoaderProps> = ({
         <h4 className="text-sm font-bold text-white">
           {message || (isUnlocked ? 'Déverrouillage terminé' : 'Vérification sécurisée...')}
         </h4>
-        {subtitle && <p className="text-[11px] text-slate-400">{subtitle}</p>}
+        {subtitle && <p className="text-[11px] text-neutral-400">{subtitle}</p>}
       </div>
 
       {/* 3-Step Clean Progression Checklist */}
@@ -167,17 +167,17 @@ export const TwoFactorUnlockLoader: React.FC<TwoFactorUnlockLoaderProps> = ({
                 done
                   ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
                   : active
-                  ? 'border-sky-400/30 bg-sky-400/10 text-white'
-                  : 'border-white/[0.04] bg-white/[0.02] text-slate-500'
+                  ? 'border-[#facc15]/30 bg-[#facc15]/10 text-white'
+                  : 'border-white/[0.04] bg-white/[0.02] text-neutral-500'
               }`}
             >
               <span className="flex h-4 w-4 items-center justify-center shrink-0">
                 {done ? (
                   <Check className="h-3.5 w-3.5 text-emerald-400" />
                 ) : active ? (
-                  <span className="h-2 w-2 rounded-full bg-sky-400" />
+                  <span className="h-2 w-2 rounded-full bg-[#facc15] animate-pulse" />
                 ) : (
-                  <span className="h-1.5 w-1.5 rounded-full bg-slate-600" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-neutral-600" />
                 )}
               </span>
               <span className="font-medium truncate">{item.label}</span>
@@ -456,11 +456,11 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
       role="dialog"
       aria-modal="true"
       onClick={onClose}
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-3 sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-3 sm:p-4 animate-in fade-in duration-200"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#0e131d] p-4 sm:p-8 shadow-2xl space-y-4 sm:space-y-6"
+        className="relative w-full max-w-md rounded-3xl border border-neutral-800 bg-[#0c1019] p-4 sm:p-8 shadow-2xl space-y-4 sm:space-y-6"
       >
         {/* Close Button */}
         <button
@@ -470,7 +470,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
             onClose();
           }}
           aria-label="Fermer"
-          className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 z-20 flex h-9 w-9 items-center justify-center text-slate-400 hover:text-white transition-colors rounded-xl hover:bg-white/[0.06]"
+          className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 z-20 flex h-9 w-9 items-center justify-center text-neutral-400 hover:text-white transition-colors rounded-xl hover:bg-neutral-800"
           title="Fermer"
         >
           <X className="h-5 w-5" />
@@ -478,7 +478,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
 
         {/* Modal Header */}
         <div className="flex items-center sm:items-start gap-3 pr-8">
-          <div className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border border-sky-400/30 bg-sky-400/10 text-sky-400">
+          <div className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border border-[#facc15]/30 bg-[#facc15]/10 text-[#facc15]">
             <ShieldCheck className="h-5 w-5 sm:h-6 sm:w-6" />
           </div>
           <div className="min-w-0">
@@ -486,8 +486,8 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
               <span className="sm:hidden">Vérification A2F</span>
               <span className="hidden sm:inline">Authentification 2FA Principale</span>
             </h3>
-            <p className="hidden sm:block text-xs text-slate-400 mt-1 leading-relaxed">
-              Pour déverrouiller <strong className="text-sky-400">{actionTitle}</strong>, confirmez votre identité avec votre application Authenticator.
+            <p className="hidden sm:block text-xs text-neutral-400 mt-1 leading-relaxed">
+              Pour déverrouiller <strong className="text-[#facc15]">{actionTitle}</strong>, confirmez votre identité avec votre application Authenticator.
             </p>
           </div>
         </div>
@@ -512,9 +512,9 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
           /* STATE 3: Primary 2FA Code Input */
           <div className="space-y-3.5 sm:space-y-5">
             {showPairingQr ? (
-              <div className="rounded-xl border border-sky-400/30 bg-[#080b11] p-3 sm:p-4 space-y-2.5 sm:space-y-3 animate-in fade-in">
-                <div className="flex items-center justify-between text-xs border-b border-white/[0.08] pb-2">
-                  <span className="font-bold text-sky-400 flex items-center gap-1.5">
+              <div className="rounded-xl border border-[#facc15]/30 bg-neutral-950/90 p-3 sm:p-4 space-y-2.5 sm:space-y-3 animate-in fade-in">
+                <div className="flex items-center justify-between text-xs border-b border-neutral-800 pb-2">
+                  <span className="font-bold text-[#facc15] flex items-center gap-1.5">
                     <QrCode className="h-4 w-4" />
                     <span className="sm:hidden">QR Authenticator</span>
                     <span className="hidden sm:inline">Jumelage Authenticator (A2F Principale)</span>
@@ -523,14 +523,14 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowPairingQr(false)}
-                      className="text-[11px] text-slate-400 hover:text-white"
+                      className="text-[11px] text-neutral-400 hover:text-white"
                     >
                       Masquer
                     </button>
                   )}
                 </div>
 
-                <div className="flex items-center justify-center p-2 rounded-xl bg-white shadow-lg border border-white/20 max-w-[168px] sm:max-w-[200px] mx-auto">
+                <div className="flex items-center justify-center p-2 rounded-xl bg-white shadow-lg border border-neutral-700 max-w-[168px] sm:max-w-[200px] mx-auto">
                   {qrDataUrl ? (
                     <img
                       src={qrDataUrl}
@@ -538,19 +538,19 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                       className="h-36 w-36 sm:h-44 sm:w-44 object-contain rounded"
                     />
                   ) : (
-                    <div className="h-36 w-36 sm:h-44 sm:w-44 flex items-center justify-center text-slate-400">
-                      <QrCode className="h-10 w-10 text-sky-400" />
+                    <div className="h-36 w-36 sm:h-44 sm:w-44 flex items-center justify-center text-neutral-400">
+                      <QrCode className="h-10 w-10 animate-pulse text-[#facc15]" />
                     </div>
                   )}
                 </div>
 
-                <p className="hidden sm:block text-[11px] text-slate-300 text-center leading-relaxed">
+                <p className="hidden sm:block text-[11px] text-neutral-300 text-center leading-relaxed">
                   Scannez ce QR Code dans <strong>Microsoft Authenticator</strong> ou <strong>Google Authenticator</strong>, puis entrez le code à 6 chiffres ci-dessous pour activer.
                 </p>
 
-                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#0c1018] border border-white/[0.08] text-[11px] font-mono">
-                  <span className="text-slate-400 truncate">
-                    Clé : <strong className="text-sky-400">{secretKey}</strong>
+                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-[11px] font-mono">
+                  <span className="text-neutral-400 truncate">
+                    Clé : <strong className="text-[#facc15]">{secretKey}</strong>
                   </span>
                   <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <button
@@ -562,7 +562,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                           setTimeout(() => setCopiedSecret(false), 2000);
                         }
                       }}
-                      className="text-slate-300 hover:text-white px-1.5 py-0.5 rounded border border-white/[0.08] bg-[#080b11]"
+                      className="text-neutral-300 hover:text-white px-1.5 py-0.5 rounded border border-neutral-800 bg-neutral-950"
                     >
                       {copiedSecret ? 'Copié !' : 'Copier'}
                     </button>
@@ -576,7 +576,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                         setErrorMessage('');
                         onShowMessage('Nouvelle clé A2F générée ! Scannez le nouveau QR code.', 'info');
                       }}
-                      className="text-sky-400 hover:text-[#080b11] hover:bg-sky-400 px-2 py-0.5 rounded border border-sky-400/40 font-sans font-bold transition-colors"
+                      className="text-[#facc15] hover:text-black hover:bg-[#facc15] px-2 py-0.5 rounded border border-[#facc15]/40 font-sans font-bold transition-colors"
                     >
                       Nouvelle
                     </button>
@@ -584,15 +584,15 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl border border-white/[0.08] bg-[#080b11] px-3 py-2.5 sm:p-3.5 flex items-center justify-between gap-2 text-xs">
+              <div className="rounded-xl border border-neutral-800 bg-neutral-950/70 px-3 py-2.5 sm:p-3.5 flex items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Smartphone className="h-4 w-4 text-sky-400 shrink-0" />
+                  <Smartphone className="h-4 w-4 text-[#facc15] shrink-0" />
                   <div className="min-w-0">
                     <span className="font-bold text-white block truncate text-xs">
                       <span className="sm:hidden">Authenticator</span>
                       <span className="hidden sm:inline">RoadTo2000Elo (Romeo)</span>
                     </span>
-                    <span className="hidden sm:inline text-[11px] text-slate-400 font-mono tabular-nums">
+                    <span className="hidden sm:inline text-[11px] text-neutral-400 font-mono">
                       Renouvellement dans {secondsLeft}s
                     </span>
                   </div>
@@ -600,7 +600,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowQrVerifyInput((v) => !v)}
-                  className="text-[11px] font-medium text-slate-400 hover:text-sky-400 underline underline-offset-2 shrink-0"
+                  className="text-[11px] font-medium text-neutral-400 hover:text-[#facc15] underline underline-offset-2 shrink-0"
                 >
                   {showQrVerifyInput ? 'Fermer' : 'QR Code'}
                 </button>
@@ -611,17 +611,17 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
             {showQrVerifyInput && !showPairingQr && (
               <form
                 onSubmit={handleAuthorizeQrReveal}
-                className="rounded-xl border border-white/[0.08] bg-[#080b11] p-3.5 space-y-2.5 animate-in fade-in"
+                className="rounded-xl border border-neutral-800 bg-neutral-950 p-3.5 space-y-2.5 animate-in fade-in"
               >
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-white flex items-center gap-1.5">
-                    <KeyRound className="h-3.5 w-3.5 text-sky-400" />
+                    <KeyRound className="h-3.5 w-3.5 text-[#facc15]" />
                     <span>Entrez le code actuel pour révéler le QR</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowQrVerifyInput(false)}
-                    className="text-[11px] text-slate-400 hover:text-white"
+                    className="text-[11px] text-neutral-400 hover:text-white"
                   >
                     Annuler
                   </button>
@@ -636,17 +636,17 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                     value={qrVerifyCode}
                     onChange={(e) => setQrVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="Code A2F (6 chiffres)"
-                    className="flex-1 rounded-lg border border-white/[0.1] bg-[#0c1018] px-3 py-1.5 text-xs text-sky-400 font-mono tracking-widest placeholder-slate-500 focus:border-sky-400 focus:outline-none disabled:opacity-45"
+                    className="flex-1 rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs text-[#facc15] font-mono tracking-widest placeholder-neutral-500 focus:border-[#facc15] focus:outline-none disabled:opacity-45"
                   />
                   <button
                     type="submit"
                     disabled={isAuthorizingQrReveal || lockoutSeconds > 0 || qrVerifyCode.length !== 6}
-                    className="rounded-lg bg-sky-400 hover:bg-sky-300 text-[#080b11] px-3 py-1.5 text-xs font-bold transition-all disabled:opacity-40"
+                    className="rounded-lg bg-[#facc15] hover:bg-[#eab308] text-black px-3 py-1.5 text-xs font-bold transition-all disabled:opacity-40"
                   >
                     {isAuthorizingQrReveal ? '...' : 'Révéler'}
                   </button>
                 </div>
-                {qrRevealError && <p className="text-[10px] text-rose-400 font-medium">{qrRevealError}</p>}
+                {qrRevealError && <p className="text-[10px] text-[#ef4444] font-medium">{qrRevealError}</p>}
               </form>
             )}
 
@@ -654,17 +654,17 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
             <form onSubmit={(e) => handleVerify(e)} className="space-y-3 sm:space-y-4">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-semibold text-slate-200">
+                  <label className="block text-xs font-semibold text-neutral-200">
                     <span className="sm:hidden">Code 6 chiffres</span>
                     <span className="hidden sm:inline">Code à 6 chiffres Authenticator</span>
                   </label>
-                  <span className="text-[10px] font-mono tabular-nums text-slate-400">{secondsLeft}s</span>
+                  <span className="text-[10px] font-mono text-neutral-400">{secondsLeft}s</span>
                 </div>
 
                 {/* Live 30s indicator progress line */}
-                <div className="h-1 w-full bg-[#080b11] rounded-full overflow-hidden">
+                <div className="h-1 w-full bg-neutral-900 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-sky-400/70 transition-all duration-1000 ease-linear"
+                    className="h-full bg-[#facc15]/70 transition-all duration-1000 ease-linear"
                     style={{ width: `${(secondsLeft / 30) * 100}%` }}
                   />
                 </div>
@@ -681,22 +681,22 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                     onChange={handleCodeChange}
                     placeholder="••••••"
                     autoFocus
-                    className="w-full rounded-xl border border-white/[0.1] bg-[#080b11] px-4 py-3 sm:py-3.5 text-xl sm:text-2xl font-mono font-bold tracking-[0.4em] text-center text-sky-400 placeholder-slate-700 focus:border-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400 transition-all disabled:opacity-45"
+                    className="w-full rounded-xl border border-neutral-700 bg-neutral-950 px-4 py-3 sm:py-3.5 text-xl sm:text-2xl font-mono font-bold tracking-[0.4em] text-center text-[#facc15] placeholder-neutral-700 focus:border-[#facc15] focus:outline-none focus:ring-1 focus:ring-[#facc15] transition-all shadow-inner disabled:opacity-45"
                   />
-                  <div className="hidden sm:flex absolute inset-y-0 right-0 items-center pr-3.5 pointer-events-none text-slate-500 pt-1">
+                  <div className="hidden sm:flex absolute inset-y-0 right-0 items-center pr-3.5 pointer-events-none text-neutral-500 pt-1">
                     <KeyRound className="h-5 w-5" />
                   </div>
                 </div>
 
                 {lockoutSeconds > 0 && (
-                  <div className="flex items-center gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-400 font-semibold">
+                  <div className="flex items-center gap-2 rounded-xl border border-[#ef4444]/35 bg-[#ef4444]/10 px-3 py-2 text-xs text-[#ef4444] font-semibold">
                     <Lock className="h-3.5 w-3.5 shrink-0" />
                     <span>Blocage anti-spam actif : réessayez dans {lockoutSeconds}s.</span>
                   </div>
                 )}
 
                 {errorMessage && lockoutSeconds === 0 && (
-                  <div className="flex items-start gap-1.5 text-[11px] sm:text-xs text-rose-400 font-medium pt-1 leading-snug">
+                  <div className="flex items-start gap-1.5 text-[11px] sm:text-xs text-[#ef4444] font-medium pt-1 leading-snug">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                     <span>{errorMessage}</span>
                   </div>
@@ -704,7 +704,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
               </div>
 
               <div className="flex items-center justify-end sm:justify-between gap-3 pt-1">
-                <span className="hidden sm:inline text-[10px] text-slate-400 italic">
+                <span className="hidden sm:inline text-[10px] text-neutral-400 italic">
                   Validation automatique dès 6 chiffres
                 </span>
 
@@ -712,14 +712,14 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-3 py-2 text-xs font-medium text-slate-400 hover:text-white transition-colors"
+                    className="px-3 py-2 text-xs font-medium text-neutral-400 hover:text-white transition-colors"
                   >
                     Annuler
                   </button>
                   <button
                     type="submit"
                     disabled={isVerifying || lockoutSeconds > 0 || code.trim().length !== 6}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-[#080b11] px-4 py-2 text-xs font-bold transition-all disabled:opacity-40"
+                    className="flex items-center justify-center gap-2 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black px-4 py-2 text-xs font-bold transition-all shadow-[0_0_15px_rgba(250,204,21,0.25)] disabled:opacity-40"
                   >
                     <Lock className="h-3.5 w-3.5" />
                     <span>

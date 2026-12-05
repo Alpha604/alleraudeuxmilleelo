@@ -350,15 +350,15 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
   if (!rendered) return null;
 
   const iconForType = (type: AppNotificationItem['type']) => {
-    if (type === 'success') return <CheckCircle2 className="h-4 w-4 text-emerald-400" />;
-    if (type === 'warning') return <AlertTriangle className="h-4 w-4 text-rose-400" />;
-    return <Info className="h-4 w-4 text-sky-400" />;
+    if (type === 'success') return <CheckCircle2 className="h-4 w-4 text-[#10b981]" />;
+    if (type === 'warning') return <AlertTriangle className="h-4 w-4 text-[#ef4444]" />;
+    return <Info className="h-4 w-4 text-[#facc15]" />;
   };
 
   const iconBgForType = (type: AppNotificationItem['type']) => {
-    if (type === 'success') return 'bg-emerald-500/15 border-emerald-500/30';
-    if (type === 'warning') return 'bg-rose-500/15 border-rose-500/30';
-    return 'bg-sky-400/15 border-sky-400/30';
+    if (type === 'success') return 'bg-[#10b981]/15 border-[#10b981]/30';
+    if (type === 'warning') return 'bg-[#ef4444]/15 border-[#ef4444]/30';
+    return 'bg-[#facc15]/15 border-[#facc15]/30';
   };
 
   const dragOpacityFactor = dragY > 0 ? Math.max(0.2, 1 - dragY / 380) : 1;
@@ -389,12 +389,12 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
             ? 'none'
             : 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className="w-full sm:max-w-lg max-h-[86vh] flex flex-col rounded-t-[30px] sm:rounded-3xl border border-white/[0.08] bg-[#0e131d] shadow-2xl overflow-hidden text-left will-change-transform"
+        className="w-full sm:max-w-lg max-h-[86vh] flex flex-col rounded-t-[30px] sm:rounded-3xl border border-neutral-800 bg-[#0a0e16] shadow-2xl overflow-hidden text-left will-change-transform"
       >
         {/* Top Drag Handle & Header Zone (swipe down anywhere here to close) */}
         <div
           onPointerDown={(e) => handleSheetPointerDown(e, true)}
-          className="touch-none select-none cursor-grab active:cursor-grabbing bg-[#0c1018]"
+          className="touch-none select-none cursor-grab active:cursor-grabbing"
         >
           {/* Mobile Drag Handle Bar */}
           <div className="sm:hidden flex justify-center pt-2.5 pb-1">
@@ -404,14 +404,14 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
           {/* Header */}
           <div className="flex items-center justify-between gap-3 px-5 pt-2.5 pb-3.5 border-b border-white/[0.08]">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="h-10 w-10 rounded-2xl bg-sky-400/15 border border-sky-400/30 flex items-center justify-center text-sky-400 shrink-0">
+              <div className="h-10 w-10 rounded-2xl bg-[#facc15]/15 border border-[#facc15]/30 flex items-center justify-center text-[#facc15] shrink-0">
                 {prefs.dnd ? <BellOff className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
               </div>
               <div className="min-w-0">
                 <h2 className="text-base font-bold text-white leading-tight truncate">
                   Centre de Notifications
                 </h2>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-neutral-400">
                   {unreadCount > 0 ? `${unreadCount} non lue(s)` : 'Tout est lu'} ·{' '}
                   {prefs.dnd ? 'Mode silencieux actif' : 'Bannières actives'}
                 </p>
@@ -425,7 +425,7 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                 e.stopPropagation();
                 requestAnimatedClose();
               }}
-              className="relative z-20 h-10 w-10 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] flex items-center justify-center text-slate-300 hover:text-white transition-colors shrink-0"
+              className="relative z-20 h-10 w-10 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] flex items-center justify-center text-neutral-300 hover:text-white transition-colors shrink-0"
               aria-label="Fermer les notifications"
             >
               <X className="h-5 w-5" />
@@ -442,28 +442,28 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                   id: 'all',
                   title: 'Toutes',
                   count: notifications.length,
-                  dotClass: 'bg-white',
+                  dotClass: 'bg-white shadow-[0_0_8px_rgba(255,255,255,0.65)]',
                   isMail: false,
                 },
                 {
                   id: 'unread',
                   title: 'Non lues',
                   count: unreadCount,
-                  dotClass: 'bg-sky-400',
+                  dotClass: 'bg-[#facc15] shadow-[0_0_8px_rgba(250,204,21,0.75)]',
                   isMail: false,
                 },
                 {
                   id: 'alerts',
                   title: 'Alertes',
                   count: alertsCount,
-                  dotClass: 'bg-rose-400',
+                  dotClass: 'bg-[#ef4444] shadow-[0_0_8px_rgba(239,68,68,0.75)]',
                   isMail: false,
                 },
                 {
                   id: 'message',
                   title: 'Messages',
                   count: messagesCount,
-                  dotClass: 'bg-indigo-400',
+                  dotClass: 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.75)]',
                   isMail: true,
                 },
               ] as const
@@ -476,15 +476,15 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                 aria-label={`${tab.title} (${tab.count})`}
                 className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-mono font-bold whitespace-nowrap transition-all ${
                   filter === tab.id
-                    ? 'bg-white/15 text-white ring-1 ring-sky-400/60 shadow-sm'
-                    : 'text-slate-300 hover:bg-white/[0.06]'
+                    ? 'bg-white/15 text-white ring-1 ring-[#facc15]/60 shadow-sm'
+                    : 'text-neutral-300 hover:bg-white/[0.06]'
                 }`}
               >
                 {tab.isMail ? (
                   <>
                     <Mail
                       className={`h-3.5 w-3.5 shrink-0 ${
-                        unreadLettersCount > 0 ? 'text-indigo-300' : 'text-sky-400'
+                        unreadLettersCount > 0 ? 'text-[#facc15]' : 'text-sky-400'
                       }`}
                     />
                     <span className="font-sans text-[11px]">Messages</span>
@@ -502,8 +502,8 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
             onClick={() => setFilter((f) => (f === 'settings' ? 'all' : 'settings'))}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
               filter === 'settings'
-                ? 'border-sky-400 bg-sky-400/15 text-sky-400'
-                : 'border-white/10 bg-white/[0.04] text-slate-300 hover:text-white'
+                ? 'border-[#facc15] bg-[#facc15]/15 text-[#facc15]'
+                : 'border-white/10 bg-white/[0.04] text-neutral-300 hover:text-white'
             }`}
             aria-label="Réglages des notifications"
           >
@@ -526,12 +526,12 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
             <div className="space-y-4">
               {/* Mobile Notification Toggles */}
               <div className="space-y-2.5 text-xs">
-                <label className="flex items-center justify-between p-3.5 rounded-2xl border border-white/10 bg-[#080b11]/70 cursor-pointer">
+                <label className="flex items-center justify-between p-3.5 rounded-2xl border border-white/10 bg-white/[0.03] cursor-pointer">
                   <div className="flex items-center gap-3">
-                    <BellOff className="h-4 w-4 text-indigo-400 shrink-0" />
+                    <BellOff className="h-4 w-4 text-amber-400 shrink-0" />
                     <div>
                       <div className="font-bold text-white">Mode Silencieux (Ne pas déranger)</div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-neutral-400">
                         Enregistre ici sans afficher de bannière flottante
                       </div>
                     </div>
@@ -540,16 +540,16 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                     type="checkbox"
                     checked={prefs.dnd}
                     onChange={(e) => onUpdatePrefs({ ...prefs, dnd: e.target.checked })}
-                    className="h-5 w-5 accent-sky-400"
+                    className="h-5 w-5 accent-[#facc15]"
                   />
                 </label>
 
-                <label className="flex items-center justify-between p-3.5 rounded-2xl border border-white/10 bg-[#080b11]/70 cursor-pointer">
+                <label className="flex items-center justify-between p-3.5 rounded-2xl border border-white/10 bg-white/[0.03] cursor-pointer">
                   <div className="flex items-center gap-3">
-                    <Vibrate className="h-4 w-4 text-emerald-400 shrink-0" />
+                    <Vibrate className="h-4 w-4 text-[#10b981] shrink-0" />
                     <div>
                       <div className="font-bold text-white">Retour tactile (Vibration)</div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-neutral-400">
                         Vibre doucement lors des notifications et du glissement du dock
                       </div>
                     </div>
@@ -558,7 +558,7 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                     type="checkbox"
                     checked={prefs.haptic}
                     onChange={(e) => onUpdatePrefs({ ...prefs, haptic: e.target.checked })}
-                    className="h-5 w-5 accent-emerald-400"
+                    className="h-5 w-5 accent-[#10b981]"
                   />
                 </label>
 
@@ -568,14 +568,14 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                   compact
                 />
 
-                <div className="p-3.5 rounded-2xl border border-white/10 bg-[#080b11]/70 space-y-2">
+                <div className="p-3.5 rounded-2xl border border-white/10 bg-white/[0.03] space-y-2">
                   <div className="font-bold text-white mb-1">Catégories actives sur mobile</div>
                   {(Object.keys(NOTIFICATION_CATEGORY_LABEL) as NotificationCategory[]).map((cat) => (
                     <label
                       key={cat}
                       className="flex items-center justify-between py-1.5 cursor-pointer"
                     >
-                      <span className="text-slate-200">{NOTIFICATION_CATEGORY_LABEL[cat]}</span>
+                      <span className="text-neutral-200">{NOTIFICATION_CATEGORY_LABEL[cat]}</span>
                       <input
                         type="checkbox"
                         checked={prefs.categories[cat]}
@@ -585,7 +585,7 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                             categories: { ...prefs.categories, [cat]: e.target.checked },
                           })
                         }
-                        className="h-4 w-4 accent-sky-400"
+                        className="h-4 w-4 accent-[#facc15]"
                       />
                     </label>
                   ))}
@@ -594,7 +594,7 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                 <button
                   type="button"
                   onClick={handleSavePrefsClick}
-                  className="w-full py-3 px-4 rounded-2xl bg-sky-400 hover:bg-sky-300 text-[#080b11] text-xs font-extrabold flex items-center justify-center gap-2 transition-colors active:scale-[0.99]"
+                  className="w-full py-3 px-4 rounded-2xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs font-extrabold flex items-center justify-center gap-2 transition-colors active:scale-[0.99]"
                 >
                   {prefsSavedFlash ? (
                     <>
@@ -612,12 +612,12 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
             </div>
           ) : filteredList.length === 0 ? (
             <div className="py-12 text-center space-y-2">
-              <div className="mx-auto h-12 w-12 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-slate-500">
+              <div className="mx-auto h-12 w-12 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-neutral-500">
                 <Bell className="h-5 w-5" />
               </div>
-              <p className="text-sm font-bold text-slate-300">Aucune notification ici</p>
-              <p className="text-xs text-slate-500 max-w-xs mx-auto">
-                Vos alertes de progression Elo, synchronisations Firebase et événements de sécurité apparaîtront ici.
+              <p className="text-sm font-bold text-neutral-300">Aucune notification ici</p>
+              <p className="text-xs text-neutral-500 max-w-xs mx-auto">
+                Vos alertes de progression Elo, synchronisations JSONBin et événements de sécurité apparaîtront ici.
               </p>
             </div>
           ) : (
@@ -642,10 +642,10 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                     isLetter
                       ? item.read
                         ? 'border-sky-500/25 bg-sky-500/[0.04]'
-                        : 'border-sky-400/50 bg-sky-500/[0.11]'
+                        : 'border-sky-400/50 bg-sky-500/[0.11] shadow-[0_6px_22px_rgba(56,189,248,0.12)]'
                       : item.read
                       ? 'border-white/[0.07] bg-white/[0.02] opacity-80'
-                      : 'border-sky-400/30 bg-sky-400/[0.06]'
+                      : 'border-[#facc15]/30 bg-[#facc15]/[0.06]'
                   }`}
                 >
                   <div className="flex items-start gap-3">
@@ -654,7 +654,7 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                         isLetter
                           ? item.read
                             ? 'bg-sky-500/15 border-sky-400/35 text-sky-400'
-                            : 'bg-indigo-500/20 border-indigo-400/45 text-indigo-300'
+                            : 'bg-[#facc15]/20 border-[#facc15]/45 text-[#facc15]'
                           : iconBgForType(item.type)
                       }`}
                     >
@@ -674,32 +674,32 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className="text-xs font-bold text-white truncate">{item.title}</span>
                           {isLetter && !item.read && (
-                            <span className="px-1.5 py-0.5 rounded bg-indigo-400 text-[#080b11] text-[9px] font-black uppercase shrink-0">
+                            <span className="px-1.5 py-0.5 rounded bg-[#facc15] text-black text-[9px] font-black uppercase shrink-0">
                               Non lue
                             </span>
                           )}
                           {isLetter && item.priority === 'important' && (
-                            <span className="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-rose-400 text-[9px] font-bold uppercase shrink-0">
+                            <span className="px-1.5 py-0.5 rounded bg-[#ef4444]/20 border border-[#ef4444]/40 text-[#ef4444] text-[9px] font-bold uppercase shrink-0">
                               Important
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] font-mono text-slate-400 shrink-0 tabular-nums">
+                        <span className="text-[10px] font-mono text-neutral-400 shrink-0 tabular-nums">
                           {formatRelativeNotificationTime(item.createdAt)}
                         </span>
                       </div>
 
                       {isLetter ? (
                         isExpanded ? (
-                          <div className="rounded-xl border border-white/10 bg-[#080b11]/70 p-3 space-y-2 animate-in fade-in duration-150">
-                            <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">
+                          <div className="rounded-xl border border-white/10 bg-black/25 p-3 space-y-2 animate-in fade-in duration-150">
+                            <p className="text-xs text-neutral-200 leading-relaxed whitespace-pre-line">
                               {item.fullContent || item.message}
                             </p>
-                            <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-white/10">
+                            <div className="flex items-center justify-between text-[10px] text-neutral-400 pt-1 border-t border-white/10">
                               <span className="font-semibold text-sky-400">
                                 {item.senderLabel || 'Administration Road to 2000'}
                               </span>
-                              <span className="inline-flex items-center gap-1 font-bold text-slate-300">
+                              <span className="inline-flex items-center gap-1 font-bold text-neutral-300">
                                 <ChevronUp className="h-3 w-3" />
                                 <span>Réduire</span>
                               </span>
@@ -707,7 +707,7 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                           </div>
                         ) : (
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-xs text-slate-300 leading-snug line-clamp-2">
+                            <p className="text-xs text-neutral-300 leading-snug line-clamp-2">
                               {item.message}
                             </p>
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-400 shrink-0">
@@ -717,10 +717,10 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                           </div>
                         )
                       ) : (
-                        <p className="text-xs text-slate-300 leading-snug">{item.message}</p>
+                        <p className="text-xs text-neutral-300 leading-snug">{item.message}</p>
                       )}
 
-                      <div className="flex items-center justify-between gap-2 pt-0.5 text-[10px] text-slate-400">
+                      <div className="flex items-center justify-between gap-2 pt-0.5 text-[10px] text-neutral-400">
                         <span>
                           {isLetter
                             ? item.senderLabel || 'Lettre officielle'
@@ -737,7 +737,7 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                                 onNavigateTab(item.targetTab!);
                                 requestAnimatedClose();
                               }}
-                              className="inline-flex items-center gap-1 font-bold text-sky-400 hover:underline"
+                              className="inline-flex items-center gap-1 font-bold text-[#facc15] hover:underline"
                             >
                               <span>Ouvrir</span>
                               <ArrowRight className="h-3 w-3" />
@@ -749,7 +749,7 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                               e.stopPropagation();
                               onDeleteOne(item.id);
                             }}
-                            className="text-slate-500 hover:text-rose-400 p-1"
+                            className="text-neutral-500 hover:text-[#ef4444] p-1"
                             aria-label="Supprimer cette notification"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -766,7 +766,7 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
 
         {/* Footer Actions */}
         {filter !== 'settings' && notifications.length > 0 && (
-          <div className="px-4 py-3 border-t border-white/[0.08] bg-[#0c1018] flex items-center justify-between gap-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <div className="px-4 py-3 border-t border-white/[0.08] bg-black/30 flex items-center justify-between gap-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={onMarkAllRead}
@@ -776,16 +776,16 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                   ? 'Les lettres officielles doivent être ouvertes individuellement pour être marquées lues'
                   : 'Marquer toutes les alertes standard comme lues'
               }
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-xs font-semibold text-slate-200 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-xs font-semibold text-neutral-200 disabled:opacity-40"
             >
-              <CheckCheck className="h-3.5 w-3.5 text-emerald-400" />
+              <CheckCheck className="h-3.5 w-3.5 text-[#10b981]" />
               <span>Tout marquer lu</span>
             </button>
 
             <button
               type="button"
               onClick={onClearAll}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-xs font-semibold text-rose-400"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#ef4444]/30 bg-[#ef4444]/10 hover:bg-[#ef4444]/20 text-xs font-semibold text-[#ef4444]"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>Tout effacer</span>

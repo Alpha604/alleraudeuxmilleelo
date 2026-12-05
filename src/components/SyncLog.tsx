@@ -509,11 +509,11 @@ export const SyncLog: React.FC<SyncLogProps> = ({
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <History className="h-5 w-5 text-sky-400" />
+            <History className="h-5 w-5 text-[#facc15]" />
             <span>Journal Des Synchronisations Quotidiennes</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
-            Suivi exhaustif (1 sync / jour). Les journées manquantes apparaissent en <span className="text-rose-400 font-semibold">rouge</span> et peuvent être complétées par l'administrateur.
+          <p className="text-xs text-neutral-400 mt-1">
+            Suivi exhaustif (1 sync / jour). Les journées manquantes apparaissent en <span className="text-[#ef4444] font-bold">rouge</span> et peuvent être complétées par l'administrateur.
           </p>
           {isAdmin && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -521,7 +521,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                 <button
                   type="button"
                   onClick={onOpenNetworkModal}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-[11px] font-mono transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 text-[11px] font-mono transition-colors"
                 >
                   <Clock className="h-3 w-3 shrink-0" />
                   <span>Synchronisé en direct via Firebase (JSONBin archivé)</span>
@@ -533,12 +533,12 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                     onClick={onOpenNetworkModal}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-mono transition-colors ${
                       jsonBinStatus === 'error'
-                        ? 'border-rose-500/40 bg-rose-500/10 text-rose-400'
+                        ? 'border-[#ef4444]/40 bg-[#ef4444]/10 text-[#ef4444]'
                         : jsonBinStatus === 'syncing' || isVerifyingJsonBin
-                        ? 'border-sky-400/40 bg-sky-400/10 text-sky-300'
+                        ? 'border-[#facc15]/40 bg-[#facc15]/10 text-[#facc15]'
                         : pendingCloudCount > 0
-                        ? 'border-indigo-400/40 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20'
-                        : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
+                        ? 'border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20'
+                        : 'border-[#10b981]/30 bg-[#10b981]/10 text-[#10b981] hover:bg-[#10b981]/20'
                     }`}
                   >
                     <Clock className="h-3 w-3 shrink-0" />
@@ -558,10 +558,10 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                       type="button"
                       onClick={() => onVerifyJsonBinSync()}
                       disabled={isVerifyingJsonBin || jsonBinStatus === 'syncing'}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-white/[0.1] bg-[#0e131d] hover:border-sky-400/50 text-[11px] font-semibold text-slate-200 hover:text-white transition-colors disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-neutral-700 bg-neutral-900 hover:border-[#facc15] text-[11px] font-bold text-neutral-200 hover:text-white transition-colors disabled:opacity-50"
                       title="Contrôler en direct sur JSONBin que chaque relevé correspond exactement"
                     >
-                      <Zap className={`h-3 w-3 text-sky-400 ${isVerifyingJsonBin ? 'animate-pulse' : ''}`} />
+                      <Zap className={`h-3 w-3 text-[#facc15] ${isVerifyingJsonBin ? 'animate-pulse' : ''}`} />
                       <span>{isVerifyingJsonBin ? 'Vérification...' : 'Vérifier JSONBin'}</span>
                     </button>
                   )}
@@ -577,17 +577,17 @@ export const SyncLog: React.FC<SyncLogProps> = ({
             <button
               onClick={handleTriggerPurge}
               title={isAdmin ? "Purger le cache et forcer un relevé neuf" : "Action protégée par 2FA"}
-              className="flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#0e131d] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-white hover:bg-white/[0.06] transition-colors shrink-0 whitespace-nowrap"
+              className="flex items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-900 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold text-white hover:bg-neutral-800 transition-colors shrink-0 whitespace-nowrap"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Purger</span>
-              {!isAdmin && <Lock className="h-2.5 w-2.5 text-sky-400" />}
+              {!isAdmin && <Lock className="h-2.5 w-2.5 text-[#facc15]" />}
             </button>
           )}
 
           <button
             onClick={handleExportCSV}
-            className="flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-emerald-400 hover:bg-emerald-500/20 transition-colors shrink-0 whitespace-nowrap"
+            className="flex items-center gap-1.5 rounded-xl border border-[#10b981]/40 bg-[#10b981]/15 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[#10b981] hover:bg-[#10b981]/25 transition-colors shrink-0 whitespace-nowrap"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
             <span>CSV</span>
@@ -595,7 +595,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
 
           <button
             onClick={handleExportJSON}
-            className="flex items-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-400/10 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-sky-300 hover:bg-sky-400/20 transition-colors shrink-0 whitespace-nowrap"
+            className="flex items-center gap-1.5 rounded-xl border border-[#facc15]/40 bg-[#facc15]/10 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[#facc15] hover:bg-[#facc15]/20 transition-colors shrink-0 whitespace-nowrap"
           >
             <FileJson className="h-3.5 w-3.5" />
             <span>JSON</span>
@@ -605,11 +605,11 @@ export const SyncLog: React.FC<SyncLogProps> = ({
             <button
               onClick={handleTriggerImport}
               title={isAdmin ? "Importer un fichier d'historique" : "Import protégé par 2FA"}
-              className="flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#0e131d] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-white hover:bg-white/[0.06] transition-colors shrink-0 whitespace-nowrap"
+              className="flex items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-900 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold text-white hover:bg-neutral-800 transition-colors shrink-0 whitespace-nowrap"
             >
               <Upload className="h-3.5 w-3.5" />
               <span>Import</span>
-              {!isAdmin && <Lock className="h-2.5 w-2.5 text-sky-400" />}
+              {!isAdmin && <Lock className="h-2.5 w-2.5 text-[#facc15]" />}
             </button>
           )}
 
@@ -617,46 +617,46 @@ export const SyncLog: React.FC<SyncLogProps> = ({
             <button
               onClick={handleTriggerClear}
               title={isAdmin ? "Vider l'historique" : "Action protégée par 2FA"}
-              className="flex items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/12 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-rose-400 hover:bg-rose-500/20 transition-colors shrink-0 whitespace-nowrap"
+              className="flex items-center gap-1.5 rounded-xl border border-[#ef4444]/40 bg-[#ef4444]/15 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[#ef4444] hover:bg-[#ef4444]/25 transition-colors shrink-0 whitespace-nowrap"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>Vider</span>
-              {!isAdmin && <Lock className="h-2.5 w-2.5 text-rose-400" />}
+              {!isAdmin && <Lock className="h-2.5 w-2.5 text-[#ef4444]" />}
             </button>
           )}
         </div>
       </div>
 
       {/* KPI & Filter / Sort Toolbar */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-4 items-center rounded-2xl border border-white/[0.08] bg-[#0e131d] p-2.5 sm:p-4">
-        {/* KPI stats */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-4 items-center rounded-2xl border border-neutral-800 bg-[#0c0f14] p-2.5 sm:p-4">
+        {/* KPI stats (compact dot pills on mobile, full text on sm+) */}
         <div className="md:col-span-6 flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2.5 overflow-x-auto scrollbar-none">
           <div
-            className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full sm:rounded-xl bg-[#080b11] border border-white/[0.08] text-[11px] sm:text-xs shrink-0"
+            className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full sm:rounded-xl bg-neutral-900 border border-neutral-800 text-[11px] sm:text-xs shrink-0"
             title={`Total : ${totalDaysCount} jours`}
           >
-            <Calendar className="h-3.5 w-3.5 text-slate-400" />
-            <span className="hidden sm:inline text-slate-400">Total :</span>
-            <span className="font-mono tabular-nums font-bold text-white">{totalDaysCount}<span className="hidden sm:inline"> jours</span></span>
+            <Calendar className="h-3.5 w-3.5 text-neutral-400" />
+            <span className="hidden sm:inline text-neutral-400">Total :</span>
+            <span className="font-mono font-bold text-white">{totalDaysCount}<span className="hidden sm:inline"> jours</span></span>
           </div>
 
           <div
-            className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full sm:rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] sm:text-xs shrink-0"
+            className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full sm:rounded-xl bg-[#10b981]/10 border border-[#10b981]/30 text-[11px] sm:text-xs shrink-0"
             title={`${verifiedCloudCount} synchronisés`}
           >
-            <span className="h-2.5 w-2.5 sm:h-2 sm:w-2 rounded-full bg-emerald-400 shrink-0" />
-            <span className="text-emerald-400 font-mono tabular-nums sm:font-sans font-semibold">
+            <span className="h-2.5 w-2.5 sm:h-2 sm:w-2 rounded-full bg-[#10b981] shrink-0" />
+            <span className="text-[#10b981] font-mono sm:font-sans font-bold">
               {verifiedCloudCount}<span className="hidden sm:inline"> synchronisés</span>
             </span>
           </div>
 
           {pendingCloudCount > 0 && (
             <div
-              className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full sm:rounded-xl bg-indigo-500/10 border border-indigo-400/30 text-[11px] sm:text-xs shrink-0"
+              className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full sm:rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] sm:text-xs shrink-0"
               title={`${pendingCloudCount} en attente`}
             >
-              <span className="h-2.5 w-2.5 sm:h-2 sm:w-2 rounded-full bg-indigo-400 shrink-0" />
-              <span className="text-indigo-300 font-mono tabular-nums sm:font-sans font-semibold">
+              <span className="h-2.5 w-2.5 sm:h-2 sm:w-2 rounded-full bg-amber-400 shrink-0" />
+              <span className="text-amber-400 font-mono sm:font-sans font-bold">
                 {pendingCloudCount}<span className="hidden sm:inline"> en attente</span>
               </span>
             </div>
@@ -664,46 +664,47 @@ export const SyncLog: React.FC<SyncLogProps> = ({
 
           {puzzlesPendingCount > 0 && (
             <div
-              className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full sm:rounded-xl bg-indigo-500/12 border border-indigo-400/35 text-[11px] sm:text-xs shrink-0"
+              className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full sm:rounded-xl bg-orange-500/15 border border-orange-500/40 text-[11px] sm:text-xs shrink-0"
               title={`${puzzlesPendingCount} problèmes à compléter`}
             >
-              <span className="h-2.5 w-2.5 sm:h-2 sm:w-2 rounded-full bg-indigo-400 shrink-0" />
-              <span className="text-indigo-300 font-mono tabular-nums sm:font-sans font-semibold">
+              <span className="h-2.5 w-2.5 sm:h-2 sm:w-2 rounded-full bg-orange-400 shrink-0" />
+              <span className="text-orange-400 font-mono sm:font-sans font-bold">
                 {puzzlesPendingCount}<span className="hidden sm:inline"> problèmes à compléter</span>
               </span>
             </div>
           )}
 
           <div
-            className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full sm:rounded-xl bg-rose-500/10 border border-rose-500/30 text-[11px] sm:text-xs shrink-0"
+            className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full sm:rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/30 text-[11px] sm:text-xs shrink-0"
             title={`${missingDaysCount} manqués`}
           >
-            <span className="h-2.5 w-2.5 sm:h-2 sm:w-2 rounded-full bg-rose-400 shrink-0" />
-            <span className="text-rose-400 font-mono tabular-nums sm:font-sans font-semibold">
+            <span className="h-2.5 w-2.5 sm:h-2 sm:w-2 rounded-full bg-[#ef4444] shrink-0" />
+            <span className="text-[#ef4444] font-mono sm:font-sans font-bold">
               {missingDaysCount}<span className="hidden sm:inline"> manqués</span>
             </span>
           </div>
         </div>
 
-        {/* Filter buttons & sort toggle */}
+        {/* Filter buttons & sort toggle — strictly one single horizontal line */}
         <div className="md:col-span-6 flex flex-nowrap items-center justify-between md:justify-end gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none">
-          <div className="flex flex-nowrap items-center p-1 rounded-full sm:rounded-xl bg-[#080b11] border border-white/[0.08] text-xs gap-1 shrink-0">
+          {/* Filter segment: Dots on mobile, full text on sm+ */}
+          <div className="flex flex-nowrap items-center p-1 rounded-full sm:rounded-xl bg-neutral-900 border border-neutral-800 text-xs gap-1 shrink-0">
             <button
               onClick={() => setFilterMode('all')}
               title={`Tous (${totalDaysCount})`}
               aria-label={`Tous (${totalDaysCount})`}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full sm:rounded-lg font-semibold transition-all whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full sm:rounded-lg font-bold transition-all whitespace-nowrap shrink-0 ${
                 filterMode === 'all'
-                  ? 'bg-sky-400 text-[#080b11] font-bold'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-[#facc15] text-black shadow-sm'
+                  : 'text-neutral-300 hover:text-white'
               }`}
             >
               <span
                 className={`h-2.5 w-2.5 rounded-full sm:hidden ${
-                  filterMode === 'all' ? 'bg-[#080b11]' : 'bg-white'
+                  filterMode === 'all' ? 'bg-black' : 'bg-white'
                 }`}
               />
-              <span className="sm:hidden font-mono tabular-nums text-[11px]">{totalDaysCount}</span>
+              <span className="sm:hidden font-mono text-[11px]">{totalDaysCount}</span>
               <span className="hidden sm:inline">Tous ({totalDaysCount})</span>
             </button>
 
@@ -711,18 +712,18 @@ export const SyncLog: React.FC<SyncLogProps> = ({
               onClick={() => setFilterMode('synced')}
               title={`Synchronisés / Faits (${syncedDaysCount})`}
               aria-label={`Synchronisés (${syncedDaysCount})`}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full sm:rounded-lg font-semibold transition-all whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full sm:rounded-lg font-bold transition-all whitespace-nowrap shrink-0 ${
                 filterMode === 'synced'
-                  ? 'bg-emerald-400 text-[#080b11] font-bold'
-                  : 'text-slate-300 hover:text-emerald-400'
+                  ? 'bg-[#10b981] text-black shadow-sm'
+                  : 'text-neutral-300 hover:text-[#10b981]'
               }`}
             >
               <span
                 className={`h-2.5 w-2.5 rounded-full sm:hidden ${
-                  filterMode === 'synced' ? 'bg-[#080b11]' : 'bg-emerald-400'
+                  filterMode === 'synced' ? 'bg-black' : 'bg-[#10b981]'
                 }`}
               />
-              <span className="sm:hidden font-mono tabular-nums text-[11px]">{syncedDaysCount}</span>
+              <span className="sm:hidden font-mono text-[11px]">{syncedDaysCount}</span>
               <span className="hidden sm:inline">Faits ({syncedDaysCount})</span>
             </button>
 
@@ -731,18 +732,18 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                 onClick={() => setFilterMode('puzzles_pending')}
                 title={`À compléter (${puzzlesPendingCount})`}
                 aria-label={`À compléter (${puzzlesPendingCount})`}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full sm:rounded-lg font-semibold transition-all whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full sm:rounded-lg font-bold transition-all whitespace-nowrap shrink-0 ${
                   filterMode === 'puzzles_pending'
-                    ? 'bg-indigo-400 text-[#080b11] font-bold'
-                    : 'text-indigo-300 hover:bg-indigo-500/15'
+                    ? 'bg-orange-500 text-black shadow-sm'
+                    : 'text-orange-400 hover:bg-orange-500/15'
                 }`}
               >
                 <span
                   className={`h-2.5 w-2.5 rounded-full sm:hidden ${
-                    filterMode === 'puzzles_pending' ? 'bg-[#080b11]' : 'bg-indigo-400'
+                    filterMode === 'puzzles_pending' ? 'bg-black' : 'bg-orange-400'
                   }`}
                 />
-                <span className="sm:hidden font-mono tabular-nums text-[11px]">{puzzlesPendingCount}</span>
+                <span className="sm:hidden font-mono text-[11px]">{puzzlesPendingCount}</span>
                 <span className="hidden sm:inline">À compléter ({puzzlesPendingCount})</span>
               </button>
             )}
@@ -751,53 +752,54 @@ export const SyncLog: React.FC<SyncLogProps> = ({
               onClick={() => setFilterMode('missing')}
               title={`Manqués (${missingDaysCount})`}
               aria-label={`Manqués (${missingDaysCount})`}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full sm:rounded-lg font-semibold transition-all whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full sm:rounded-lg font-bold transition-all whitespace-nowrap shrink-0 ${
                 filterMode === 'missing'
-                  ? 'bg-rose-500 text-white font-bold'
-                  : 'text-slate-300 hover:text-rose-400'
+                  ? 'bg-[#ef4444] text-white shadow-sm'
+                  : 'text-neutral-300 hover:text-[#ef4444]'
               }`}
             >
               <span
                 className={`h-2.5 w-2.5 rounded-full sm:hidden ${
-                  filterMode === 'missing' ? 'bg-white' : 'bg-rose-400'
+                  filterMode === 'missing' ? 'bg-white' : 'bg-[#ef4444]'
                 }`}
               />
-              <span className="sm:hidden font-mono tabular-nums text-[11px]">{missingDaysCount}</span>
+              <span className="sm:hidden font-mono text-[11px]">{missingDaysCount}</span>
               <span className="hidden sm:inline">Manqués ({missingDaysCount})</span>
             </button>
           </div>
 
+          {/* Sort toggle */}
           <button
             onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-            className="flex items-center gap-1.5 h-8 px-2.5 rounded-full sm:rounded-xl border border-white/[0.08] bg-[#080b11] text-xs font-semibold text-slate-300 hover:text-white transition-all shrink-0 whitespace-nowrap"
+            className="flex items-center gap-1.5 h-8 px-2.5 rounded-full sm:rounded-xl border border-neutral-800 bg-neutral-900 text-xs font-bold text-neutral-300 hover:text-white transition-all shrink-0 whitespace-nowrap"
             title={sortOrder === 'desc' ? 'Ordre : Plus récents (cliquez pour inverser)' : 'Ordre : Plus anciens (cliquez pour inverser)'}
           >
-            <ArrowUpDown className="h-3.5 w-3.5 text-sky-400" />
+            <ArrowUpDown className="h-3.5 w-3.5 text-[#facc15]" />
             <span className="hidden sm:inline">{sortOrder === 'desc' ? 'Plus récents' : 'Plus anciens'}</span>
           </button>
         </div>
       </div>
 
-      {/* Main Table: Shows EVERY Day with Emerald (Done) and Rose (Missing) Rows */}
-      <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0e131d]">
+      {/* Main Table: Shows EVERY Day with Green (Done) and Red (Missing) Rows */}
+      <div className="overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0c1019] shadow-[0_8px_30px_rgba(0,0,0,0.4)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-white/[0.08] bg-[#080b11] text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <tr className="border-b border-white/[0.06] bg-neutral-950/80 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
                 <th className="py-3.5 px-4">Date (Paris)</th>
                 <th className="py-3.5 px-4 text-center">Statut</th>
                 <th className="py-3.5 px-4 text-right">Bullet</th>
                 <th className="py-3.5 px-4 text-right">Blitz</th>
                 <th className="py-3.5 px-4 text-right">Rapide</th>
-                <th className="py-3.5 px-4 text-right text-indigo-300">Problèmes</th>
+                <th className="py-3.5 px-4 text-right text-sky-400">Problèmes</th>
                 <th className="py-3.5 px-4 text-center">Meilleur Relevé</th>
                 <th className="py-3.5 px-4 text-right">Action / Source</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06] font-mono">
+            <tbody className="divide-y divide-neutral-800/60 font-mono">
               {filteredDays.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-xs text-slate-400 font-sans">
+                  <td colSpan={8} className="py-12 text-center text-xs text-neutral-400">
                     Aucun relevé ne correspond au filtre sélectionné.
                   </td>
                 </tr>
@@ -811,57 +813,57 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                       key={day.dateKey}
                       className={`transition-colors ${
                         isMissing
-                          ? 'bg-rose-500/[0.05] hover:bg-rose-500/[0.09] border-l-4 border-l-rose-500'
-                          : 'hover:bg-white/[0.03] border-l-4 border-l-emerald-500'
+                          ? 'bg-[#ef4444]/[0.06] hover:bg-[#ef4444]/[0.10] border-l-4 border-l-[#ef4444]'
+                          : 'hover:bg-neutral-800/40 border-l-4 border-l-[#10b981]'
                       }`}
                     >
                       {/* Date */}
                       <td className="py-3 px-4 font-sans text-[11px] whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
-                          <span className={`font-semibold ${isMissing ? 'text-rose-400' : 'text-white'}`}>
+                          <span className={`font-bold ${isMissing ? 'text-[#ef4444]' : 'text-white'}`}>
                             {day.dateFormatted}
                           </span>
                           {day.isToday && (
-                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-sky-400/15 text-sky-300 font-bold font-mono">
+                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#facc15]/20 text-[#facc15] font-bold font-mono">
                               Aujourd'hui
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] text-slate-400 font-mono">{day.dateKey}</div>
+                        <div className="text-[10px] text-neutral-400 font-mono">{day.dateKey}</div>
                       </td>
 
-                      {/* Status */}
+                      {/* Status — compact pastille dot on mobile, text badge on sm+ */}
                       <td className="py-3 px-2.5 sm:px-4 text-center whitespace-nowrap">
                         {day.syncState === 'missing' ? (
                           <span
-                            className="inline-flex items-center justify-center gap-1 p-1.5 sm:px-2.5 sm:py-0.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-400 text-[10px] font-semibold uppercase tracking-wider"
+                            className="inline-flex items-center justify-center gap-1 p-1.5 sm:px-2.5 sm:py-0.5 rounded-full bg-[#ef4444]/20 border border-[#ef4444]/40 text-[#ef4444] text-[10px] font-bold uppercase tracking-wider"
                             title="Manqué"
                           >
-                            <span className="h-2.5 w-2.5 sm:h-1.5 sm:w-1.5 rounded-full bg-rose-400 shrink-0" />
+                            <span className="h-2.5 w-2.5 sm:h-1.5 sm:w-1.5 rounded-full bg-[#ef4444] shrink-0" />
                             <span className="hidden sm:inline">Manqué</span>
                           </span>
                         ) : day.syncState === 'verifying' ? (
                           <span
-                            className="inline-flex items-center justify-center gap-1.5 p-1.5 sm:px-2.5 sm:py-0.5 rounded-full bg-sky-400/15 border border-sky-400/35 text-sky-300 text-[10px] font-semibold uppercase tracking-wider"
-                            title="Vérification en cours"
+                            className="inline-flex items-center justify-center gap-1.5 p-1.5 sm:px-2.5 sm:py-0.5 rounded-full bg-[#facc15]/15 border border-[#facc15]/40 text-[#facc15] text-[10px] font-bold uppercase tracking-wider"
+                            title="Vérification JSONBin en cours"
                           >
-                            <span className="h-2.5 w-2.5 sm:h-1.5 sm:w-1.5 rounded-full bg-sky-400 shrink-0" />
+                            <span className="h-2.5 w-2.5 sm:h-1.5 sm:w-1.5 rounded-full bg-[#facc15] animate-ping shrink-0" />
                             <span className="hidden sm:inline">Vérification</span>
                           </span>
                         ) : day.syncState === 'verified' ? (
                           <span
-                            className="inline-flex items-center justify-center gap-1 p-1.5 sm:px-2.5 sm:py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] font-semibold uppercase tracking-wider"
-                            title="Synchronisé — Empreinte confirmée"
+                            className="inline-flex items-center justify-center gap-1 p-1.5 sm:px-2.5 sm:py-0.5 rounded-full bg-[#10b981]/20 border border-[#10b981]/40 text-[#10b981] text-[10px] font-bold uppercase tracking-wider"
+                            title="Synchronisé — Empreinte confirmée identique sur JSONBin"
                           >
-                            <span className="h-2.5 w-2.5 sm:h-1.5 sm:w-1.5 rounded-full bg-emerald-400 shrink-0" />
+                            <span className="h-2.5 w-2.5 sm:h-1.5 sm:w-1.5 rounded-full bg-[#10b981] shrink-0" />
                             <span className="hidden sm:inline">Synchronisé</span>
                           </span>
                         ) : (
                           <span
-                            className="inline-flex items-center justify-center gap-1 p-1.5 sm:px-2.5 sm:py-0.5 rounded-full bg-indigo-500/15 border border-indigo-400/35 text-indigo-300 text-[10px] font-semibold uppercase tracking-wider"
-                            title="En attente — Relevé enregistré localement"
+                            className="inline-flex items-center justify-center gap-1 p-1.5 sm:px-2.5 sm:py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-400 text-[10px] font-bold uppercase tracking-wider"
+                            title="En attente — Relevé enregistré localement, en attente de confirmation distante JSONBin"
                           >
-                            <span className="h-2.5 w-2.5 sm:h-1.5 sm:w-1.5 rounded-full bg-indigo-400 shrink-0" />
+                            <span className="h-2.5 w-2.5 sm:h-1.5 sm:w-1.5 rounded-full bg-amber-400 shrink-0" />
                             <span className="hidden sm:inline">En attente</span>
                           </span>
                         )}
@@ -870,59 +872,59 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                       {/* Bullet */}
                       <td className="py-3 px-4 text-right tabular-nums">
                         {rec?.bullet ? (
-                          <span className={rec.bestMode === 'bullet' ? 'text-sky-300 font-bold' : 'text-slate-300'}>
+                          <span className={rec.bestMode === 'bullet' ? 'text-[#facc15] font-bold' : 'text-neutral-300'}>
                             {rec.bullet}
                           </span>
                         ) : (
-                          <span className="text-slate-600">—</span>
+                          <span className="text-neutral-600">—</span>
                         )}
                       </td>
 
                       {/* Blitz */}
                       <td className="py-3 px-4 text-right tabular-nums">
                         {rec?.blitz ? (
-                          <span className={rec.bestMode === 'blitz' ? 'text-sky-300 font-bold' : 'text-slate-300'}>
+                          <span className={rec.bestMode === 'blitz' ? 'text-[#facc15] font-bold' : 'text-neutral-300'}>
                             {rec.blitz}
                           </span>
                         ) : (
-                          <span className="text-slate-600">—</span>
+                          <span className="text-neutral-600">—</span>
                         )}
                       </td>
 
                       {/* Rapid */}
                       <td className="py-3 px-4 text-right tabular-nums">
                         {rec?.rapid ? (
-                          <span className={rec.bestMode === 'rapid' ? 'text-sky-300 font-bold' : 'text-slate-300'}>
+                          <span className={rec.bestMode === 'rapid' ? 'text-[#facc15] font-bold' : 'text-neutral-300'}>
                             {rec.rapid}
                           </span>
                         ) : (
-                          <span className="text-slate-600">—</span>
+                          <span className="text-neutral-600">—</span>
                         )}
                       </td>
 
-                      {/* Problèmes */}
+                      {/* Problèmes (saisie le jour même ou lendemain, confirmation le lendemain) */}
                       <td className="py-3 px-4 text-right tabular-nums">
                         {!rec ? (
-                          <span className="text-slate-600">—</span>
+                          <span className="text-neutral-600">—</span>
                         ) : typeof rec.puzzles === 'number' && rec.puzzles > 0 ? (
                           <div className="inline-flex items-center justify-end gap-1.5">
                             <button
                               type="button"
                               onClick={() => !isIframe && handleOpenEditModal(day, true)}
-                              className="inline-flex items-center gap-1 text-indigo-300 hover:text-indigo-200 font-semibold transition-colors"
+                              className="inline-flex items-center gap-1 text-sky-400 hover:text-sky-300 font-semibold transition-colors"
                               title="Modifier le score Problèmes"
                             >
                               <span>{rec.puzzles}</span>
                               {rec.puzzlesConfirmed === true && (
                                 <CheckCircle2
-                                  className="h-3.5 w-3.5 text-emerald-400"
+                                  className="h-3.5 w-3.5 text-[#10b981]"
                                   aria-label="Confirmé"
                                 />
                               )}
                             </button>
 
                             {day.isToday && rec.puzzlesConfirmed !== true && (
-                              <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-500/15 border border-indigo-400/35 text-[9px] font-sans font-semibold text-indigo-300">
+                              <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-[9px] font-sans font-bold text-amber-400">
                                 À confirmer demain
                               </span>
                             )}
@@ -936,7 +938,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                                     ? 'Confirmer ce score Problèmes du lendemain en 1 clic'
                                     : 'Confirmer (2FA requis)'
                                 }
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/25 text-[10px] font-sans font-bold transition-colors active:scale-95"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#10b981]/20 border border-[#10b981]/45 text-[#10b981] hover:bg-[#10b981]/30 text-[10px] font-sans font-extrabold transition-colors active:scale-95"
                               >
                                 <CheckCircle2 className="h-3 w-3" />
                                 <span>Confirmer</span>
@@ -952,9 +954,9 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                                 ? 'À compléter — Saisir le ELO Problèmes (jour même ou lendemain)'
                                 : 'À compléter — Cliquez pour saisir le ELO Problèmes (2FA requis)'
                             }
-                            className="inline-flex items-center justify-center gap-1.5 p-1.5 sm:px-2.5 sm:py-0.5 rounded-full bg-indigo-500/15 border border-indigo-400/40 text-indigo-300 hover:bg-indigo-500/25 text-[10px] font-sans font-semibold uppercase tracking-wider transition-all active:scale-95"
+                            className="inline-flex items-center justify-center gap-1.5 p-1.5 sm:px-2.5 sm:py-0.5 rounded-full bg-orange-500/20 border border-orange-500/50 text-orange-400 hover:bg-orange-500/30 text-[10px] font-sans font-bold uppercase tracking-wider transition-all active:scale-95"
                           >
-                            <span className="h-2.5 w-2.5 sm:h-1.5 sm:w-1.5 rounded-full bg-indigo-400 shrink-0" />
+                            <span className="h-2.5 w-2.5 sm:h-1.5 sm:w-1.5 rounded-full bg-orange-400 shrink-0" />
                             <span className="hidden sm:inline">À compléter</span>
                           </button>
                         )}
@@ -963,23 +965,23 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                       {/* Best Rating */}
                       <td className="py-3 px-4 text-center whitespace-nowrap">
                         {rec ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-400/10 px-2.5 py-0.5 text-xs font-bold tabular-nums text-sky-300 border border-sky-400/25">
+                          <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#facc15]/10 px-2.5 py-0.5 text-xs font-bold text-[#facc15] border border-[#facc15]/30">
                             <span>{rec.bestRating}</span>
-                            <span className="text-[10px] uppercase font-sans text-slate-400">({rec.bestMode})</span>
+                            <span className="text-[10px] uppercase font-sans text-neutral-400">({rec.bestMode})</span>
                           </span>
                         ) : (
-                          <span className="text-rose-400 text-[10px] font-semibold font-sans">Non enregistré</span>
+                          <span className="text-[#ef4444] text-[10px] font-semibold font-sans">Non enregistré</span>
                         )}
                       </td>
 
-                      {/* Action / Source */}
+                      {/* Action / Source with Modifier button */}
                       <td className="py-3 px-4 text-right whitespace-nowrap font-sans">
                         {isMissing ? (
                           <button
                             type="button"
                             onClick={() => handleOpenAddModal(day.dateKey, index)}
                             title={isAdmin ? "Compléter et enregistrer cette synchronisation" : "Action réservée à l'administrateur (2FA requis)"}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-500/12 border border-rose-500/35 text-rose-400 hover:bg-rose-500/20 text-xs font-semibold transition-all active:scale-95"
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#ef4444]/15 border border-[#ef4444]/40 text-[#ef4444] hover:bg-[#ef4444]/25 text-xs font-bold transition-all shadow-sm active:scale-95"
                           >
                             <PlusCircle className="h-3.5 w-3.5" />
                             <span>Compléter</span>
@@ -987,10 +989,10 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                           </button>
                         ) : (
                           <div className="flex items-center justify-end gap-2.5">
-                            <div className="text-[11px] text-slate-400 text-right">
+                            <div className="text-[11px] text-neutral-400 text-right">
                               <span>{rec?.source || 'API Chess.com'}</span>
                               {rec?.username && (
-                                <div className="text-[9px] text-slate-500 font-mono">@{rec.username}</div>
+                                <div className="text-[9px] text-neutral-500 font-mono">@{rec.username}</div>
                               )}
                             </div>
                             {!isIframe && (
@@ -998,11 +1000,11 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                                 type="button"
                                 onClick={() => handleOpenEditModal(day)}
                                 title={isAdmin ? "Modifier les scores de cette synchronisation" : "Action réservée à l'administrateur (2FA requis)"}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#080b11] border border-white/[0.1] hover:border-sky-400/60 hover:text-sky-300 text-slate-300 text-xs font-semibold transition-all active:scale-95"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-neutral-900 border border-neutral-700/80 hover:border-[#facc15] hover:text-[#facc15] text-neutral-300 text-xs font-bold transition-all shadow-sm active:scale-95"
                               >
-                                <Pencil className="h-3 w-3 text-sky-400" />
+                                <Pencil className="h-3 w-3 text-[#facc15]" />
                                 <span>Modifier</span>
-                                {!isAdmin && <Lock className="h-2.5 w-2.5 text-slate-500" />}
+                                {!isAdmin && <Lock className="h-2.5 w-2.5 text-neutral-500" />}
                               </button>
                             )}
                           </div>
@@ -1027,14 +1029,14 @@ export const SyncLog: React.FC<SyncLogProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md rounded-2xl border border-white/[0.1] bg-[#0e131d] p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200"
+            className="relative w-full max-w-md rounded-3xl border border-neutral-800 bg-[#0c0f14] p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200"
           >
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+            <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
               <div className="flex items-center gap-2">
                 {isEditMode ? (
-                  <Pencil className="h-5 w-5 text-sky-400" />
+                  <Pencil className="h-5 w-5 text-[#facc15]" />
                 ) : (
-                  <PlusCircle className="h-5 w-5 text-sky-400" />
+                  <PlusCircle className="h-5 w-5 text-[#facc15]" />
                 )}
                 <h3 className="text-base font-bold text-white">
                   {isEditMode ? 'Modifier la synchronisation' : 'Compléter la synchronisation'}
@@ -1047,14 +1049,14 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                   setManualModalOpen(false);
                 }}
                 aria-label="Fermer"
-                className="relative z-20 flex h-9 w-9 items-center justify-center text-slate-400 hover:text-white rounded-xl hover:bg-white/[0.06] transition-colors"
+                className="relative z-20 flex h-9 w-9 items-center justify-center text-neutral-400 hover:text-white rounded-xl hover:bg-neutral-800 transition-colors"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Date ciblée : <strong className="text-sky-300 font-mono">{manualDateKey}</strong>.{' '}
+            <p className="text-xs text-neutral-300 leading-relaxed">
+              Date ciblée : <strong className="text-[#facc15] font-mono">{manualDateKey}</strong>.{' '}
               {isEditMode
                 ? 'Mettez à jour les classements Elo enregistrés pour cette journée.'
                 : 'Pré-rempli automatiquement avec les scores de la synchronisation juste au-dessus pour aller plus vite.'}
@@ -1063,7 +1065,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
             <form onSubmit={handleSaveManualRecord} className="space-y-4">
               <div className="space-y-3 font-mono">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 font-sans mb-1">
+                  <label className="block text-xs font-bold text-neutral-300 font-sans mb-1">
                     Cadence Bullet (Elo)
                   </label>
                   <input
@@ -1073,12 +1075,12 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                     required
                     value={manualBullet}
                     onChange={(e) => setManualBullet(e.target.value)}
-                    className="w-full rounded-xl border border-white/[0.1] bg-[#080b11] px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none tabular-nums"
+                    className="w-full rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white focus:border-[#facc15] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 font-sans mb-1">
+                  <label className="block text-xs font-bold text-neutral-300 font-sans mb-1">
                     Cadence Blitz (Elo)
                   </label>
                   <input
@@ -1088,12 +1090,12 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                     required
                     value={manualBlitz}
                     onChange={(e) => setManualBlitz(e.target.value)}
-                    className="w-full rounded-xl border border-white/[0.1] bg-[#080b11] px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none tabular-nums"
+                    className="w-full rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white focus:border-[#facc15] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 font-sans mb-1">
+                  <label className="block text-xs font-bold text-neutral-300 font-sans mb-1">
                     Cadence Rapide (Elo)
                   </label>
                   <input
@@ -1103,12 +1105,12 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                     required
                     value={manualRapid}
                     onChange={(e) => setManualRapid(e.target.value)}
-                    className="w-full rounded-xl border border-white/[0.1] bg-[#080b11] px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none tabular-nums"
+                    className="w-full rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white focus:border-[#facc15] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-indigo-300 font-sans mb-1">
+                  <label className="block text-xs font-bold text-orange-400 font-sans mb-1">
                     Problèmes / Tactique (saisie le jour même ou lendemain — confirmation le lendemain)
                   </label>
                   <input
@@ -1119,22 +1121,22 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                     placeholder="Ex: 2021 (laisser vide si à compléter plus tard)"
                     value={manualPuzzles}
                     onChange={(e) => setManualPuzzles(e.target.value)}
-                    className="w-full rounded-xl border border-indigo-400/35 bg-[#080b11] px-3 py-2 text-sm text-white placeholder-slate-600 focus:border-indigo-400 focus:outline-none tabular-nums"
+                    className="w-full rounded-xl border border-orange-500/40 bg-neutral-900 px-3 py-2 text-sm text-white placeholder-neutral-600 focus:border-orange-400 focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.08]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-800">
                 <button
                   type="button"
                   onClick={() => setManualModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-white/[0.1] text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/[0.05] transition-colors"
+                  className="px-4 py-2 rounded-xl border border-neutral-800 text-xs font-bold text-neutral-300 hover:text-white hover:bg-neutral-900 transition-colors"
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-sky-400 text-[#080b11] text-xs font-bold hover:bg-sky-300 transition-all active:scale-95"
+                  className="px-4 py-2 rounded-xl bg-[#facc15] text-black text-xs font-extrabold hover:bg-[#eab308] transition-all shadow-md active:scale-95"
                 >
                   {isEditMode ? 'Enregistrer les modifications' : 'Enregistrer ce jour'}
                 </button>

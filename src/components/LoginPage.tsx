@@ -197,19 +197,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const formattedVersion = normalizeSiteVersion(siteVersion);
 
   return (
-    <div className="min-h-screen w-full bg-[#080b11] text-slate-100 flex flex-col justify-between relative selection:bg-sky-400/25 selection:text-white font-sans overflow-x-hidden">
-      {/* Subtle Cobalt Sheen */}
+    <div className="min-h-screen w-full bg-[#07090e] text-neutral-100 flex flex-col justify-between relative selection:bg-[#facc15]/30 selection:text-white font-sans overflow-x-hidden">
+      {/* Ambient Background Lighting */}
       <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-0 left-1/4 w-[900px] h-[500px] bg-gradient-to-b from-sky-400/[0.045] via-white/[0.015] to-transparent blur-3xl opacity-80" />
-        <div className="absolute bottom-0 right-1/4 w-[650px] h-[450px] bg-indigo-500/[0.025] blur-3xl rounded-full" />
+        <div className="absolute top-0 left-1/4 w-[900px] h-[500px] bg-gradient-to-b from-[#facc15]/[0.05] via-white/[0.02] to-transparent blur-3xl opacity-80" />
+        <div className="absolute bottom-0 right-1/4 w-[650px] h-[450px] bg-[#10b981]/[0.03] blur-3xl rounded-full" />
       </div>
 
       {/* Top Header Bar */}
-      <header className="relative z-10 w-full border-b border-white/[0.07] bg-[#080b11]">
+      <header className="relative z-10 w-full border-b border-neutral-800/80 bg-[#07090e]">
         <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 h-16 sm:h-20 flex items-center justify-between gap-4">
           <BrandLogo size="md" showSubtitle subtitle="Espace Privé Chess.com · @alpharomeo1500" />
 
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-400/10 border border-sky-400/30 text-sky-400 text-xs font-bold shrink-0">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#facc15]/10 border border-[#facc15]/30 text-[#facc15] text-xs font-bold shrink-0">
             <Shield className="h-4 w-4" />
             <span className="hidden sm:inline">Accès Protégé Google + A2F</span>
             <span className="sm:hidden">Google + A2F</span>
@@ -219,30 +219,30 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
       {/* Main Centered Login Card */}
       <main className="relative z-10 w-full flex-1 flex items-center justify-center px-4 sm:px-8 py-8 sm:py-12">
-        <div className="w-full max-w-xl rounded-3xl border border-white/[0.08] bg-[#0e131d] p-5 sm:p-8 shadow-2xl space-y-6">
+        <div className="w-full max-w-xl rounded-3xl border border-neutral-800 bg-[#0c0f14] p-5 sm:p-8 shadow-2xl space-y-6">
           {/* Account Header (Zero Email Exposed) */}
-          <div className="flex items-center justify-between gap-3 pb-5 border-b border-white/[0.07]">
+          <div className="flex items-center justify-between gap-3 pb-5 border-b border-neutral-800/80">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-slate-950 flex items-center justify-center font-black text-base sm:text-lg shrink-0">
+              <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-gradient-to-br from-[#facc15] to-[#ca8a04] text-black flex items-center justify-center font-black text-base sm:text-lg shrink-0 shadow-[0_0_20px_rgba(250,204,21,0.3)]">
                 AL
               </div>
               <div className="min-w-0">
-                <span className="text-[11px] uppercase tracking-wider font-bold text-slate-400 block">
+                <span className="text-[11px] uppercase tracking-wider font-bold text-neutral-400 block">
                   Espace Personnel Sécurisé
                 </span>
-                <h2 className="text-lg sm:text-xl font-extrabold font-mono text-white truncate">
+                <h2 className="text-lg sm:text-xl font-black font-mono text-white truncate">
                   @alpharomeo1500
                 </h2>
               </div>
             </div>
 
             {isGoogleAuthorized ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-emerald-400 text-[11px] font-bold shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#10b981]/10 border border-[#10b981]/30 text-[#10b981] text-[11px] font-bold shrink-0">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>Google vérifié</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-indigo-500/10 border border-indigo-400/30 text-indigo-300 text-[11px] font-bold shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-bold shrink-0">
                 <Lock className="h-3.5 w-3.5" />
                 <span>Verrouillé</span>
               </span>
@@ -252,8 +252,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           {!isGoogleAuthorized ? (
             /* STEP 1: Mandatory Authorized Google Sign-In */
             <div className="space-y-5">
-              <div className="rounded-2xl border border-white/[0.08] bg-[#080b11]/80 p-4 sm:p-5 space-y-2.5">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
+              <div className="rounded-2xl border border-neutral-800 bg-neutral-950/75 p-4 sm:p-5 space-y-2.5">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#facc15]">
                   <ShieldCheck className="h-4 w-4" />
                   <span>Étape 1 · Connexion Google Obligatoire</span>
                 </div>
@@ -350,9 +350,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
               {/* Optional 2FA Pairing QR if not yet enrolled */}
               {!enrolled && (
-                <div className="rounded-2xl border border-sky-400/35 bg-[#080b11]/90 p-4 space-y-3">
+                <div className="rounded-2xl border border-[#facc15]/35 bg-neutral-950/90 p-4 space-y-3">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-sky-400 flex items-center gap-1.5">
+                    <span className="font-bold text-[#facc15] flex items-center gap-1.5">
                       <QrCode className="h-4 w-4" />
                       <span>Configurer la clé A2F</span>
                     </span>
@@ -363,21 +363,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         setSecretKey(fresh);
                         setLocalError(null);
                       }}
-                      className="text-[11px] font-bold text-sky-400 hover:underline"
+                      className="text-[11px] font-bold text-[#facc15] hover:underline"
                     >
                       Nouvelle clé
                     </button>
                   </div>
                   {qrUrl && (
                     <div className="flex flex-col sm:flex-row items-center gap-4">
-                      <div className="p-2 rounded-xl bg-white border border-white/20 shrink-0">
+                      <div className="p-2 rounded-xl bg-white border border-neutral-700 shrink-0">
                         <img src={qrUrl} alt="QR Code A2F" className="h-28 w-28 object-contain" />
                       </div>
-                      <div className="space-y-1.5 text-xs text-slate-300">
+                      <div className="space-y-1.5 text-xs text-neutral-300">
                         <p>
                           Scannez ce QR Code dans <strong>Microsoft</strong> ou <strong>Google Authenticator</strong> puis entrez le code à 6 chiffres ci-dessous.
                         </p>
-                        <div className="font-mono text-[11px] text-sky-400 bg-[#0e131d] px-2.5 py-1 rounded-lg border border-white/[0.08] inline-block">
+                        <div className="font-mono text-[11px] text-[#facc15] bg-neutral-900 px-2.5 py-1 rounded-lg border border-neutral-800 inline-block">
                           {secretKey}
                         </div>
                       </div>
@@ -389,11 +389,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               {/* Primary Form: Enter 2FA Code for Full Admin Rights */}
               <form onSubmit={handleTotpSubmit} className="space-y-3.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs sm:text-sm font-bold text-slate-200 flex items-center gap-2">
-                    <KeyRound className="h-4 w-4 text-sky-400" />
+                  <label className="text-xs sm:text-sm font-bold text-neutral-200 flex items-center gap-2">
+                    <KeyRound className="h-4 w-4 text-[#facc15]" />
                     <span>Code Authenticator (Tous les droits)</span>
                   </label>
-                  <span className="text-[11px] text-sky-400 flex items-center gap-1 font-mono">
+                  <span className="text-[11px] text-[#facc15] flex items-center gap-1 font-mono">
                     <Smartphone className="h-3.5 w-3.5" />
                     <span>Auto</span>
                   </span>
@@ -410,18 +410,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   value={totpCode}
                   onChange={handleCodeChange}
                   placeholder="••••••"
-                  className="w-full rounded-2xl border border-white/[0.12] bg-[#080b11] px-4 py-3.5 text-2xl sm:text-3xl text-sky-400 placeholder-slate-700 focus:border-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400 font-mono font-black tracking-[0.45em] text-center transition-all disabled:opacity-45"
+                  className="w-full rounded-2xl border border-neutral-700 bg-neutral-950 px-4 py-3.5 text-2xl sm:text-3xl text-[#facc15] placeholder-neutral-700 focus:border-[#facc15] focus:outline-none focus:ring-1 focus:ring-[#facc15] font-mono font-black tracking-[0.45em] text-center transition-all shadow-inner disabled:opacity-45"
                 />
 
                 {lockoutSeconds > 0 && (
-                  <div className="flex items-center gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-400/35 text-rose-400 text-xs font-semibold">
+                  <div className="flex items-center gap-2 p-3 rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/35 text-[#ef4444] text-xs font-semibold">
                     <Lock className="h-4 w-4 shrink-0" />
                     <span>Blocage anti-spam actif : réessayez dans {lockoutSeconds}s.</span>
                   </div>
                 )}
 
                 {displayError && lockoutSeconds === 0 && (
-                  <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-400/30 text-rose-400 text-xs">
+                  <div className="flex items-start gap-2 p-3 rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/30 text-[#ef4444] text-xs">
                     <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                     <span>{displayError}</span>
                   </div>
@@ -430,7 +430,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 <button
                   type="submit"
                   disabled={isLoading || lockoutSeconds > 0 || totpCode.length !== 6}
-                  className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs sm:text-sm font-extrabold transition-all active:scale-[0.99] disabled:opacity-40"
+                  className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs sm:text-sm font-black transition-all shadow-[0_0_20px_rgba(250,204,21,0.25)] active:scale-95 disabled:opacity-40"
                 >
                   <ShieldCheck className="h-4 w-4" />
                   <span>
@@ -445,41 +445,41 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
               {/* Divider */}
               <div className="relative flex items-center justify-center">
-                <div className="border-t border-white/[0.08] w-full" />
-                <span className="bg-[#0e131d] px-3 text-[10px] uppercase tracking-widest font-bold text-slate-500 whitespace-nowrap">
+                <div className="border-t border-neutral-800 w-full" />
+                <span className="bg-[#0c0f14] px-3 text-[10px] uppercase tracking-widest font-bold text-neutral-500 whitespace-nowrap">
                   Ou sans privilèges Admin
                 </span>
-                <div className="border-t border-white/[0.08] w-full" />
+                <div className="border-t border-neutral-800 w-full" />
               </div>
 
               {/* Secondary Entry: Google Auth Only (Read-Only / No Admin Rights) */}
               <button
                 type="button"
                 onClick={handleContinueWithoutAdmin}
-                className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-[#0a0e16] hover:bg-white/[0.05] border border-white/[0.08] hover:border-white/[0.16] text-slate-200 transition-all text-left group"
+                className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-neutral-900/80 hover:bg-neutral-800 border border-neutral-800 hover:border-neutral-600 text-neutral-200 transition-all text-left group"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <Lock className="h-4 w-4 text-slate-400 shrink-0" />
+                  <Lock className="h-4 w-4 text-neutral-400 shrink-0" />
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-white truncate">
                       Accéder au tableau de bord sans droits Admin
                     </div>
-                    <div className="text-[11px] text-slate-400 truncate">
+                    <div className="text-[11px] text-neutral-400 truncate">
                       Consultation &amp; synchro uniquement · A2F exigée pour modifier
                     </div>
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-sky-400 group-hover:translate-x-0.5 transition-all shrink-0" />
+                <ArrowRight className="h-4 w-4 text-neutral-400 group-hover:text-[#facc15] group-hover:translate-x-0.5 transition-all shrink-0" />
               </button>
             </div>
           )}
         </div>
       </main>
 
-      <footer className="relative z-10 w-full border-t border-white/[0.07] bg-[#080b11]">
-        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
+      <footer className="relative z-10 w-full border-t border-neutral-800/80 bg-[#07090e]">
+        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-neutral-400">
           <span>Accès restreint @alpharomeo1500 · Authentification Google &amp; A2F</span>
-          <span className="font-mono font-bold text-sky-400">Version v{formattedVersion}</span>
+          <span className="font-mono font-bold text-[#facc15]">Version v{formattedVersion}</span>
         </div>
       </footer>
     </div>
