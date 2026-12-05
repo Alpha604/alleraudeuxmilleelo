@@ -310,7 +310,10 @@ export default function App() {
         const parsed = JSON.parse(raw) as Partial<SidebarDockConfig>;
         if (
           parsed &&
-          (parsed.mode === 'left' || parsed.mode === 'right' || parsed.mode === 'floating')
+          (parsed.mode === 'left' ||
+            parsed.mode === 'right' ||
+            parsed.mode === 'bottom' ||
+            parsed.mode === 'floating')
         ) {
           return {
             mode: parsed.mode,
@@ -2030,6 +2033,8 @@ export default function App() {
           ? isSidebarExpanded
             ? 'lg:pr-64'
             : 'lg:pr-20'
+          : sidebarDock.mode === 'bottom'
+          ? 'lg:pb-24'
           : ''
       }`}
     >
