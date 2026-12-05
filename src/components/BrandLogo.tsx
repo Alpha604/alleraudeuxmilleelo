@@ -39,7 +39,7 @@ const SIZE_MAP = {
 
 /**
  * Minimalist Chess King Crown + Rising Elo Arrow geometric vector emblem.
- * High-precision SVG craft suitable for both Obsidian Dark and Frosted White Light themes.
+ * Styled in Platinum Silver & Electric Cobalt Sky on Obsidian Slate.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   size = 'md',
@@ -52,44 +52,43 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
   const Emblem = (
     <div
-      className={`brand-emblem-box relative flex items-center justify-center shrink-0 border border-[#facc15]/40 bg-gradient-to-br from-[#141925] via-[#0c1018] to-[#080a10] shadow-[0_6px_20px_-4px_rgba(250,204,21,0.22),inset_0_1px_0_rgba(255,255,255,0.18)] overflow-hidden ${cfg.box}`}
+      className={`brand-emblem-box relative flex items-center justify-center shrink-0 border border-sky-400/35 bg-gradient-to-br from-[#131926] via-[#0d121c] to-[#080b11] shadow-[0_6px_18px_-6px_rgba(56,189,248,0.28),inset_0_1px_0_rgba(255,255,255,0.16)] overflow-hidden ${cfg.box}`}
     >
-      {/* Subtle specular sheen */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-1 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/40 to-transparent"
+        className="pointer-events-none absolute inset-x-1 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/35 to-transparent"
       />
       <svg
         viewBox="0 0 36 36"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className={`${cfg.svg} drop-shadow-[0_1px_4px_rgba(250,204,21,0.35)]`}
+        className={cfg.svg}
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="brandGoldGrad" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#fde047" />
-            <stop offset="55%" stopColor="#facc15" />
-            <stop offset="100%" stopColor="#d97706" />
+          <linearGradient id="brandPlatinumGrad" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="55%" stopColor="#cbd5e1" />
+            <stop offset="100%" stopColor="#94a3b8" />
           </linearGradient>
-          <linearGradient id="brandArrowGrad" x1="8" y1="26" x2="30" y2="7" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#facc15" />
-            <stop offset="100%" stopColor="#fef08a" />
+          <linearGradient id="brandSkyGrad" x1="8" y1="26" x2="30" y2="7" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#0ea5e9" />
+            <stop offset="100%" stopColor="#7dd3fc" />
           </linearGradient>
         </defs>
 
         {/* King Cross Finial */}
         <path
           d="M15.5 4.2V7.8M13.7 6H17.3"
-          stroke="url(#brandGoldGrad)"
+          stroke="url(#brandPlatinumGrad)"
           strokeWidth="2"
           strokeLinecap="round"
         />
 
-        {/* Minimalist King Crown Silhouette (left/center-balanced to harmonize with Elo arrow) */}
+        {/* Minimalist King Crown Silhouette */}
         <path
           d="M7.2 21.5L5.5 11.8L11.2 14.5L15.5 9.2L19.8 14.5L23.5 12.8"
-          stroke="url(#brandGoldGrad)"
+          stroke="url(#brandPlatinumGrad)"
           strokeWidth="2.1"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -98,23 +97,23 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         {/* Crown Base Pedestal */}
         <path
           d="M7.5 24.5H23.5M8.5 27.6H22.5"
-          stroke="url(#brandGoldGrad)"
+          stroke="url(#brandPlatinumGrad)"
           strokeWidth="2"
           strokeLinecap="round"
-          opacity="0.92"
+          opacity="0.88"
         />
 
-        {/* Rising Elo Trajectory Arrow piercing upward-right */}
+        {/* Rising Elo Trajectory Arrow piercing upward-right in Electric Sky */}
         <path
           d="M10.5 21.8L17.2 17.6L21.5 18.8L29.5 9.8"
-          stroke="url(#brandArrowGrad)"
+          stroke="url(#brandSkyGrad)"
           strokeWidth="2.3"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
         <path
           d="M24.6 9.5H29.8V14.7"
-          stroke="url(#brandArrowGrad)"
+          stroke="url(#brandSkyGrad)"
           strokeWidth="2.3"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -132,13 +131,13 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       {Emblem}
       <div className="flex flex-col leading-none min-w-0 text-left">
         <span
-          className={`brand-wordmark font-display font-black tracking-tight text-white truncate ${cfg.title}`}
+          className={`brand-wordmark font-display font-extrabold tracking-tight text-white truncate ${cfg.title}`}
         >
-          Road to <span className="brand-wordmark-accent text-[#facc15]">2000</span>
+          Road to <span className="brand-wordmark-accent text-sky-400">2000</span>
         </span>
         {showSubtitle && (
           <span
-            className={`brand-subtitle mt-0.5 font-mono uppercase tracking-[0.14em] text-neutral-400 truncate ${cfg.subtitle}`}
+            className={`brand-subtitle mt-0.5 font-mono uppercase tracking-[0.14em] text-slate-400 truncate ${cfg.subtitle}`}
           >
             {subtitle}
           </span>

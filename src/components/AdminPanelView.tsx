@@ -785,20 +785,20 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   // Locked gate screen
   if (!isAdmin) {
     return (
-      <div className="rounded-2xl border border-neutral-800 bg-[#0b0e14] p-8 sm:p-12 text-center space-y-5">
-        <div className="mx-auto h-14 w-14 rounded-2xl border border-[#facc15]/30 bg-[#facc15]/10 flex items-center justify-center text-[#facc15]">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-8 sm:p-12 text-center space-y-5">
+        <div className="mx-auto h-14 w-14 rounded-2xl border border-sky-400/30 bg-sky-400/10 flex items-center justify-center text-sky-400">
           <Lock className="h-6 w-6" />
         </div>
         <div className="space-y-2 max-w-md mx-auto">
           <h2 className="text-xl font-bold text-white font-display">Console d'Administration verrouillée</h2>
-          <p className="text-sm text-neutral-400 leading-relaxed">
+          <p className="text-sm text-slate-400 leading-relaxed">
             Validez votre code à 6 chiffres depuis votre application Authenticator pour ouvrir la console de gestion.
           </p>
         </div>
         <button
           type="button"
           onClick={() => onOpenSecurityModal('Console Administration')}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs font-bold transition-colors whitespace-nowrap"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-[#080b11] text-xs font-bold transition-colors whitespace-nowrap"
         >
           <ShieldCheck className="h-4 w-4" />
           <span>Déverrouiller avec l'A2F Principale</span>
@@ -810,14 +810,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   return (
     <div className="space-y-6 animate-in fade-in duration-150">
       {/* 1. CLEAN ENTERPRISE COMMAND HEADER */}
-      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-neutral-800/90">
+      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-white/[0.08]">
         <div className="space-y-1.5 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-400">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
             <span>Administration</span>
             <span aria-hidden="true">/</span>
             <span>Console Plateforme</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono text-neutral-300">@{currentUsername}</span>
+            <span className="font-mono text-slate-300">@{currentUsername}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white font-display tracking-tight">
             Console d'Administration
@@ -828,18 +828,18 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           <button
             type="button"
             onClick={handleExportPlatformBackup}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-neutral-800 bg-[#0b0e14] hover:bg-neutral-900 text-neutral-200 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-white/[0.08] bg-[#0e131d] hover:border-white/[0.16] text-slate-200 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
           >
-            <Download className="h-3.5 w-3.5 text-neutral-400" />
+            <Download className="h-3.5 w-3.5 text-slate-400" />
             <span>Exporter archive</span>
           </button>
 
           <button
             type="button"
             onClick={onLockAdmin}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-neutral-800 bg-[#0b0e14] hover:bg-neutral-900 text-neutral-200 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-white/[0.08] bg-[#0e131d] hover:border-white/[0.16] text-slate-200 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
           >
-            <Unlock className="h-3.5 w-3.5 text-[#10b981]" />
+            <Unlock className="h-3.5 w-3.5 text-emerald-400" />
             <span>Verrouiller</span>
           </button>
 
@@ -847,7 +847,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             type="button"
             disabled
             title="Création de nouveaux comptes temporairement bloquée"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-neutral-800 bg-neutral-900/70 text-neutral-500 text-xs font-bold cursor-not-allowed whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-white/[0.08] bg-[#080b11] text-slate-500 text-xs font-semibold cursor-not-allowed whitespace-nowrap shrink-0"
           >
             <Lock className="h-3.5 w-3.5" />
             <span>Gestion comptes bloquée</span>
@@ -856,41 +856,41 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       </header>
 
       {/* 2. UNIFIED HAIRLINE METRICS STRIP (Single Elevation, Tabular Numerals) */}
-      <section className="rounded-2xl border border-neutral-800/90 bg-[#0b0e14] grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-neutral-800/80">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#0e131d] grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06]">
         <div className="p-4 sm:p-5 space-y-1">
-          <span className="text-xs font-medium text-neutral-400 block">Comptes plateforme</span>
+          <span className="text-xs font-medium text-slate-400 block">Comptes plateforme</span>
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-2xl font-bold font-mono tabular-nums text-white">{statsSummary.total}</span>
-            <span className="text-xs text-neutral-400 font-mono tabular-nums">
+            <span className="text-xs text-slate-400 font-mono tabular-nums">
               {statsSummary.active} actifs · {statsSummary.restricted} restreints
             </span>
           </div>
         </div>
 
         <div className="p-4 sm:p-5 space-y-1">
-          <span className="text-xs font-medium text-neutral-400 block">Elo moyen & relevés</span>
+          <span className="text-xs font-medium text-slate-400 block">Elo moyen & relevés</span>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono tabular-nums text-[#facc15]">
+            <span className="text-2xl font-bold font-mono tabular-nums text-sky-400">
               {statsSummary.avgElo !== null ? statsSummary.avgElo : '—'}
             </span>
-            <span className="text-xs text-neutral-400 font-mono tabular-nums">
+            <span className="text-xs text-slate-400 font-mono tabular-nums">
               {statsSummary.totalSyncs} synchros
             </span>
           </div>
         </div>
 
         <div className="p-4 sm:p-5 space-y-1">
-          <span className="text-xs font-medium text-neutral-400 block">Registre Cloud JSONBin</span>
+          <span className="text-xs font-medium text-slate-400 block">Registre Cloud JSONBin</span>
           <div className="flex items-baseline justify-between gap-2">
             <span
-              className={`text-sm font-bold ${
+              className={`text-sm font-semibold ${
                 JSONBIN_TEMPORARILY_DISABLED
-                  ? 'text-amber-300'
+                  ? 'text-indigo-300'
                   : registryConfig.configured && registryConfig.lastStatus !== 'error'
-                  ? 'text-[#10b981]'
+                  ? 'text-emerald-400'
                   : registryConfig.lastStatus === 'error'
-                  ? 'text-[#ef4444]'
-                  : 'text-amber-400'
+                  ? 'text-rose-400'
+                  : 'text-indigo-300'
               }`}
             >
               {JSONBIN_TEMPORARILY_DISABLED
@@ -901,19 +901,19 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   : 'Connecté'
                 : 'Non configuré'}
             </span>
-            <span className="text-xs text-neutral-400 font-mono tabular-nums">
+            <span className="text-xs text-slate-400 font-mono tabular-nums">
               {registryConfig.binId ? `${registryConfig.binId.slice(0, 6)}...${registryConfig.binId.slice(-4)}` : '—'}
             </span>
           </div>
         </div>
 
         <div className="p-4 sm:p-5 space-y-1">
-          <span className="text-xs font-medium text-neutral-400 block">Sécurité & accès</span>
+          <span className="text-xs font-medium text-slate-400 block">Sécurité & accès</span>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-sm font-bold text-white">
+            <span className="text-sm font-semibold text-white">
               {isTotpEnrolled() ? 'A2F Principale active' : 'A2F à configurer'}
             </span>
-            <span className="text-xs text-neutral-400 font-mono tabular-nums">
+            <span className="text-xs text-slate-400 font-mono tabular-nums">
               {trustedIps.length} IP(s)
             </span>
           </div>
@@ -921,15 +921,15 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       </section>
 
       {/* 3. WORKSPACE NAVIGATION BAR */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800/80 pb-3">
-        <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#0b0e14] border border-neutral-800/90">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
+        <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#0e131d] border border-white/[0.08]">
           <button
             type="button"
             onClick={() => setWorkspace('activity')}
             className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               workspace === 'activity'
-                ? 'bg-[#facc15] text-black font-bold'
-                : 'text-neutral-400 hover:text-white'
+                ? 'bg-sky-400 text-[#080b11] font-bold'
+                : 'text-slate-400 hover:text-white'
             }`}
           >
             <Power className="h-3.5 w-3.5" />
@@ -939,10 +939,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           <button
             type="button"
             onClick={() => setWorkspace('visitors')}
-            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 tabular-nums ${
               workspace === 'visitors'
-                ? 'bg-[#facc15] text-black font-bold'
-                : 'text-neutral-400 hover:text-white'
+                ? 'bg-sky-400 text-[#080b11] font-bold'
+                : 'text-slate-400 hover:text-white'
             }`}
           >
             <Users className="h-3.5 w-3.5" />
@@ -950,7 +950,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             {visitorsCounts.onlineCount > 0 && (
               <span
                 className={`h-2 w-2 rounded-full ${
-                  workspace === 'visitors' ? 'bg-black' : 'bg-[#10b981] animate-pulse'
+                  workspace === 'visitors' ? 'bg-[#080b11]' : 'bg-emerald-400'
                 }`}
               />
             )}
@@ -959,10 +959,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           <button
             type="button"
             onClick={() => setWorkspace('messages')}
-            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 tabular-nums ${
               workspace === 'messages'
-                ? 'bg-[#facc15] text-black font-bold'
-                : 'text-neutral-400 hover:text-white'
+                ? 'bg-sky-400 text-[#080b11] font-bold'
+                : 'text-slate-400 hover:text-white'
             }`}
           >
             <Mail className="h-3.5 w-3.5" />
@@ -974,18 +974,18 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             onClick={() => setWorkspace('errors')}
             className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               workspace === 'errors'
-                ? 'bg-[#facc15] text-black font-bold'
-                : 'text-neutral-400 hover:text-white'
+                ? 'bg-sky-400 text-[#080b11] font-bold'
+                : 'text-slate-400 hover:text-white'
             }`}
           >
             <Terminal className="h-3.5 w-3.5" />
             <span>Console Erreurs</span>
             {consoleErrorsCount > 0 && (
               <span
-                className={`px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums leading-none ${
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none ${
                   workspace === 'errors'
-                    ? 'bg-black text-[#facc15]'
-                    : 'bg-[#ef4444] text-white'
+                    ? 'bg-[#080b11] text-sky-400'
+                    : 'bg-rose-500 text-white'
                 }`}
               >
                 {consoleErrorsCount > 99 ? '99+' : consoleErrorsCount}
@@ -998,11 +998,11 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             onClick={() => setWorkspace('players')}
             className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               workspace === 'players'
-                ? 'bg-neutral-800 text-neutral-200 font-bold'
-                : 'text-neutral-500 hover:text-neutral-300'
+                ? 'bg-white/[0.1] text-slate-100 font-bold'
+                : 'text-slate-500 hover:text-slate-300'
             }`}
           >
-            <Lock className="h-3 w-3 text-amber-400" />
+            <Lock className="h-3 w-3 text-indigo-400" />
             <span>Comptes (Bloqué)</span>
           </button>
 
@@ -1011,8 +1011,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             onClick={() => setWorkspace('jsonbin')}
             className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               workspace === 'jsonbin'
-                ? 'bg-[#facc15] text-black font-bold'
-                : 'text-neutral-400 hover:text-white'
+                ? 'bg-sky-400 text-[#080b11] font-bold'
+                : 'text-slate-400 hover:text-white'
             }`}
           >
             <Database className="h-3.5 w-3.5" />
@@ -1024,8 +1024,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             onClick={() => setWorkspace('security')}
             className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               workspace === 'security'
-                ? 'bg-[#facc15] text-black font-bold'
-                : 'text-neutral-400 hover:text-white'
+                ? 'bg-sky-400 text-[#080b11] font-bold'
+                : 'text-slate-400 hover:text-white'
             }`}
           >
             <KeyRound className="h-3.5 w-3.5" />
@@ -1038,19 +1038,19 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             type="button"
             onClick={handleManualPullRegistry}
             disabled={JSONBIN_TEMPORARILY_DISABLED || isSyncingRegistry || !registryConfig.configured}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral-800 bg-[#0b0e14] hover:bg-neutral-900 text-xs font-semibold text-neutral-300 hover:text-white transition-colors disabled:opacity-40 whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/[0.08] bg-[#0e131d] hover:border-white/[0.16] text-xs font-semibold text-slate-300 hover:text-white transition-colors disabled:opacity-40 whitespace-nowrap"
             title={JSONBIN_TEMPORARILY_DISABLED ? 'JSONBin archivé (Firebase est la base active)' : 'Synchroniser la liste des comptes depuis JSONBin'}
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-[#facc15] ${isSyncingRegistry ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-sky-400 ${isSyncingRegistry ? 'animate-spin' : ''}`} />
             <span>{JSONBIN_TEMPORARILY_DISABLED ? 'Registre en pause' : 'Sync registre'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => onSelectTab('tests')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral-800 bg-[#0b0e14] hover:bg-neutral-900 text-xs font-semibold text-neutral-300 hover:text-white transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/[0.08] bg-[#0e131d] hover:border-white/[0.16] text-xs font-semibold text-slate-300 hover:text-white transition-colors whitespace-nowrap"
           >
-            <Activity className="h-3.5 w-3.5 text-[#10b981]" />
+            <Activity className="h-3.5 w-3.5 text-emerald-400" />
             <span>Diagnostics</span>
           </button>
         </div>
@@ -1081,20 +1081,20 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       {workspace === 'visitors' && (
         <div className="space-y-5">
           {/* Top Metrics & Controls */}
-          <section className="rounded-2xl border border-neutral-800/90 bg-[#0b0e14] p-5 sm:p-6 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-800/80">
+          <section className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-5 sm:p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/[0.06]">
               <div>
-                <h2 className="text-base font-bold text-white flex items-center gap-2 flex-wrap">
-                  <Users className="h-4 w-4 text-[#facc15]" />
+                <h2 className="text-base font-semibold text-white flex items-center gap-2 flex-wrap">
+                  <Users className="h-4 w-4 text-sky-400" />
                   <span>Visiteurs &amp; Appareils Connectés</span>
                   {visitorsFirestoreLive && (
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-bold text-[#10b981]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#10b981] animate-pulse" />
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/12 border border-emerald-500/35 text-[10px] font-semibold text-emerald-400">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                       <span>Firebase Temps Réel</span>
                     </span>
                   )}
                 </h2>
-                <p className="text-xs text-neutral-400 mt-1">
+                <p className="text-xs text-slate-400 mt-1">
                   Suivez en direct tous les appareils et adresses IP/ID sur toutes les URLs du site (Dev, Partagé, Mobile, PC) et bloquez un accès instantanément.
                 </p>
               </div>
@@ -1102,66 +1102,66 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 type="button"
                 onClick={() => loadVisitors(false)}
                 disabled={visitorsLoading}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-neutral-800 bg-neutral-950 hover:bg-neutral-900 text-xs font-bold text-white transition-colors disabled:opacity-50 self-start sm:self-center"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/[0.08] bg-[#080b11] hover:border-white/[0.16] text-xs font-semibold text-white transition-colors disabled:opacity-50 self-start sm:self-center"
               >
-                <RefreshCw className={`h-3.5 w-3.5 text-[#facc15] ${visitorsLoading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`h-3.5 w-3.5 text-sky-400 ${visitorsLoading ? 'animate-spin' : ''}`} />
                 <span>Actualiser</span>
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums">
               <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] p-3.5 flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-semibold text-neutral-400 block">En ligne maintenant</span>
-                  <span className="text-2xl font-bold font-mono tabular-nums text-[#10b981]">
+                  <span className="text-[11px] font-semibold text-slate-400 block">En ligne maintenant</span>
+                  <span className="text-2xl font-bold font-mono text-emerald-400">
                     {visitorsCounts.onlineCount}
                   </span>
                 </div>
-                <Wifi className="h-5 w-5 text-[#10b981]" />
+                <Wifi className="h-5 w-5 text-emerald-400" />
               </div>
 
-              <div className="rounded-xl border border-neutral-800 bg-neutral-950/70 p-3.5 flex items-center justify-between">
+              <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-3.5 flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-semibold text-neutral-400 block">Total déjà connectés</span>
-                  <span className="text-2xl font-bold font-mono tabular-nums text-white">
+                  <span className="text-[11px] font-semibold text-slate-400 block">Total déjà connectés</span>
+                  <span className="text-2xl font-bold font-mono text-white">
                     {visitorsCounts.totalCount}
                   </span>
                 </div>
-                <Users className="h-5 w-5 text-[#facc15]" />
+                <Users className="h-5 w-5 text-sky-400" />
               </div>
 
-              <div className="rounded-xl border border-[#ef4444]/30 bg-[#ef4444]/[0.06] p-3.5 flex items-center justify-between">
+              <div className="rounded-xl border border-rose-500/30 bg-rose-500/[0.06] p-3.5 flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-semibold text-neutral-400 block">Appareils bloqués</span>
-                  <span className="text-2xl font-bold font-mono tabular-nums text-[#ef4444]">
+                  <span className="text-[11px] font-semibold text-slate-400 block">Appareils bloqués</span>
+                  <span className="text-2xl font-bold font-mono text-rose-400">
                     {visitorsCounts.blockedCount}
                   </span>
                 </div>
-                <Ban className="h-5 w-5 text-[#ef4444]" />
+                <Ban className="h-5 w-5 text-rose-400" />
               </div>
             </div>
 
             {visitorsUnauthorized && visitors.length === 0 ? (
-              <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                <div className="text-amber-200">
+              <div className="rounded-xl border border-indigo-400/35 bg-indigo-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="text-indigo-200">
                   <strong>Jeton Admin ou Google Admin requis :</strong> connectez votre compte Google Admin (onglet Synchronisation Firebase) ou revalidez votre code A2F pour afficher tous les visiteurs en direct.
                 </div>
                 <button
                   type="button"
                   onClick={() => onOpenSecurityModal('Jeton Admin — Connexions Visiteurs', () => loadVisitors(false))}
-                  className="px-4 py-2 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black font-bold shrink-0"
+                  className="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-[#080b11] font-bold shrink-0"
                 >
                   Valider A2F
                 </button>
               </div>
             ) : visitorsError && visitors.length === 0 ? (
-              <div className="rounded-xl border border-[#ef4444]/35 bg-[#ef4444]/10 p-3.5 text-xs text-[#ef4444]">
+              <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-3.5 text-xs text-rose-400">
                 {visitorsError}
               </div>
             ) : (
               <>
                 {!visitorsFirestoreLive && (
-                  <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-3.5 py-2.5 text-[11px] text-sky-200 flex items-center justify-between gap-2">
+                  <div className="rounded-xl border border-sky-400/30 bg-sky-400/10 px-3.5 py-2.5 text-[11px] text-sky-200 flex items-center justify-between gap-2">
                     <span>
                       Astuce : connectez votre session Google Admin dans les réglages Firebase pour recevoir aussi en temps réel les connexions des visiteurs sur l&apos;URL partagée.
                     </span>
@@ -1169,7 +1169,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 )}
                 {/* Filters */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                  <div className="inline-flex items-center gap-1 p-1 rounded-xl border border-neutral-800 bg-neutral-950">
+                  <div className="inline-flex items-center gap-1 p-1 rounded-xl border border-white/[0.08] bg-[#080b11]">
                     {(
                       [
                         { id: 'all', label: `Tous (${visitors.length})` },
@@ -1181,10 +1181,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         key={f.id}
                         type="button"
                         onClick={() => setVisitorFilter(f.id)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors tabular-nums ${
                           visitorFilter === f.id
-                            ? 'bg-[#facc15] text-black'
-                            : 'text-neutral-400 hover:text-white'
+                            ? 'bg-sky-400 text-[#080b11] font-bold'
+                            : 'text-slate-400 hover:text-white'
                         }`}
                       >
                         {f.label}
@@ -1193,21 +1193,21 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   </div>
 
                   <div className="relative flex-1 max-w-xs">
-                    <Search className="h-3.5 w-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="h-3.5 w-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={visitorSearch}
                       onChange={(e) => setVisitorSearch(e.target.value)}
                       placeholder="Rechercher IP, ID, OS, navigateur..."
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 pl-8 pr-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-[#facc15] focus:outline-none"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
                     />
                   </div>
                 </div>
 
                 {/* Visitors List */}
                 {filteredVisitors.length === 0 ? (
-                  <div className="py-10 text-center text-xs text-neutral-400 space-y-2 border border-dashed border-neutral-800 rounded-xl">
-                    <Users className="h-7 w-7 mx-auto text-neutral-600" />
+                  <div className="py-10 text-center text-xs text-slate-400 space-y-2 border border-dashed border-white/[0.08] rounded-xl">
+                    <Users className="h-7 w-7 mx-auto text-slate-600" />
                     <p>Aucun visiteur enregistré pour ce filtre.</p>
                   </div>
                 ) : (
@@ -1227,59 +1227,59 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                           key={v.visitorId}
                           className={`rounded-xl border p-4 space-y-3 ${
                             v.blocked
-                              ? 'border-[#ef4444]/40 bg-[#ef4444]/[0.06]'
+                              ? 'border-rose-500/40 bg-rose-500/[0.06]'
                               : v.isOnline
                               ? 'border-emerald-500/35 bg-emerald-500/[0.04]'
-                              : 'border-neutral-800 bg-neutral-950/70'
+                              : 'border-white/[0.08] bg-[#080b11]'
                           }`}
                         >
                           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                             <div className="space-y-1.5 min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
                                 {v.isOnline ? (
-                                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-[10px] font-bold text-[#10b981]">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-[#10b981] animate-pulse" />
+                                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-semibold text-emerald-400">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                                     <span>En ligne</span>
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-neutral-900 border border-neutral-700 text-[10px] font-semibold text-neutral-400">
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0e131d] border border-white/[0.1] text-[10px] font-semibold text-slate-400">
                                     <WifiOff className="h-3 w-3" />
                                     <span>Hors ligne</span>
                                   </span>
                                 )}
 
-                                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
-                                  <DeviceIcon className="h-3.5 w-3.5 text-[#facc15]" />
+                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+                                  <DeviceIcon className="h-3.5 w-3.5 text-sky-400" />
                                   <span>{v.os} · {v.browser}</span>
                                 </span>
 
-                                <span className="font-mono text-xs text-neutral-200 bg-black/60 px-2 py-0.5 rounded border border-neutral-800 select-all">
+                                <span className="font-mono text-xs text-slate-200 bg-[#0e131d] px-2 py-0.5 rounded border border-white/[0.08] select-all">
                                   IP : {v.ip || 'IP inconnue'}
                                 </span>
 
                                 {isSelf && (
-                                  <span className="px-2 py-0.5 rounded-md bg-[#facc15]/15 border border-[#facc15]/35 text-[#facc15] text-[10px] font-bold">
+                                  <span className="px-2 py-0.5 rounded-md bg-sky-400/15 border border-sky-400/35 text-sky-300 text-[10px] font-semibold">
                                     Votre appareil
                                   </span>
                                 )}
 
                                 {v.isAdminActive && (
-                                  <span className="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/35 text-sky-300 text-[10px] font-bold">
+                                  <span className="px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-400/35 text-indigo-300 text-[10px] font-semibold">
                                     Admin
                                   </span>
                                 )}
 
                                 {v.blocked && (
-                                  <span className="px-2 py-0.5 rounded-md bg-[#ef4444]/20 border border-[#ef4444]/40 text-[#ef4444] text-[10px] font-bold">
+                                  <span className="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/40 text-rose-400 text-[10px] font-semibold">
                                     Bloqué {v.blockedByIp ? '(ID + IP)' : ''}
                                   </span>
                                 )}
                               </div>
 
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-neutral-400 font-mono">
-                                <span className="inline-flex items-center gap-1.5 text-neutral-300">
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400 font-mono tabular-nums">
+                                <span className="inline-flex items-center gap-1.5 text-slate-300">
                                   <span>ID :</span>
-                                  <code className="select-all text-[#facc15] bg-black/50 px-1.5 py-0.5 rounded border border-neutral-800 break-all">
+                                  <code className="select-all text-sky-300 bg-[#0e131d] px-1.5 py-0.5 rounded border border-white/[0.08] break-all">
                                     {v.visitorId}
                                   </code>
                                   <button
@@ -1289,13 +1289,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                                       setCopiedVisitorId(v.visitorId);
                                       window.setTimeout(() => setCopiedVisitorId(null), 1500);
                                     }}
-                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-[10px] text-neutral-300 hover:text-white"
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-white/[0.08] bg-[#0e131d] hover:border-white/[0.16] text-[10px] text-slate-300 hover:text-white"
                                     title="Copier l'ID complet"
                                   >
                                     {copiedVisitorId === v.visitorId ? (
                                       <>
-                                        <Check className="h-3 w-3 text-[#10b981]" />
-                                        <span className="text-[#10b981]">Copié</span>
+                                        <Check className="h-3 w-3 text-emerald-400" />
+                                        <span className="text-emerald-400">Copié</span>
                                       </>
                                     ) : (
                                       <Copy className="h-3 w-3" />
@@ -1314,7 +1314,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                               </div>
 
                               {Array.isArray(v.ipHistory) && v.ipHistory.length > 1 && (
-                                <div className="text-[11px] text-neutral-400 font-mono">
+                                <div className="text-[11px] text-slate-400 font-mono">
                                   Historique IP : {v.ipHistory.join(' · ')}
                                 </div>
                               )}
@@ -1341,9 +1341,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                                         }))
                                       }
                                       placeholder="Motif (optionnel)"
-                                      className="w-36 rounded-lg border border-neutral-800 bg-black px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-600 focus:border-[#facc15] focus:outline-none"
+                                      className="w-36 rounded-lg border border-white/[0.08] bg-[#0e131d] px-2.5 py-1.5 text-[11px] text-white placeholder-slate-600 focus:border-sky-400 focus:outline-none"
                                     />
-                                    <label className="inline-flex items-center gap-1.5 text-[11px] text-neutral-300 cursor-pointer select-none">
+                                    <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
                                       <input
                                         type="checkbox"
                                         checked={Boolean(blockIpDraft[v.visitorId])}
@@ -1353,7 +1353,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                                             [v.visitorId]: e.target.checked,
                                           }))
                                         }
-                                        className="h-3.5 w-3.5 accent-[#ef4444]"
+                                        className="h-3.5 w-3.5 accent-rose-500"
                                       />
                                       <span>+ IP</span>
                                     </label>
@@ -1361,7 +1361,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                                       type="button"
                                       onClick={() => handleBlockVisitor(v)}
                                       disabled={isBusy}
-                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/15 hover:bg-[#ef4444]/25 text-[#ef4444] text-xs font-bold disabled:opacity-45"
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-semibold disabled:opacity-45"
                                     >
                                       <Ban className="h-3.5 w-3.5" />
                                       <span>{isBusy ? '...' : 'Bloquer'}</span>
@@ -1373,7 +1373,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                                   type="button"
                                   onClick={() => handleUnblockVisitor(v)}
                                   disabled={isBusy}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-[#10b981] text-xs font-bold disabled:opacity-45"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-semibold disabled:opacity-45"
                                 >
                                   <CheckCircle2 className="h-3.5 w-3.5" />
                                   <span>{isBusy ? '...' : 'Débloquer'}</span>
@@ -1386,7 +1386,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                                   onClick={() => handleDeleteVisitor(v)}
                                   disabled={isBusy}
                                   title="Supprimer cet historique visiteur"
-                                  className="h-8 w-8 rounded-lg border border-neutral-800 bg-neutral-900 hover:border-rose-500/40 text-neutral-400 hover:text-rose-400 flex items-center justify-center disabled:opacity-45"
+                                  className="h-8 w-8 rounded-lg border border-white/[0.08] bg-[#0e131d] hover:border-rose-500/40 text-slate-400 hover:text-rose-400 flex items-center justify-center disabled:opacity-45"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
@@ -1412,11 +1412,11 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           {/* Composer */}
           <form
             onSubmit={handlePublishBroadcast}
-            className="lg:col-span-5 rounded-2xl border border-neutral-800/90 bg-[#0b0e14] p-5 sm:p-6 space-y-4 text-xs"
+            className="lg:col-span-5 rounded-2xl border border-white/[0.08] bg-[#0e131d] p-5 sm:p-6 space-y-4 text-xs"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-neutral-800/80">
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.07]">
               <div className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-[#facc15]" />
+                <Mail className="h-4 w-4 text-sky-400" />
                 <h2 className="text-sm font-bold text-white">Envoyer une Lettre Officielle</h2>
               </div>
               <span className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/35 text-[10px] font-bold text-sky-400">
@@ -1424,12 +1424,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               </span>
             </div>
 
-            <p className="text-[11px] text-neutral-400 leading-relaxed">
+            <p className="text-[11px] text-slate-400 leading-relaxed">
               Ce message apparaît dans l&apos;onglet <strong>Notifications → Messages</strong> de chaque utilisateur. Le bouton <em>« Tout marquer lu »</em> ne peut pas l&apos;effacer : il faut cliquer pour l&apos;ouvrir.
             </p>
 
             <div>
-              <label className="block font-semibold text-neutral-300 mb-1">Titre de la lettre</label>
+              <label className="block font-semibold text-slate-300 mb-1">Titre de la lettre</label>
               <input
                 type="text"
                 required
@@ -1437,36 +1437,36 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 value={msgTitle}
                 onChange={(e) => setMsgTitle(e.target.value)}
                 placeholder="Ex : Nouvelle saison Road to 2000"
-                className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-white focus:border-[#facc15] focus:outline-none"
+                className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3.5 py-2.5 text-white focus:border-sky-400 focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-neutral-300 mb-1">Priorité</label>
+                <label className="block font-semibold text-slate-300 mb-1">Priorité</label>
                 <select
                   value={msgPriority}
                   onChange={(e) => setMsgPriority(e.target.value as 'info' | 'important')}
-                  className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-white focus:border-[#facc15] focus:outline-none"
+                  className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3 py-2 text-white focus:border-sky-400 focus:outline-none"
                 >
                   <option value="info">Information</option>
                   <option value="important">Important</option>
                 </select>
               </div>
               <div>
-                <label className="block font-semibold text-neutral-300 mb-1">Expéditeur</label>
+                <label className="block font-semibold text-slate-300 mb-1">Expéditeur</label>
                 <input
                   type="text"
                   maxLength={60}
                   value={msgSenderLabel}
                   onChange={(e) => setMsgSenderLabel(e.target.value)}
-                  className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-white focus:border-[#facc15] focus:outline-none"
+                  className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3 py-2 text-white focus:border-sky-400 focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block font-semibold text-neutral-300 mb-1">Contenu complet de la lettre</label>
+              <label className="block font-semibold text-slate-300 mb-1">Contenu complet de la lettre</label>
               <textarea
                 required
                 rows={5}
@@ -1474,14 +1474,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 value={msgContent}
                 onChange={(e) => setMsgContent(e.target.value)}
                 placeholder="Rédigez le texte complet qui se déploiera lorsque l'utilisateur cliquera sur la notification..."
-                className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-white focus:border-[#facc15] focus:outline-none resize-y leading-relaxed"
+                className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3.5 py-2.5 text-white focus:border-sky-400 focus:outline-none resize-y leading-relaxed"
               />
             </div>
 
             <button
               type="submit"
               disabled={isSendingMsg || !msgTitle.trim() || !msgContent.trim()}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black font-extrabold transition-colors disabled:opacity-45"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-sky-400 hover:bg-sky-300 text-[#080b11] font-extrabold transition-colors disabled:opacity-45 cursor-pointer"
             >
               <Send className="h-4 w-4" />
               <span>{isSendingMsg ? 'Envoi en cours...' : 'Publier la lettre aux utilisateurs'}</span>
@@ -1489,18 +1489,18 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           </form>
 
           {/* Sent Messages Archive */}
-          <section className="lg:col-span-7 rounded-2xl border border-neutral-800/90 bg-[#0b0e14] p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-neutral-800/80">
+          <section className="lg:col-span-7 rounded-2xl border border-white/[0.08] bg-[#0e131d] p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.07]">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <Mail className="h-4 w-4 text-sky-400" />
                 <span>Lettres publiées ({broadcastMessages.length})</span>
               </h3>
-              <span className="text-[11px] font-mono text-neutral-400">Synchronisé Firestore</span>
+              <span className="text-[11px] font-mono text-slate-400">Synchronisé Firestore</span>
             </div>
 
             {broadcastMessages.length === 0 ? (
-              <div className="py-10 text-center text-xs text-neutral-400 space-y-2">
-                <Mail className="h-7 w-7 mx-auto text-neutral-600" />
+              <div className="py-10 text-center text-xs text-slate-400 space-y-2">
+                <Mail className="h-7 w-7 mx-auto text-slate-600" />
                 <p>Aucune lettre officielle envoyée pour le moment.</p>
               </div>
             ) : (
@@ -1508,19 +1508,19 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 {broadcastMessages.map((msg) => (
                   <div
                     key={msg.id}
-                    className="rounded-xl border border-neutral-800 bg-neutral-950/70 p-4 space-y-2"
+                    className="rounded-xl border border-white/[0.08] bg-[#080b11]/80 p-4 space-y-2"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-xs font-bold text-white">{msg.title}</span>
                           {msg.priority === 'important' && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#ef4444]/20 border border-[#ef4444]/40 text-[#ef4444] text-[10px] font-bold uppercase">
+                            <span className="px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/35 text-rose-400 text-[10px] font-bold uppercase">
                               Important
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] font-mono text-neutral-400 mt-0.5">
+                        <div className="text-[10px] font-mono text-slate-400 mt-0.5">
                           {msg.senderLabel || 'Administration'} ·{' '}
                           {new Date(msg.createdAt).toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })}
                         </div>
@@ -1530,14 +1530,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         type="button"
                         onClick={() => handleDeleteBroadcast(msg.id)}
                         disabled={deletingMsgId === msg.id}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#ef4444]/35 bg-[#ef4444]/10 hover:bg-[#ef4444]/20 text-[#ef4444] text-[11px] font-bold shrink-0 disabled:opacity-45"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[11px] font-bold shrink-0 disabled:opacity-45 cursor-pointer"
                         title="Supprimer cette lettre"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         <span>{deletingMsgId === msg.id ? '...' : 'Supprimer'}</span>
                       </button>
                     </div>
-                    <p className="text-xs text-neutral-300 whitespace-pre-line leading-relaxed">
+                    <p className="text-xs text-slate-300 whitespace-pre-line leading-relaxed">
                       {msg.content}
                     </p>
                   </div>
@@ -1552,25 +1552,25 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       {/* WORKSPACE 1: ACCOUNT MANAGEMENT TEMPORARILY LOCKED                    */}
       {/* ===================================================================== */}
       {workspace === 'players' && (
-        <div className="rounded-2xl border border-amber-500/30 bg-[#0b0e14] p-8 sm:p-12 text-center space-y-5">
-          <div className="mx-auto h-14 w-14 rounded-2xl border border-amber-500/30 bg-amber-500/10 flex items-center justify-center text-amber-400">
+        <div className="rounded-2xl border border-indigo-400/30 bg-[#0e131d] p-8 sm:p-12 text-center space-y-5">
+          <div className="mx-auto h-14 w-14 rounded-2xl border border-indigo-400/30 bg-indigo-500/10 flex items-center justify-center text-indigo-400">
             <Lock className="h-6 w-6" />
           </div>
           <div className="space-y-2 max-w-lg mx-auto">
             <h2 className="text-lg sm:text-xl font-bold text-white font-display">
               Gestion des comptes temporairement bloquée
             </h2>
-            <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">
-              La création, le basculement et la gestion multi-comptes sont actuellement verrouillés. La plateforme fonctionne exclusivement sur votre compte personnel <span className="font-mono text-[#facc15] font-bold">@alpharomeo1500</span>.
+            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              La création, le basculement et la gestion multi-comptes sont actuellement verrouillés. La plateforme fonctionne exclusivement sur votre compte personnel <span className="font-mono text-sky-400 font-bold">@alpharomeo1500</span>.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setWorkspace('activity')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs font-bold transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-[#080b11] text-xs font-bold transition-colors cursor-pointer"
           >
             <Power className="h-4 w-4" />
-            <span>Ouvrir la Gestion d'Activité du Site</span>
+            <span>Ouvrir la Gestion d&apos;Activité du Site</span>
           </button>
         </div>
       )}
@@ -1581,26 +1581,26 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       {workspace === 'jsonbin' && (
         <div className="space-y-6">
           {/* Global Accounts Registry Bin */}
-          <section className="rounded-2xl border border-neutral-800/90 bg-[#0b0e14] p-5 sm:p-6 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-800/80">
+          <section className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-5 sm:p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/[0.07]">
               <div>
                 <h2 className="text-base font-bold text-white flex items-center gap-2">
-                  <Database className="h-4 w-4 text-[#facc15]" />
+                  <Database className="h-4 w-4 text-sky-400" />
                   <span>Registre Global des Comptes (JSONBin Automatique)</span>
                 </h2>
-                <p className="text-xs text-neutral-400 mt-1">
+                <p className="text-xs text-slate-400 mt-1">
                   Synchronise automatiquement tous les comptes créés, statuts et réglages entre vos appareils.
                 </p>
               </div>
               <span
                 className={`text-xs font-bold ${
                   JSONBIN_TEMPORARILY_DISABLED
-                    ? 'text-amber-300'
+                    ? 'text-indigo-300'
                     : registryConfig.configured && registryConfig.lastStatus !== 'error'
-                    ? 'text-[#10b981]'
+                    ? 'text-emerald-400'
                     : registryConfig.lastStatus === 'error'
-                    ? 'text-[#ef4444]'
-                    : 'text-amber-400'
+                    ? 'text-rose-400'
+                    : 'text-indigo-400'
                 }`}
               >
                 {JSONBIN_TEMPORARILY_DISABLED
@@ -1622,30 +1622,30 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <form onSubmit={handleSaveRegistryConfig} className="lg:col-span-5 space-y-3.5 text-xs">
                 <div>
-                  <label className="block font-semibold text-neutral-300 mb-1">Bin ID du Registre</label>
+                  <label className="block font-semibold text-slate-300 mb-1">Bin ID du Registre</label>
                   <input
                     type="text"
                     value={regBinIdInput}
                     onChange={(e) => setRegBinIdInput(e.target.value)}
                     placeholder="Ex : 6af9f1d7ffd5d16053c38f30"
-                    className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-white font-mono focus:border-[#facc15] focus:outline-none"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3.5 py-2.5 text-white font-mono focus:border-sky-400 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-neutral-300 mb-1">Clé API / Master Key JSONBin</label>
+                  <label className="block font-semibold text-slate-300 mb-1">Clé API / Master Key JSONBin</label>
                   <div className="relative">
                     <input
                       type={showRegApiKey ? 'text' : 'password'}
                       value={regApiKeyInput}
                       onChange={(e) => setRegApiKeyInput(e.target.value)}
                       placeholder="$2a$10$..."
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 pl-3.5 pr-10 py-2.5 text-white font-mono focus:border-[#facc15] focus:outline-none"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] pl-3.5 pr-10 py-2.5 text-white font-mono focus:border-sky-400 focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowRegApiKey((v) => !v)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white cursor-pointer"
                       title={showRegApiKey ? 'Masquer la clé' : 'Afficher la clé'}
                     >
                       {showRegApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -1654,7 +1654,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 </div>
 
                 {registryConfig.lastError && (
-                  <div className="p-2.5 rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/30 text-[#ef4444] text-xs">
+                  <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs">
                     {registryConfig.lastError}
                   </div>
                 )}
@@ -1663,7 +1663,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   <button
                     type="submit"
                     disabled={isTestingRegistry}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black font-bold transition-colors disabled:opacity-50 whitespace-nowrap"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-[#080b11] font-bold transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>{isTestingRegistry ? 'Test...' : 'Tester & Enregistrer'}</span>
@@ -1672,16 +1672,16 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     type="button"
                     onClick={handleManualPushRegistry}
                     disabled={JSONBIN_TEMPORARILY_DISABLED || isSyncingRegistry || !registryConfig.configured}
-                    className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-neutral-800 bg-neutral-950 hover:bg-neutral-900 text-white font-semibold disabled:opacity-40 whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-white/[0.08] bg-[#080b11] hover:bg-white/[0.06] text-white font-semibold disabled:opacity-40 whitespace-nowrap"
                   >
-                    <RefreshCw className={`h-3.5 w-3.5 text-[#facc15] ${isSyncingRegistry ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`h-3.5 w-3.5 text-sky-400 ${isSyncingRegistry ? 'animate-spin' : ''}`} />
                     <span>{JSONBIN_TEMPORARILY_DISABLED ? 'Pause' : 'Push'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleManualPullRegistry}
                     disabled={JSONBIN_TEMPORARILY_DISABLED || isSyncingRegistry || !registryConfig.configured}
-                    className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-neutral-800 bg-neutral-950 hover:bg-neutral-900 text-sky-400 font-semibold disabled:opacity-40 whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-white/[0.08] bg-[#080b11] hover:bg-white/[0.06] text-sky-400 font-semibold disabled:opacity-40 whitespace-nowrap"
                   >
                     <Download className="h-3.5 w-3.5" />
                     <span>{JSONBIN_TEMPORARILY_DISABLED ? 'Pause' : 'Pull'}</span>
@@ -1691,15 +1691,15 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
 
               <div className="lg:col-span-7 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-neutral-200">
-                    <FileJson className="h-4 w-4 text-[#facc15]" />
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
+                    <FileJson className="h-4 w-4 text-sky-400" />
                     <span>Payload JSON actuel du Registre</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={handleDownloadRegistryJson}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral-800 bg-neutral-950 hover:bg-neutral-900 text-neutral-200 text-xs font-semibold"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/[0.08] bg-[#080b11] hover:bg-white/[0.06] text-slate-200 text-xs font-semibold cursor-pointer"
                     >
                       <Download className="h-3.5 w-3.5" />
                       <span>.json</span>
@@ -1707,14 +1707,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     <button
                       type="button"
                       onClick={handleCopyRegistryJson}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs font-bold"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-[#080b11] text-xs font-bold cursor-pointer"
                     >
                       <Copy className="h-3.5 w-3.5" />
                       <span>{copiedRegistryJson ? 'Copié' : 'Copier JSON'}</span>
                     </button>
                   </div>
                 </div>
-                <pre className="max-h-56 overflow-auto rounded-xl border border-neutral-800 bg-neutral-950 p-3.5 text-[11px] font-mono text-emerald-300 leading-relaxed scrollbar-thin select-all">
+                <pre className="max-h-56 overflow-auto rounded-xl border border-white/[0.08] bg-[#080b11] p-3.5 text-[11px] font-mono text-emerald-300 leading-relaxed scrollbar-thin select-all">
                   {registryJsonString}
                 </pre>
               </div>
@@ -1722,78 +1722,78 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           </section>
 
           {/* Per-Player Initial Bin Generator */}
-          <section className="rounded-2xl border border-neutral-800/90 bg-[#0b0e14] p-5 sm:p-6 space-y-5">
-            <div className="pb-4 border-b border-neutral-800/80">
+          <section className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-5 sm:p-6 space-y-5">
+            <div className="pb-4 border-b border-white/[0.07]">
               <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Sliders className="h-4 w-4 text-[#facc15]" />
+                <Sliders className="h-4 w-4 text-sky-400" />
                 <span>Générateur de Bin Initial (Par Joueur)</span>
               </h2>
-              <p className="text-xs text-neutral-400 mt-1">
-                Préparez le JSON initial à coller lors de la création d'un Bin individuel sur jsonbin.io.
+              <p className="text-xs text-slate-400 mt-1">
+                Préparez le JSON initial à coller lors de la création d&apos;un Bin individuel sur jsonbin.io.
               </p>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <div className="lg:col-span-5 space-y-3 text-xs">
                 <div>
-                  <label className="block font-semibold text-neutral-300 mb-1">Pseudo Chess.com</label>
+                  <label className="block font-semibold text-slate-300 mb-1">Pseudo Chess.com</label>
                   <input
                     type="text"
                     value={tplUser}
                     onChange={(e) => setTplUser(e.target.value)}
-                    className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-white font-mono"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3 py-2 text-white font-mono focus:border-sky-400 focus:outline-none"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-neutral-300 mb-1">Elo départ</label>
+                    <label className="block font-semibold text-slate-300 mb-1">Elo départ</label>
                     <input
                       type="number"
                       value={tplStartElo}
                       onChange={(e) => setTplStartElo(Number(e.target.value))}
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-white font-mono tabular-nums"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3 py-2 text-white font-mono tabular-nums focus:border-sky-400 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-neutral-300 mb-1">Elo cible</label>
+                    <label className="block font-semibold text-slate-300 mb-1">Elo cible</label>
                     <input
                       type="number"
                       value={tplTargetElo}
                       onChange={(e) => setTplTargetElo(Number(e.target.value))}
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-white font-mono tabular-nums"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3 py-2 text-white font-mono tabular-nums focus:border-sky-400 focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-neutral-300 mb-1">Date départ</label>
+                    <label className="block font-semibold text-slate-300 mb-1">Date départ</label>
                     <input
                       type="date"
                       value={tplStartDate}
                       onChange={(e) => setTplStartDate(e.target.value)}
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-white font-mono"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3 py-2 text-white font-mono focus:border-sky-400 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-neutral-300 mb-1">Date échéance</label>
+                    <label className="block font-semibold text-slate-300 mb-1">Date échéance</label>
                     <input
                       type="date"
                       value={tplTargetDate}
                       onChange={(e) => setTplTargetDate(e.target.value)}
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-white font-mono"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3 py-2 text-white font-mono focus:border-sky-400 focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-neutral-300 mb-1">Cadence</label>
+                    <label className="block font-semibold text-slate-300 mb-1">Cadence</label>
                     <select
                       value={tplMode}
                       onChange={(e) => setTplMode(e.target.value as any)}
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-white"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3 py-2 text-white focus:border-sky-400 focus:outline-none"
                     >
                       <option value="auto">Auto</option>
                       <option value="blitz">Blitz</option>
@@ -1802,11 +1802,11 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block font-semibold text-neutral-300 mb-1">Modèle</label>
+                    <label className="block font-semibold text-slate-300 mb-1">Modèle</label>
                     <select
                       value={tplTrajectory}
                       onChange={(e) => setTplTrajectory(e.target.value as any)}
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-white"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#080b11] px-3 py-2 text-white focus:border-sky-400 focus:outline-none"
                     >
                       <option value="linear">Linéaire</option>
                       <option value="milestones">Jalons mensuels</option>
@@ -1818,12 +1818,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
 
               <div className="lg:col-span-7 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-neutral-200">JSON initial prêt à copier</span>
+                  <span className="text-xs font-bold text-slate-200">JSON initial prêt à copier</span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={handleDownloadTemplate}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral-800 bg-neutral-950 hover:bg-neutral-900 text-neutral-200 text-xs font-semibold"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/[0.08] bg-[#080b11] hover:bg-white/[0.06] text-slate-200 text-xs font-semibold cursor-pointer"
                     >
                       <Download className="h-3.5 w-3.5" />
                       <span>.json</span>
@@ -1831,7 +1831,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     <button
                       type="button"
                       onClick={handleCopyTemplate}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs font-bold"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-[#080b11] text-xs font-bold cursor-pointer"
                     >
                       <Copy className="h-3.5 w-3.5" />
                       <span>{copiedTpl ? 'Copié' : 'Copier JSON'}</span>
@@ -1839,7 +1839,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   </div>
                 </div>
 
-                <pre className="max-h-72 overflow-auto rounded-xl border border-neutral-800 bg-neutral-950 p-3.5 text-[11px] font-mono text-emerald-300 leading-relaxed scrollbar-thin select-all">
+                <pre className="max-h-72 overflow-auto rounded-xl border border-white/[0.08] bg-[#080b11] p-3.5 text-[11px] font-mono text-emerald-300 leading-relaxed scrollbar-thin select-all">
                   {generatedJsonString}
                 </pre>
               </div>
@@ -1854,17 +1854,17 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       {workspace === 'security' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           {/* Principal 2FA Card */}
-          <section className="rounded-2xl border border-neutral-800/90 bg-[#0b0e14] p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-neutral-800/80">
+          <section className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.07]">
               <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <QrCode className="h-4 w-4 text-[#facc15]" />
+                <QrCode className="h-4 w-4 text-sky-400" />
                 <span>A2F Principale Unique</span>
               </h2>
-              <span className="text-xs font-bold text-[#10b981]">Active · RFC 6238</span>
+              <span className="text-xs font-bold text-emerald-400">Active · RFC 6238</span>
             </div>
 
-            <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-              Une seule clé TOTP Authenticator (Google / Microsoft Authenticator) sécurise le Panel Admin et le déverrouillage d'urgence. Aucun mot de passe maître ne contourne ce code.
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Une seule clé TOTP Authenticator (Google / Microsoft Authenticator) sécurise le Panel Admin et le déverrouillage d&apos;urgence. Aucun mot de passe maître ne contourne ce code.
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -1880,16 +1880,16 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     setInline2FaQrUrl(url);
                   }
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-bold transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.08] text-white text-xs font-bold transition-colors cursor-pointer"
               >
-                <QrCode className="h-3.5 w-3.5 text-[#facc15]" />
+                <QrCode className="h-3.5 w-3.5 text-sky-400" />
                 <span>{showInline2FaQr ? 'Masquer QR & Clé A2F' : 'Afficher QR / Clé secrète A2F'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={onLockAdmin}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-neutral-800 bg-neutral-950 hover:bg-neutral-900 text-neutral-300 text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-white/[0.08] bg-[#080b11] hover:bg-white/[0.06] text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Lock className="h-3.5 w-3.5" />
                 <span>Verrouiller Session Admin</span>
@@ -1897,20 +1897,20 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             </div>
 
             {showInline2FaQr && (
-              <div className="p-4 rounded-xl border border-neutral-800 bg-neutral-950/90 space-y-3 text-xs">
+              <div className="p-4 rounded-xl border border-white/[0.08] bg-[#080b11]/90 space-y-3 text-xs">
                 <div className="flex flex-col sm:flex-row items-center gap-4">
                   {inline2FaQrUrl && (
-                    <div className="p-2 bg-white rounded-xl border-2 border-[#facc15] shrink-0">
+                    <div className="p-2 bg-white rounded-xl border-2 border-sky-400 shrink-0">
                       <img src={inline2FaQrUrl} alt="QR Code A2F" className="h-36 w-36" />
                     </div>
                   )}
                   <div className="space-y-2 flex-1 min-w-0 text-center sm:text-left">
                     <div className="font-bold text-white">Compte : RoadTo2000Elo (Romeo)</div>
-                    <p className="text-[11px] text-neutral-400">
+                    <p className="text-[11px] text-slate-400">
                       Scannez ce QR Code dans votre application Authenticator pour associer un nouveau téléphone.
                     </p>
                     <div className="flex items-center gap-2 justify-center sm:justify-start">
-                      <code className="px-2.5 py-1 rounded-lg bg-[#0b0e14] border border-neutral-800 font-mono text-[#facc15] tracking-wider select-all">
+                      <code className="px-2.5 py-1 rounded-lg bg-[#0e131d] border border-white/[0.08] font-mono text-sky-400 tracking-wider select-all">
                         {inline2FaSecret}
                       </code>
                       <button
@@ -1920,16 +1920,16 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                           setCopiedInlineSecret(true);
                           setTimeout(() => setCopiedInlineSecret(false), 2000);
                         }}
-                        className="px-2.5 py-1 rounded-lg border border-neutral-800 bg-neutral-900 text-neutral-200 hover:text-white inline-flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-lg border border-white/[0.08] bg-[#0e131d] text-slate-200 hover:text-white inline-flex items-center gap-1 cursor-pointer"
                       >
-                        {copiedInlineSecret ? <Check className="h-3 w-3 text-[#10b981]" /> : <Copy className="h-3 w-3" />}
+                        {copiedInlineSecret ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
                         <span>{copiedInlineSecret ? 'Copié' : 'Copier'}</span>
                       </button>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-neutral-800/80 flex flex-wrap items-center gap-2">
+                <div className="pt-2 border-t border-white/[0.07] flex flex-wrap items-center gap-2">
                   {inline2FaSecret !== DEFAULT_TOTP_SECRET && (
                     <button
                       type="button"
@@ -1942,7 +1942,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         setInline2FaQrUrl(url);
                         onShowMessage('Clé A2F restaurée sur la clé par défaut et synchronisée sur le serveur.', 'success', 'A2F Synchronisée');
                       }}
-                      className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 font-semibold hover:bg-amber-500/20"
+                      className="px-3 py-1.5 rounded-lg border border-indigo-400/40 bg-indigo-500/10 text-indigo-300 font-semibold hover:bg-indigo-500/20 cursor-pointer"
                     >
                       Restaurer clé par défaut
                     </button>
@@ -1952,13 +1952,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setConfirmRegenerateSecret(true)}
-                      className="px-3 py-1.5 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 text-[#ef4444] font-semibold hover:bg-[#ef4444]/20"
+                      className="px-3 py-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-400 font-semibold hover:bg-rose-500/20 cursor-pointer"
                     >
                       Générer une nouvelle clé A2F
                     </button>
                   ) : (
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[#ef4444] font-semibold">Confirmer ? L’ancienne clé ne fonctionnera plus :</span>
+                      <span className="text-rose-400 font-semibold">Confirmer ? L’ancienne clé ne fonctionnera plus :</span>
                       <button
                         type="button"
                         onClick={async () => {
@@ -1971,14 +1971,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                           setConfirmRegenerateSecret(false);
                           onShowMessage('Nouvelle clé A2F générée et synchronisée. Scannez le nouveau QR code !', 'warning', 'Nouvelle Clé A2F');
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-[#ef4444] text-white font-bold"
+                        className="px-2.5 py-1 rounded-lg bg-rose-500 text-white font-bold cursor-pointer"
                       >
                         Oui, régénérer
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmRegenerateSecret(false)}
-                        className="px-2.5 py-1 rounded-lg border border-neutral-700 text-neutral-300"
+                        className="px-2.5 py-1 rounded-lg border border-white/[0.1] text-slate-300 cursor-pointer"
                       >
                         Annuler
                       </button>
@@ -1990,13 +1990,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           </section>
 
           {/* Trusted IPs Management */}
-          <section className="rounded-2xl border border-neutral-800/90 bg-[#0b0e14] p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-neutral-800/80">
+          <section className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.07]">
               <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Globe className="h-4 w-4 text-[#facc15]" />
+                <Globe className="h-4 w-4 text-sky-400" />
                 <span>Adresses IP de confiance</span>
               </h2>
-              <span className="text-xs font-mono tabular-nums text-neutral-400">
+              <span className="text-xs font-mono tabular-nums text-slate-400">
                 {trustedIps.length} enregistrée(s)
               </span>
             </div>
@@ -2007,28 +2007,28 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 value={newIpInput}
                 onChange={(e) => setNewIpInput(e.target.value)}
                 placeholder="Ex : 82.64.12.34"
-                className="flex-1 rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-xs text-white font-mono focus:border-[#facc15] focus:outline-none"
+                className="flex-1 rounded-xl border border-white/[0.08] bg-[#080b11] px-3 py-2 text-xs text-white font-mono focus:border-sky-400 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={handleDetectCurrentIp}
                 disabled={isDetectingIp}
-                className="px-3 py-2 rounded-xl border border-neutral-800 bg-neutral-950 hover:bg-neutral-900 text-xs font-semibold text-neutral-200 shrink-0"
+                className="px-3 py-2 rounded-xl border border-white/[0.08] bg-[#080b11] hover:bg-white/[0.06] text-xs font-semibold text-slate-200 shrink-0 cursor-pointer"
               >
                 {isDetectingIp ? '...' : 'Détecter'}
               </button>
               <button
                 type="submit"
-                className="px-3.5 py-2 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs font-bold shrink-0 inline-flex items-center gap-1"
+                className="px-3.5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-[#080b11] text-xs font-bold shrink-0 inline-flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Ajouter</span>
               </button>
             </form>
 
-            <div className="divide-y divide-neutral-800/70 rounded-xl border border-neutral-800/80 bg-neutral-950/60 max-h-48 overflow-y-auto scrollbar-thin">
+            <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-[#080b11]/70 max-h-48 overflow-y-auto scrollbar-thin">
               {trustedIps.length === 0 ? (
-                <p className="p-4 text-xs text-neutral-500 font-mono text-center">
+                <p className="p-4 text-xs text-slate-500 font-mono text-center">
                   Aucune IP de confiance configurée.
                 </p>
               ) : (
@@ -2037,11 +2037,11 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     key={ip}
                     className="flex items-center justify-between px-3.5 py-2.5 text-xs font-mono"
                   >
-                    <span className="text-neutral-200">{ip}</span>
+                    <span className="text-slate-200">{ip}</span>
                     <button
                       type="button"
                       onClick={() => handleRemoveIp(ip)}
-                      className="text-neutral-500 hover:text-[#ef4444] transition-colors"
+                      className="text-slate-500 hover:text-rose-400 transition-colors cursor-pointer"
                       title="Supprimer cette IP"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

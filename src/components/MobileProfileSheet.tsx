@@ -333,14 +333,14 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
             ? 'none'
             : 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className="w-full max-h-[85vh] flex flex-col rounded-t-[30px] border-t border-x border-neutral-800 bg-[#0a0e16] shadow-2xl overflow-hidden text-left will-change-transform"
+        className="w-full max-h-[85vh] flex flex-col rounded-t-[30px] border-t border-x border-white/[0.08] bg-[#0e131d] shadow-2xl overflow-hidden text-left will-change-transform"
       >
         {/* Top Handle & Header Banner (Swipe down to close) */}
         <div
           onPointerDown={(e) => handleSheetPointerDown(e, true)}
-          className="relative touch-none select-none cursor-grab active:cursor-grabbing overflow-hidden border-b border-white/[0.08]"
+          className="relative touch-none select-none cursor-grab active:cursor-grabbing overflow-hidden border-b border-white/[0.08] bg-[#0c1018]"
         >
-          <div className="absolute inset-0 bg-gradient-to-br from-[#facc15]/12 via-transparent to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-br from-sky-400/10 via-transparent to-transparent pointer-events-none" />
 
           {/* Drag Handle Bar */}
           <div className="relative z-10 flex justify-center pt-2.5 pb-1">
@@ -355,10 +355,10 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
                   src={profile.avatar}
                   alt={profile.name || username}
                   referrerPolicy="no-referrer"
-                  className="h-12 w-12 rounded-2xl border-2 border-[#facc15] object-cover shadow-[0_0_15px_rgba(250,204,21,0.3)] shrink-0"
+                  className="h-12 w-12 rounded-2xl border-2 border-sky-400 object-cover shrink-0"
                 />
               ) : (
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-[#facc15] bg-neutral-900 text-sm font-black text-[#facc15] shrink-0">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-sky-400 bg-[#080b11] text-sm font-black text-sky-400 shrink-0">
                   {username.substring(0, 2).toUpperCase()}
                 </div>
               )}
@@ -371,14 +371,14 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
                   <span
                     className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase border ${
                       isAdmin
-                        ? 'bg-[#10b981]/20 border-[#10b981]/40 text-[#10b981]'
-                        : 'bg-white/[0.06] border-white/10 text-neutral-300'
+                        ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
+                        : 'bg-white/[0.06] border-white/10 text-slate-300'
                     }`}
                   >
                     {isAdmin ? 'Admin 2FA' : isSpectator ? 'Spectateur' : 'Lecture'}
                   </span>
                 </div>
-                <p className="text-xs font-mono text-neutral-400 truncate">
+                <p className="text-xs font-mono text-slate-400 truncate">
                   @{username} · {sessionExpFormatted}
                 </p>
               </div>
@@ -391,7 +391,7 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
                 e.stopPropagation();
                 requestAnimatedClose();
               }}
-              className="relative z-20 h-10 w-10 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] flex items-center justify-center text-neutral-300 hover:text-white transition-colors shrink-0"
+              className="relative z-20 h-10 w-10 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] flex items-center justify-center text-slate-300 hover:text-white transition-colors shrink-0"
               aria-label="Fermer le profil"
             >
               <X className="h-5 w-5" />
@@ -412,20 +412,20 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
           {/* Compact Ratings Strip */}
           {!isSpectator && (
             <div className="grid grid-cols-3 gap-2 font-mono text-center">
-              <div className="p-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.08]">
-                <span className="text-[9px] text-neutral-400 block font-sans uppercase">Bullet</span>
+              <div className="p-2.5 rounded-2xl bg-[#080b11]/70 border border-white/[0.08]">
+                <span className="text-[9px] text-slate-400 block font-sans uppercase">Bullet</span>
                 <span className="text-sm font-black text-white tabular-nums">
                   {stats?.chess_bullet?.last?.rating ?? '—'}
                 </span>
               </div>
-              <div className="p-2.5 rounded-2xl bg-[#facc15]/[0.08] border border-[#facc15]/30">
-                <span className="text-[9px] text-neutral-300 block font-sans uppercase">Blitz</span>
-                <span className="text-sm font-black text-[#facc15] tabular-nums">
+              <div className="p-2.5 rounded-2xl bg-sky-400/10 border border-sky-400/30">
+                <span className="text-[9px] text-slate-300 block font-sans uppercase">Blitz</span>
+                <span className="text-sm font-black text-sky-400 tabular-nums">
                   {stats?.chess_blitz?.last?.rating ?? '—'}
                 </span>
               </div>
-              <div className="p-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.08]">
-                <span className="text-[9px] text-neutral-400 block font-sans uppercase">Rapide</span>
+              <div className="p-2.5 rounded-2xl bg-[#080b11]/70 border border-white/[0.08]">
+                <span className="text-[9px] text-slate-400 block font-sans uppercase">Rapide</span>
                 <span className="text-sm font-black text-white tabular-nums">
                   {stats?.chess_rapid?.last?.rating ?? '—'}
                 </span>
@@ -438,18 +438,18 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
             <button
               type="button"
               onClick={() => navigateAndClose('profile')}
-              className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-white/[0.09] bg-white/[0.04] active:scale-[0.99] transition-all"
+              className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-white/[0.09] bg-[#080b11]/70 active:scale-[0.99] transition-all"
             >
               <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-xl bg-[#facc15]/15 border border-[#facc15]/30 flex items-center justify-center text-[#facc15]">
+                <div className="h-9 w-9 rounded-xl bg-sky-400/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
                   <User className="h-4 w-4" />
                 </div>
                 <div className="text-left">
                   <div className="text-xs font-bold text-white">Page Profil Complète</div>
-                  <div className="text-[11px] text-neutral-400">Bannière & statistiques Chess.com</div>
+                  <div className="text-[11px] text-slate-400">Bannière & statistiques Chess.com</div>
                 </div>
               </div>
-              <ChevronRight className="h-4 w-4 text-neutral-400" />
+              <ChevronRight className="h-4 w-4 text-slate-400" />
             </button>
 
             {!isSpectator && (
@@ -457,40 +457,40 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
                 <button
                   type="button"
                   onClick={() => navigateAndClose('charts')}
-                  className="w-full flex items-center justify-between p-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] active:scale-[0.99] transition-all"
+                  className="w-full flex items-center justify-between p-3 rounded-2xl border border-white/[0.07] bg-[#080b11]/50 active:scale-[0.99] transition-all"
                 >
                   <div className="flex items-center gap-3">
-                    <BarChart2 className="h-4 w-4 text-[#facc15]" />
-                    <span className="text-xs font-semibold text-neutral-200">Courbe & Progression Elo</span>
+                    <BarChart2 className="h-4 w-4 text-sky-400" />
+                    <span className="text-xs font-semibold text-slate-200">Courbe & Progression Elo</span>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-neutral-500" />
+                  <ChevronRight className="h-4 w-4 text-slate-500" />
                 </button>
 
                 <button
                   type="button"
                   onClick={() => navigateAndClose('calendar')}
-                  className="w-full flex items-center justify-between p-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] active:scale-[0.99] transition-all"
+                  className="w-full flex items-center justify-between p-3 rounded-2xl border border-white/[0.07] bg-[#080b11]/50 active:scale-[0.99] transition-all"
                 >
                   <div className="flex items-center gap-3">
-                    <Calendar className="h-4 w-4 text-[#facc15]" />
-                    <span className="text-xs font-semibold text-neutral-200">Calendrier Mensuel</span>
+                    <Calendar className="h-4 w-4 text-sky-400" />
+                    <span className="text-xs font-semibold text-slate-200">Calendrier Mensuel</span>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-neutral-500" />
+                  <ChevronRight className="h-4 w-4 text-slate-500" />
                 </button>
 
                 {!isIframe && (
                   <button
                     type="button"
                     onClick={() => navigateAndClose('settings')}
-                    className="w-full flex items-center justify-between p-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] active:scale-[0.99] transition-all"
+                    className="w-full flex items-center justify-between p-3 rounded-2xl border border-white/[0.07] bg-[#080b11]/50 active:scale-[0.99] transition-all"
                   >
                     <div className="flex items-center gap-3">
-                      <Settings className="h-4 w-4 text-[#facc15]" />
-                      <span className="text-xs font-semibold text-neutral-200">Paramètres</span>
+                      <Settings className="h-4 w-4 text-sky-400" />
+                      <span className="text-xs font-semibold text-slate-200">Paramètres</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      {!isAdmin && <Lock className="h-3.5 w-3.5 text-neutral-500" />}
-                      <ChevronRight className="h-4 w-4 text-neutral-500" />
+                      {!isAdmin && <Lock className="h-3.5 w-3.5 text-slate-500" />}
+                      <ChevronRight className="h-4 w-4 text-slate-500" />
                     </div>
                   </button>
                 )}
@@ -508,7 +508,7 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
                     onLockAdmin();
                     requestAnimatedClose();
                   }}
-                  className="w-full flex items-center justify-center gap-2 p-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 text-amber-400 text-xs font-bold active:scale-[0.99]"
+                  className="w-full flex items-center justify-center gap-2 p-3 rounded-2xl border border-indigo-400/35 bg-indigo-500/10 text-indigo-300 text-xs font-bold active:scale-[0.99]"
                 >
                   <Unlock className="h-4 w-4" />
                   <span>Verrouiller les permissions A2F</span>
@@ -520,7 +520,7 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
                     requestAnimatedClose();
                     onOpenSecurityModal('Déverrouiller Admin 2FA');
                   }}
-                  className="w-full flex items-center justify-center gap-2 p-3 rounded-2xl border border-[#facc15]/40 bg-[#facc15]/15 text-[#facc15] text-xs font-bold active:scale-[0.99]"
+                  className="w-full flex items-center justify-center gap-2 p-3 rounded-2xl border border-sky-400/40 bg-sky-400/15 text-sky-400 text-xs font-bold active:scale-[0.99]"
                 >
                   <ShieldCheck className="h-4 w-4" />
                   <span>Déverrouiller Admin (A2F)</span>
@@ -534,7 +534,7 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
                 onLogout();
                 requestAnimatedClose();
               }}
-              className="w-full flex items-center justify-center gap-2 p-3 rounded-2xl border border-[#ef4444]/35 bg-[#ef4444]/10 text-[#ef4444] text-xs font-bold active:scale-[0.99]"
+              className="w-full flex items-center justify-center gap-2 p-3 rounded-2xl border border-rose-500/35 bg-rose-500/10 text-rose-400 text-xs font-bold active:scale-[0.99]"
             >
               <LogOut className="h-4 w-4" />
               <span>{isSpectator ? 'Déconnexion' : 'Fermer la session'}</span>

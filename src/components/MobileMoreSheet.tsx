@@ -336,7 +336,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
       icon: <Settings className="h-4.5 w-4.5" />,
       protectedTab: true,
       visible: !isIframe && !isSpectator,
-      accent: 'text-[#facc15] bg-[#facc15]/15 border-[#facc15]/30',
+      accent: 'text-sky-400 bg-sky-400/15 border-sky-400/30',
     },
     {
       key: 'admin',
@@ -345,7 +345,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
       icon: <ShieldAlert className="h-4.5 w-4.5" />,
       protectedTab: true,
       visible: !isIframe && !isSpectator && hasAdminAccess,
-      accent: 'text-amber-300 bg-amber-500/15 border-amber-500/30',
+      accent: 'text-indigo-300 bg-indigo-500/15 border-indigo-400/30',
     },
     {
       key: 'profile',
@@ -370,7 +370,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
       subtitle: "Code d'intégration lecture seule externe",
       icon: <Code2 className="h-4.5 w-4.5" />,
       visible: !isSpectator,
-      accent: 'text-purple-300 bg-purple-500/15 border-purple-500/30',
+      accent: 'text-indigo-300 bg-indigo-500/15 border-indigo-500/30',
     },
   ];
 
@@ -397,12 +397,12 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
             ? 'none'
             : 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className="w-full sm:max-w-md max-h-[86vh] flex flex-col rounded-t-[30px] sm:rounded-3xl border border-neutral-800 bg-[#0a0e16] shadow-2xl overflow-hidden text-left will-change-transform"
+        className="w-full sm:max-w-md max-h-[86vh] flex flex-col rounded-t-[30px] sm:rounded-3xl border border-white/[0.08] bg-[#0e131d] shadow-2xl overflow-hidden text-left will-change-transform"
       >
         {/* Top Swipe Handle & Header */}
         <div
           onPointerDown={(e) => handleSheetPointerDown(e, true)}
-          className="touch-none select-none cursor-grab active:cursor-grabbing"
+          className="touch-none select-none cursor-grab active:cursor-grabbing bg-[#0c1018]"
         >
           <div className="flex justify-center pt-2.5 pb-1">
             <span className="w-11 h-1.5 rounded-full bg-white/30" />
@@ -411,10 +411,10 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
           <div className="flex items-center justify-between gap-3 px-5 pt-2 pb-3.5 border-b border-white/[0.08]">
             <div>
               <h2 className="text-base font-bold text-white leading-tight">Menu Plus</h2>
-              <p className="text-[11px] text-neutral-400">
+              <p className="text-[11px] text-slate-400">
                 @{username} ·{' '}
                 {isAdmin ? (
-                  <span className="text-[#10b981] font-semibold">Admin 2FA actif</span>
+                  <span className="text-emerald-400 font-semibold">Admin 2FA actif</span>
                 ) : (
                   <span>Session standard</span>
                 )}
@@ -428,7 +428,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                 e.stopPropagation();
                 requestAnimatedClose();
               }}
-              className="relative z-20 h-10 w-10 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] flex items-center justify-center text-neutral-300 hover:text-white transition-colors shrink-0"
+              className="relative z-20 h-10 w-10 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] flex items-center justify-center text-slate-300 hover:text-white transition-colors shrink-0"
               aria-label="Fermer le menu Plus"
             >
               <X className="h-5 w-5" />
@@ -456,16 +456,16 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                   onSync();
                 }}
                 disabled={isSyncing}
-                className="flex items-center gap-2.5 p-3 rounded-2xl border border-[#facc15]/30 bg-[#facc15]/10 hover:bg-[#facc15]/15 text-left transition-all active:scale-[0.98] disabled:opacity-50"
+                className="flex items-center gap-2.5 p-3 rounded-2xl border border-sky-400/30 bg-sky-400/10 hover:bg-sky-400/15 text-left transition-all active:scale-[0.98] disabled:opacity-50"
               >
-                <div className="h-9 w-9 rounded-xl bg-[#facc15]/20 border border-[#facc15]/35 flex items-center justify-center text-[#facc15] shrink-0">
+                <div className="h-9 w-9 rounded-xl bg-sky-400/20 border border-sky-400/35 flex items-center justify-center text-sky-400 shrink-0">
                   <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-white truncate">
                     {isSyncing ? 'Synchro...' : 'Synchroniser'}
                   </div>
-                  <div className="text-[10px] text-neutral-400 truncate">Chess.com</div>
+                  <div className="text-[10px] text-slate-400 truncate">Chess.com</div>
                 </div>
               </button>
             )}
@@ -476,19 +476,19 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                 requestAnimatedClose();
                 window.setTimeout(() => onOpenNotificationCenter(), 100);
               }}
-              className="flex items-center gap-2.5 p-3 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-left transition-all active:scale-[0.98]"
+              className="flex items-center gap-2.5 p-3 rounded-2xl border border-white/10 bg-[#080b11]/70 hover:bg-white/[0.06] text-left transition-all active:scale-[0.98]"
             >
-              <div className="relative h-9 w-9 rounded-xl bg-white/[0.08] border border-white/15 flex items-center justify-center text-[#facc15] shrink-0">
+              <div className="relative h-9 w-9 rounded-xl bg-white/[0.06] border border-white/15 flex items-center justify-center text-sky-400 shrink-0">
                 <Bell className="h-4 w-4" />
                 {unreadNotificationsCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#facc15] text-black text-[9px] font-black flex items-center justify-center tabular-nums">
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-sky-400 text-[#080b11] text-[9px] font-black flex items-center justify-center tabular-nums">
                     {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                   </span>
                 )}
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-bold text-white truncate">Notifications</div>
-                <div className="text-[10px] text-neutral-400 truncate">
+                <div className="text-[10px] text-slate-400 truncate">
                   {unreadNotificationsCount > 0
                     ? `${unreadNotificationsCount} non lue(s)`
                     : 'Tout est lu'}
@@ -503,24 +503,24 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                   requestAnimatedClose();
                   window.setTimeout(() => onOpenNetworkModal(), 100);
                 }}
-                className="flex items-center gap-2.5 p-3 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-left transition-all active:scale-[0.98]"
+                className="flex items-center gap-2.5 p-3 rounded-2xl border border-white/10 bg-[#080b11]/70 hover:bg-white/[0.06] text-left transition-all active:scale-[0.98]"
               >
                 <div
                   className={`h-9 w-9 rounded-xl border flex items-center justify-center shrink-0 ${
                     JSONBIN_TEMPORARILY_DISABLED || jsonBinStatus === 'disabled'
                       ? 'bg-sky-500/15 border-sky-500/35 text-sky-400'
                       : jsonBinStatus === 'synced'
-                      ? 'bg-[#10b981]/15 border-[#10b981]/35 text-[#10b981]'
+                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
                       : jsonBinStatus === 'error'
-                      ? 'bg-[#ef4444]/15 border-[#ef4444]/35 text-[#ef4444]'
-                      : 'bg-[#facc15]/15 border-[#facc15]/35 text-[#facc15]'
+                      ? 'bg-rose-500/15 border-rose-500/35 text-rose-400'
+                      : 'bg-indigo-500/15 border-indigo-400/35 text-indigo-300'
                   }`}
                 >
                   <Database className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-white truncate">Cloud JSONBin</div>
-                  <div className="text-[10px] text-neutral-400 truncate">
+                  <div className="text-[10px] text-slate-400 truncate">
                     {JSONBIN_TEMPORARILY_DISABLED || jsonBinStatus === 'disabled'
                       ? 'Archivé (Firebase)'
                       : jsonBinStatus === 'synced'
@@ -540,27 +540,27 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                   requestAnimatedClose();
                   window.setTimeout(() => onOpenFirebaseModal(), 100);
                 }}
-                className="flex items-center gap-2.5 p-3 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-left transition-all active:scale-[0.98]"
+                className="flex items-center gap-2.5 p-3 rounded-2xl border border-white/10 bg-[#080b11]/70 hover:bg-white/[0.06] text-left transition-all active:scale-[0.98]"
               >
                 <div
                   className={`relative h-9 w-9 rounded-xl border flex items-center justify-center shrink-0 ${
                     firebaseStatus === 'synced'
-                      ? 'bg-[#10b981]/15 border-[#10b981]/35 text-[#10b981]'
+                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
                       : firebaseStatus === 'error' || firebaseStatus === 'offline'
-                      ? 'bg-[#ef4444]/15 border-[#ef4444]/35 text-[#ef4444]'
-                      : 'bg-amber-500/15 border-amber-500/35 text-amber-300'
+                      ? 'bg-rose-500/15 border-rose-500/35 text-rose-400'
+                      : 'bg-indigo-500/15 border-indigo-400/35 text-indigo-300'
                   }`}
                 >
                   <Flame className="h-4 w-4" />
                   {firebaseIssuesCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-black text-[9px] font-black flex items-center justify-center tabular-nums">
+                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-indigo-400 text-[#080b11] text-[9px] font-black flex items-center justify-center tabular-nums">
                       {firebaseIssuesCount > 9 ? '9+' : firebaseIssuesCount}
                     </span>
                   )}
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-white truncate">Firebase</div>
-                  <div className="text-[10px] text-neutral-400 truncate">
+                  <div className="text-[10px] text-slate-400 truncate">
                     {firebaseIssuesCount > 0
                       ? `${firebaseIssuesCount} alerte(s)`
                       : firebaseStatus === 'synced'
@@ -586,15 +586,15 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                 }}
                 className={`flex items-center gap-2.5 p-3 rounded-2xl border text-left transition-all active:scale-[0.98] ${
                   isAdmin
-                    ? 'border-[#10b981]/30 bg-[#10b981]/10 hover:bg-[#10b981]/15'
-                    : 'border-white/10 bg-white/[0.04] hover:bg-white/[0.08]'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/15'
+                    : 'border-white/10 bg-[#080b11]/70 hover:bg-white/[0.06]'
                 }`}
               >
                 <div
                   className={`h-9 w-9 rounded-xl border flex items-center justify-center shrink-0 ${
                     isAdmin
-                      ? 'bg-[#10b981]/20 border-[#10b981]/40 text-[#10b981]'
-                      : 'bg-amber-500/15 border-amber-500/35 text-amber-300'
+                      ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
+                      : 'bg-indigo-500/15 border-indigo-400/35 text-indigo-300'
                   }`}
                 >
                   {isAdmin ? <ShieldCheck className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
@@ -603,7 +603,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                   <div className="text-xs font-bold text-white truncate">
                     {isAdmin ? 'Verrouiller 2FA' : 'Déverrouiller 2FA'}
                   </div>
-                  <div className="text-[10px] text-neutral-400 truncate">
+                  <div className="text-[10px] text-slate-400 truncate">
                     {isAdmin ? 'Session active' : 'Accès sécurisé'}
                   </div>
                 </div>
@@ -613,7 +613,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
 
           {/* Pages & Settings List */}
           <div className="space-y-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
-            <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+            <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Pages & Paramètres
             </div>
 
@@ -630,8 +630,8 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                     }
                     className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all active:scale-[0.99] ${
                       isActive
-                        ? 'border-[#facc15]/50 bg-[#facc15]/12 shadow-[0_6px_20px_rgba(250,204,21,0.12)]'
-                        : 'border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07]'
+                        ? 'border-sky-400/50 bg-sky-400/10'
+                        : 'border-white/[0.08] bg-[#080b11]/60 hover:bg-white/[0.05]'
                     }`}
                   >
                     <div
@@ -648,15 +648,15 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                           {item.label}
                         </span>
                         {item.protectedTab && !isAdmin && (
-                          <Lock className="h-3 w-3 text-[#facc15] shrink-0" />
+                          <Lock className="h-3 w-3 text-sky-400 shrink-0" />
                         )}
                       </div>
-                      <p className="text-[11px] text-neutral-400 truncate">{item.subtitle}</p>
+                      <p className="text-[11px] text-slate-400 truncate">{item.subtitle}</p>
                     </div>
 
                     <ChevronRight
                       className={`h-4 w-4 shrink-0 ${
-                        isActive ? 'text-[#facc15]' : 'text-neutral-500'
+                        isActive ? 'text-sky-400' : 'text-slate-500'
                       }`}
                     />
                   </button>

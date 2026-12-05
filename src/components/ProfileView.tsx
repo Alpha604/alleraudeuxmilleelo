@@ -127,9 +127,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
           {bestRating !== null && (
             <div className="text-right">
-              <span className="text-[11px] text-neutral-400 block">Record (Peak)</span>
-              <span className="text-lg font-bold font-mono text-[#facc15]">{bestRating}</span>
-              {bestDate && <span className="text-[9px] text-neutral-400 block font-mono">{bestDate}</span>}
+              <span className="text-[11px] text-slate-400 block">Record (Peak)</span>
+              <span className="text-lg font-bold font-mono text-sky-400">{bestRating}</span>
+              {bestDate && <span className="text-[9px] text-slate-400 block font-mono">{bestDate}</span>}
             </div>
           )}
         </div>
@@ -185,7 +185,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             href={modeStats.best.game}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-[11px] text-[#facc15] hover:underline pt-1"
+            className="inline-flex items-center gap-1.5 text-[11px] text-sky-400 hover:underline pt-1"
           >
             <Trophy className="h-3 w-3" />
             <span>Voir la partie référence</span>
@@ -212,7 +212,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           href={`https://www.chess.com/member/${username}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs font-black transition-all shadow-[0_0_18px_rgba(250,204,21,0.25)] active:scale-95"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-extrabold transition-all active:scale-95"
         >
           <span>Ouvrir sur Chess.com</span>
           <ExternalLink className="h-4 w-4" />
@@ -220,22 +220,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* Hero Profile Banner */}
-      <div className="relative rounded-3xl border border-neutral-800 bg-[#0c0f14] overflow-hidden shadow-2xl">
-        {/* Large stylized blurred background */}
+      <div className="relative rounded-3xl border border-white/[0.08] bg-[#0e131d] overflow-hidden">
+        {/* Subtle stylized background */}
         {profile?.avatar ? (
           <div
-            className="absolute inset-0 bg-cover bg-center blur-2xl scale-125 opacity-30 pointer-events-none"
+            className="absolute inset-0 bg-cover bg-center blur-2xl scale-125 opacity-25 pointer-events-none"
             style={{ backgroundImage: `url(${profile.avatar})` }}
           />
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-r from-[#facc15]/10 via-[#07090e] to-neutral-900/40 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-r from-sky-400/10 via-[#080b11] to-slate-900/40 pointer-events-none" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#0c0f14]/80 to-[#0c0f14]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#0e131d]/85 to-[#0e131d]" />
 
         {/* Content container */}
         <div className="relative z-10 p-6 sm:p-8 space-y-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
-            {/* Large avatar photo (Photo de profil en grand - cliquable pour agrandir) */}
+            {/* Large avatar photo */}
             <div className="relative shrink-0">
               {profile?.avatar ? (
                 <button
@@ -248,20 +248,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     src={profile.avatar}
                     alt={profile.name || username}
                     referrerPolicy="no-referrer"
-                    className="h-28 w-28 sm:h-32 sm:w-32 md:h-36 md:w-36 rounded-3xl border-4 border-[#facc15] object-cover shadow-[0_0_30px_rgba(250,204,21,0.4)] transition-transform duration-200 group-hover:scale-[1.03]"
+                    className="h-28 w-28 sm:h-32 sm:w-32 md:h-36 md:w-36 rounded-3xl border-2 border-sky-400/80 object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                   />
                   <div className="absolute inset-0 rounded-3xl bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-black/80 border border-[#facc15]/50 text-[#facc15] text-[10px] font-bold">
+                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-black/80 border border-sky-400/50 text-sky-400 text-[10px] font-bold">
                       <ZoomIn className="h-3.5 w-3.5" />
                       <span>Voir en grand</span>
                     </div>
                   </div>
-                  <div className="absolute -bottom-2 -right-2 p-1.5 rounded-xl bg-[#07090e] border border-neutral-800 shadow-md">
-                    <Crown className="h-4 w-4 text-[#facc15]" />
+                  <div className="absolute -bottom-2 -right-2 p-1.5 rounded-xl bg-[#080b11] border border-white/[0.12]">
+                    <Crown className="h-4 w-4 text-sky-400" />
                   </div>
                 </button>
               ) : (
-                <div className="flex h-28 w-28 sm:h-32 sm:w-32 md:h-36 md:w-36 items-center justify-center rounded-3xl border-4 border-[#facc15] bg-neutral-900 text-3xl sm:text-4xl font-black text-[#facc15] shadow-[0_0_30px_rgba(250,204,21,0.4)]">
+                <div className="flex h-28 w-28 sm:h-32 sm:w-32 md:h-36 md:w-36 items-center justify-center rounded-3xl border-2 border-sky-400/80 bg-[#080b11] text-3xl sm:text-4xl font-black text-sky-400">
                   {username.substring(0, 2).toUpperCase()}
                 </div>
               )}
@@ -274,57 +274,57 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   {profile?.name || username}
                 </h1>
                 {isAlphaRomeo ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#facc15]/20 border border-[#facc15]/40 text-[#facc15] text-xs font-black uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-400/15 border border-sky-400/35 text-sky-400 text-xs font-bold uppercase tracking-wider">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     Admin Maître
                   </span>
                 ) : isSpectator ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-400 text-xs font-black uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-400 text-xs font-bold uppercase tracking-wider">
                     Spectateur
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-black uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold uppercase tracking-wider">
                     Joueur Officiel
                   </span>
                 )}
                 {profile?.status && (
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-neutral-800/80 text-neutral-300 font-mono">
+                  <span className="text-xs px-2.5 py-0.5 rounded-lg bg-white/[0.06] text-slate-300 font-mono">
                     {profile.status}
                   </span>
                 )}
               </div>
 
-              <div className="text-sm font-mono text-[#facc15] font-semibold">
+              <div className="text-sm font-mono text-sky-400 font-semibold">
                 @{username}
               </div>
 
-              {/* Meta pills: Join date, location, followers */}
-              <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs text-neutral-300 pt-1">
+              {/* Meta items */}
+              <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs text-slate-300 pt-1">
                 <div className="flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-neutral-500" />
+                  <Calendar className="h-3.5 w-3.5 text-slate-500" />
                   <span>Inscrit le {joinedDateFormatted}</span>
                 </div>
                 {profile?.location && (
                   <div className="flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5 text-neutral-500" />
+                    <MapPin className="h-3.5 w-3.5 text-slate-500" />
                     <span>{profile.location}</span>
                   </div>
                 )}
                 {profile?.country && (
                   <div className="flex items-center gap-1.5">
-                    <Globe className="h-3.5 w-3.5 text-neutral-500" />
+                    <Globe className="h-3.5 w-3.5 text-slate-500" />
                     <span>{profile.country.split('/').pop()}</span>
                   </div>
                 )}
                 {profile?.followers !== undefined && (
                   <div className="flex items-center gap-1.5">
-                    <Users className="h-3.5 w-3.5 text-neutral-500" />
+                    <Users className="h-3.5 w-3.5 text-slate-500" />
                     <span>{profile.followers} abonnés</span>
                   </div>
                 )}
                 {profile?.league && (
                   <div className="flex items-center gap-1.5">
-                    <Trophy className="h-3.5 w-3.5 text-[#facc15]" />
+                    <Trophy className="h-3.5 w-3.5 text-sky-400" />
                     <span>Ligue : {profile.league}</span>
                   </div>
                 )}
@@ -333,24 +333,24 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
 
           {/* Target Elo Progress Highlight Bar */}
-          <div className="pt-4 border-t border-neutral-800/80 space-y-2">
+          <div className="pt-4 border-t border-white/[0.08] space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-neutral-300 flex items-center gap-1.5">
-                <Target className="h-4 w-4 text-[#facc15]" />
+              <span className="font-bold text-slate-300 flex items-center gap-1.5">
+                <Target className="h-4 w-4 text-sky-400" />
                 Progression vers l'objectif {settings.targetElo} Elo
               </span>
-              <span className="font-mono text-[#facc15] font-black">{progressPercent}% accompli</span>
+              <span className="font-mono text-sky-400 font-extrabold">{progressPercent}% accompli</span>
             </div>
-            <div className="h-3 w-full rounded-full bg-neutral-900 border border-neutral-800 overflow-hidden p-0.5">
+            <div className="h-3 w-full rounded-full bg-[#080b11] border border-white/[0.08] overflow-hidden p-0.5">
               <div
                 style={{ width: `${progressPercent}%` }}
-                className="h-full rounded-full bg-gradient-to-r from-[#ca8a04] via-[#eab308] to-[#facc15] transition-all duration-500 shadow-[0_0_12px_rgba(250,204,21,0.5)]"
+                className="h-full rounded-full bg-gradient-to-r from-sky-600 via-sky-400 to-slate-100 transition-all duration-500"
               />
             </div>
-            <div className="flex items-center justify-between text-[11px] font-mono text-neutral-400">
+            <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 tabular-nums">
               <span>Départ : {settings.startElo} Elo</span>
               <span>Actuel : <strong className="text-white">{currentBestRating} Elo</strong></span>
-              <span>Reste : <strong className="text-[#facc15]">{pointsRemaining} pts</strong></span>
+              <span>Reste : <strong className="text-sky-400">{pointsRemaining} pts</strong></span>
             </div>
           </div>
         </div>
@@ -359,63 +359,63 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Grid of Game Mode Ratings */}
       <div className="space-y-3">
         <h2 className="text-base font-bold text-white flex items-center gap-2">
-          <Swords className="h-4 w-4 text-[#facc15]" />
+          <Swords className="h-4 w-4 text-sky-400" />
           <span>Cadences de Jeu Principales</span>
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {renderGameModeCard('Blitz (Cadence reine)', blitzStats, 'bg-[#facc15]', '3 - 5 min')}
-          {renderGameModeCard('Rapide', rapidStats, 'bg-[#10b981]', '10 - 15 min')}
-          {renderGameModeCard('Bullet', bulletStats, 'bg-[#38bdf8]', '1 - 2 min')}
+          {renderGameModeCard('Blitz (Cadence reine)', blitzStats, 'bg-sky-400', '3 - 5 min')}
+          {renderGameModeCard('Rapide', rapidStats, 'bg-emerald-400', '10 - 15 min')}
+          {renderGameModeCard('Bullet', bulletStats, 'bg-indigo-400', '1 - 2 min')}
         </div>
       </div>
 
       {/* Tactical & Special Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Puzzle Rush */}
-        <div className="rounded-2xl border border-neutral-800 bg-[#0c0f14]/80 p-5 space-y-3">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Flame className="h-4 w-4 text-orange-400" />
+            <Flame className="h-4 w-4 text-sky-400" />
             <h3 className="text-sm font-bold text-white uppercase tracking-wide">Puzzle Rush</h3>
           </div>
           {puzzleStats?.best ? (
             <div className="grid grid-cols-2 gap-3 pt-1">
-              <div className="p-3 rounded-xl bg-neutral-900/90 border border-neutral-800">
-                <span className="text-xs text-neutral-400 block">Meilleur Score</span>
-                <span className="text-2xl font-black font-mono text-orange-400">
+              <div className="p-3 rounded-xl bg-[#080b11] border border-white/[0.07]">
+                <span className="text-xs text-slate-400 block">Meilleur Score</span>
+                <span className="text-2xl font-extrabold font-mono text-sky-400 tabular-nums">
                   {puzzleStats.best.score}
                 </span>
-                <span className="text-[10px] text-neutral-400 block font-sans">problèmes résolus</span>
+                <span className="text-[10px] text-slate-400 block font-sans">problèmes résolus</span>
               </div>
-              <div className="p-3 rounded-xl bg-neutral-900/90 border border-neutral-800">
-                <span className="text-xs text-neutral-400 block">Total Tentatives</span>
-                <span className="text-2xl font-black font-mono text-white">
+              <div className="p-3 rounded-xl bg-[#080b11] border border-white/[0.07]">
+                <span className="text-xs text-slate-400 block">Total Tentatives</span>
+                <span className="text-2xl font-extrabold font-mono text-white tabular-nums">
                   {puzzleStats.best.total_attempts}
                 </span>
-                <span className="text-[10px] text-neutral-400 block font-sans">sessions</span>
+                <span className="text-[10px] text-slate-400 block font-sans">sessions</span>
               </div>
             </div>
           ) : (
-            <p className="text-xs text-neutral-400 font-mono">Aucun score Puzzle Rush enregistré.</p>
+            <p className="text-xs text-slate-400 font-mono">Aucun score Puzzle Rush enregistré.</p>
           )}
         </div>
 
         {/* Tactiques Générales */}
-        <div className="rounded-2xl border border-neutral-800 bg-[#0c0f14]/80 p-5 space-y-3">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Award className="h-4 w-4 text-purple-400" />
+            <Award className="h-4 w-4 text-indigo-400" />
             <h3 className="text-sm font-bold text-white uppercase tracking-wide">Tactiques & Puzzles</h3>
           </div>
           {tacticsStats?.highest ? (
             <div className="grid grid-cols-2 gap-3 pt-1">
-              <div className="p-3 rounded-xl bg-neutral-900/90 border border-neutral-800">
-                <span className="text-xs text-neutral-400 block">Plus Haut Elo</span>
-                <span className="text-2xl font-black font-mono text-purple-400">
+              <div className="p-3 rounded-xl bg-[#080b11] border border-white/[0.07]">
+                <span className="text-xs text-slate-400 block">Plus Haut Elo</span>
+                <span className="text-2xl font-extrabold font-mono text-indigo-400 tabular-nums">
                   {tacticsStats.highest.rating}
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-neutral-900/90 border border-neutral-800">
-                <span className="text-xs text-neutral-400 block">Date du Pic</span>
+              <div className="p-3 rounded-xl bg-[#080b11] border border-white/[0.07]">
+                <span className="text-xs text-slate-400 block">Date du Pic</span>
                 <span className="text-sm font-bold font-mono text-white pt-1 block">
                   {new Date(tacticsStats.highest.date * 1000).toLocaleDateString('fr-FR', {
                     month: 'short',
@@ -425,19 +425,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             </div>
           ) : (
-            <p className="text-xs text-neutral-400 font-mono">Aucune statistique tactique disponible.</p>
+            <p className="text-xs text-slate-400 font-mono">Aucune statistique tactique disponible.</p>
           )}
         </div>
       </div>
 
-      {/* Extra-Large Avatar Lightbox Modal (PDP en grand) */}
+      {/* Extra-Large Avatar Lightbox Modal */}
       {showAvatarLightbox && profile?.avatar && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 animate-in fade-in duration-150"
           onClick={() => setShowAvatarLightbox(false)}
         >
           <div
-            className="relative max-w-lg w-full rounded-3xl border border-neutral-800 bg-[#0c0f14] p-5 sm:p-6 shadow-2xl space-y-4 flex flex-col items-center"
+            className="relative max-w-lg w-full rounded-3xl border border-white/[0.1] bg-[#0e131d] p-5 sm:p-6 shadow-2xl space-y-4 flex flex-col items-center"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-full flex items-center justify-between">
@@ -445,19 +445,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <h3 className="text-base sm:text-lg font-black text-white truncate">
                   {profile.name || username}
                 </h3>
-                <span className="text-xs font-mono text-[#facc15]">@{username}</span>
+                <span className="text-xs font-mono text-sky-400">@{username}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAvatarLightbox(false)}
-                className="h-9 w-9 rounded-xl bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-400 hover:text-white transition-colors"
+                className="h-9 w-9 rounded-xl bg-[#080b11] border border-white/[0.08] flex items-center justify-center text-slate-400 hover:text-white transition-colors"
                 title="Fermer (Échap)"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="relative rounded-3xl overflow-hidden border-4 border-[#facc15]/80 shadow-[0_0_45px_rgba(250,204,21,0.3)] bg-neutral-950">
+            <div className="relative rounded-3xl overflow-hidden border-2 border-sky-400/70 bg-[#080b11]">
               <img
                 src={profile.avatar}
                 alt={profile.name || username}
@@ -471,7 +471,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 href={profile.avatar}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-300 hover:text-[#facc15] transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-sky-400 transition-colors"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 <span>Ouvrir l'image originale</span>
@@ -479,7 +479,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAvatarLightbox(false)}
-                className="px-4 py-2 rounded-xl bg-[#facc15] text-black text-xs font-black hover:bg-[#eab308] transition-colors"
+                className="px-4 py-2 rounded-xl bg-sky-400 text-slate-950 text-xs font-extrabold hover:bg-sky-300 transition-colors"
               >
                 Fermer
               </button>

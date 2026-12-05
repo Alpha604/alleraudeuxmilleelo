@@ -79,27 +79,27 @@ const SwipeableToastCard: React.FC<ToastCardProps> = ({
   const type = toast.type || 'info';
 
   const icons = {
-    success: <CheckCircle2 className="h-4 w-4 text-[#10b981]" />,
-    warning: <AlertCircle className="h-4 w-4 text-[#ef4444]" />,
-    info: <Info className="h-4 w-4 text-[#facc15]" />,
+    success: <CheckCircle2 className="h-4 w-4 text-emerald-400" />,
+    warning: <AlertCircle className="h-4 w-4 text-rose-400" />,
+    info: <Info className="h-4 w-4 text-sky-400" />,
   };
 
   const iconContainer = {
-    success: 'bg-[#10b981]/15 border-[#10b981]/35',
-    warning: 'bg-[#ef4444]/15 border-[#ef4444]/35',
-    info: 'bg-[#facc15]/15 border-[#facc15]/35',
+    success: 'bg-emerald-500/15 border-emerald-500/35',
+    warning: 'bg-rose-500/15 border-rose-500/35',
+    info: 'bg-sky-400/15 border-sky-400/35',
   };
 
   const borderTint = {
-    success: 'border-[#10b981]/35',
-    warning: 'border-[#ef4444]/40',
-    info: 'border-white/20',
+    success: 'border-emerald-500/35',
+    warning: 'border-rose-500/40',
+    info: 'border-white/[0.12]',
   };
 
   const progressTint = {
-    success: 'bg-[#10b981]',
-    warning: 'bg-[#ef4444]',
-    info: 'bg-[#facc15]',
+    success: 'bg-emerald-400',
+    warning: 'bg-rose-400',
+    info: 'bg-sky-400',
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -179,7 +179,7 @@ const SwipeableToastCard: React.FC<ToastCardProps> = ({
             ? 'none'
             : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease',
         }}
-        className={`pointer-events-auto relative overflow-hidden rounded-[22px] border ${borderTint[type]} bg-[#0c0f14] shadow-2xl touch-pan-y cursor-pointer`}
+        className={`pointer-events-auto relative overflow-hidden rounded-[22px] border ${borderTint[type]} bg-[#0e131d] shadow-2xl touch-pan-y cursor-pointer`}
       >
         <div className="p-3.5 flex items-start gap-3">
           <div
@@ -189,7 +189,7 @@ const SwipeableToastCard: React.FC<ToastCardProps> = ({
           </div>
 
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-2 text-[10px] text-neutral-400">
+            <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
               <span className="font-semibold truncate">{categoryText}</span>
               <span className="font-mono shrink-0 tabular-nums">
                 {toast.createdAt ? formatRelativeNotificationTime(toast.createdAt) : "À l'instant"}
@@ -199,12 +199,12 @@ const SwipeableToastCard: React.FC<ToastCardProps> = ({
             <h4 className="text-xs font-bold text-white leading-snug mt-0.5 truncate">
               {toast.title}
             </h4>
-            <p className="text-[11px] text-neutral-300 leading-snug mt-0.5 line-clamp-2">
+            <p className="text-[11px] text-slate-300 leading-snug mt-0.5 line-clamp-2">
               {toast.message}
             </p>
 
             {toast.targetTab && onNavigateTab && (
-              <div className="mt-1.5 flex items-center gap-1 text-[10px] font-bold text-[#facc15]">
+              <div className="mt-1.5 flex items-center gap-1 text-[10px] font-bold text-sky-400">
                 <span>Toucher pour ouvrir</span>
                 <ArrowRight className="h-3 w-3" />
               </div>
@@ -218,7 +218,7 @@ const SwipeableToastCard: React.FC<ToastCardProps> = ({
               triggerDismiss(0);
             }}
             aria-label="Fermer la notification"
-            className="h-8 w-8 -mr-1 -mt-1 rounded-xl flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+            className="h-8 w-8 -mr-1 -mt-1 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
           >
             <X className="h-4 w-4" />
           </button>
