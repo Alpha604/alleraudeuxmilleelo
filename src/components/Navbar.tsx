@@ -157,7 +157,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-30 w-full border-b border-neutral-800 bg-[#07090e] transition-all overflow-x-clip">
+    <header className="sticky top-0 z-30 w-full border-b border-neutral-800 bg-[#07090e] sm:border-b-0 apple-liquid-navbar transition-all overflow-x-clip">
+      {/* Desktop Top Specular Glass Rim */}
+      <div
+        className="hidden sm:block pointer-events-none absolute inset-x-12 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/30 to-transparent"
+        aria-hidden="true"
+      />
       <div className="w-full flex h-14 sm:h-16 items-center justify-between gap-1.5 sm:gap-4 px-2 sm:px-6 lg:px-8">
         {/* Brand identity: Minimalist King Crown + Rising Elo Arrow */}
         <button
@@ -175,7 +180,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
           {/* Spectator Mode Indicator */}
           {isSpectator && (
-            <div className="flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-2 sm:px-3 text-xs font-bold text-sky-400 whitespace-nowrap">
+            <div className="apple-liquid-btn-desktop flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border border-sky-500/40 sm:border-sky-400/45 bg-sky-500/15 sm:bg-gradient-to-b sm:from-white/[0.16] sm:via-sky-400/[0.18] sm:to-sky-400/[0.07] px-2 sm:px-3 text-xs font-bold text-sky-400 sm:text-sky-200 whitespace-nowrap">
               <Eye className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Spectateur (Lecture Seule)</span>
             </div>
@@ -184,7 +189,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Read-Only Google Viewer Indicator */}
           {!isSpectator && isReadOnlyViewer && (
             <div
-              className="flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl border border-sky-500/35 bg-sky-500/10 px-2 sm:px-3 text-xs font-bold text-sky-300 whitespace-nowrap"
+              className="apple-liquid-btn-desktop flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border border-sky-500/35 sm:border-sky-400/45 bg-sky-500/10 sm:bg-gradient-to-b sm:from-white/[0.16] sm:via-sky-400/[0.18] sm:to-sky-400/[0.07] px-2 sm:px-3 text-xs font-bold text-sky-300 sm:text-sky-200 whitespace-nowrap"
               title="Compte Google connecté en lecture seule — Aucune modification possible"
             >
               <Eye className="h-3.5 w-3.5" />
@@ -197,10 +202,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={handleSyncClick}
               disabled={isSyncing}
-              className="flex h-8 min-w-[32px] sm:h-9 sm:w-auto items-center justify-center gap-2 rounded-xl px-2 sm:px-3.5 py-1.5 text-xs font-bold transition-all disabled:opacity-50 border border-[#facc15]/40 bg-neutral-900 text-[#facc15] hover:bg-[#facc15]/10 hover:border-[#facc15] shadow-[0_0_10px_rgba(250,204,21,0.12)] active:scale-95 whitespace-nowrap"
+              className="apple-liquid-btn-desktop flex h-8 min-w-[32px] sm:h-9 sm:w-auto items-center justify-center gap-2 rounded-xl sm:rounded-2xl px-2 sm:px-3.5 py-1.5 text-xs font-bold transition-all disabled:opacity-50 border border-[#facc15]/40 sm:border-[#facc15]/45 bg-neutral-900 sm:bg-gradient-to-b sm:from-white/[0.20] sm:via-[#facc15]/[0.18] sm:to-[#facc15]/[0.07] text-[#facc15] sm:text-white hover:bg-[#facc15]/10 sm:hover:from-white/[0.26] sm:hover:via-[#facc15]/[0.26] sm:hover:to-[#facc15]/[0.12] hover:border-[#facc15]/70 active:scale-95 whitespace-nowrap shrink-0"
               title="Synchroniser immédiatement avec l'API Chess.com"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin text-[#facc15]' : ''}`} />
+              <RefreshCw
+                className={`h-3.5 w-3.5 sm:text-[#fde047] sm:drop-shadow-[0_0_6px_rgba(250,204,21,0.45)] ${
+                  isSyncing ? 'animate-spin text-[#facc15]' : ''
+                }`}
+              />
               <span className="hidden sm:inline">{isSyncing ? 'Sync...' : 'Synchroniser'}</span>
             </button>
           )}
@@ -210,7 +219,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenNotificationCenter}
-              className="relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl border border-white/[0.14] bg-white/[0.04] hover:bg-white/[0.1] text-neutral-200 hover:text-[#facc15] transition-all active:scale-95 shrink-0"
+              className="apple-liquid-btn-desktop relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl sm:rounded-2xl border border-white/[0.14] sm:border-white/[0.2] bg-white/[0.04] sm:bg-gradient-to-b sm:from-white/[0.16] sm:via-white/[0.06] sm:to-white/[0.02] hover:bg-white/[0.1] sm:hover:from-white/[0.24] sm:hover:via-white/[0.1] sm:hover:border-white/30 text-neutral-200 hover:text-[#fde047] transition-all active:scale-95 shrink-0"
               title="Centre de notifications"
               aria-label={`Ouvrir les notifications${unreadNotificationsCount > 0 ? ` (${unreadNotificationsCount} non lues)` : ''}`}
             >
@@ -275,16 +284,16 @@ export const Navbar: React.FC<NavbarProps> = ({
             return (
               <button
                 onClick={onOpenNetworkModal}
-                className={`hidden sm:flex h-9 items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-all ${
+                className={`apple-liquid-btn hidden sm:flex h-9 items-center justify-center gap-1.5 rounded-2xl px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 ${
                   !isNetworkOnline
-                    ? 'border-[#ef4444]/40 bg-[#ef4444]/15 text-[#ef4444] hover:bg-[#ef4444]/25'
+                    ? 'apple-liquid-red text-[#fca5a5]'
                     : isJsonDisabled
-                    ? 'border-sky-500/35 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20'
+                    ? 'apple-liquid-sky text-sky-200'
                     : jsonBinStatus === 'error'
-                    ? 'border-[#ef4444]/40 bg-[#ef4444]/15 text-[#ef4444] hover:bg-[#ef4444]/25'
+                    ? 'apple-liquid-red text-[#fca5a5]'
                     : jsonBinStatus === 'synced'
-                    ? 'border-[#10b981]/40 bg-[#10b981]/15 text-[#10b981] hover:bg-[#10b981]/25'
-                    : 'border-[#facc15]/40 bg-[#facc15]/10 text-[#facc15] hover:bg-[#facc15]/20'
+                    ? 'apple-liquid-emerald text-[#6ee7b7]'
+                    : 'apple-liquid-gold text-[#fde047]'
                 }`}
                 title={`Réseau : ${isNetworkOnline ? 'En ligne' : 'Déconnecté'} · JSONBin : ${
                   isJsonDisabled
@@ -299,7 +308,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 } · Dernière MàJ JSONBin : ${formatJsonBinTimestamp(lastJsonBinSyncTime)}`}
               >
                 <Database className="h-3.5 w-3.5 shrink-0" />
-                <span className="hidden md:inline">
+                <span className="hidden md:inline font-mono tabular-nums">
                   {isJsonDisabled
                     ? 'JSONBin (Archivé)'
                     : lastJsonBinSyncTime
@@ -311,10 +320,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                     !isNetworkOnline || (!isJsonDisabled && jsonBinStatus === 'error')
                       ? 'bg-[#ef4444]'
                       : isJsonDisabled
-                      ? 'bg-sky-400'
+                      ? 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.75)]'
                       : jsonBinStatus === 'synced'
-                      ? 'bg-[#10b981] shadow-[0_0_8px_rgba(16,185,129,0.7)]'
-                      : 'bg-[#facc15] shadow-[0_0_8px_rgba(250,204,21,0.7)]'
+                      ? 'bg-[#10b981] shadow-[0_0_8px_rgba(16,185,129,0.75)]'
+                      : 'bg-[#facc15] shadow-[0_0_8px_rgba(250,204,21,0.75)]'
                   }`}
                 />
               </button>
@@ -326,12 +335,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenFirebaseModal}
-              className={`relative hidden sm:flex h-9 items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-all ${
+              className={`apple-liquid-btn relative hidden sm:flex h-9 items-center justify-center gap-1.5 rounded-2xl px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 ${
                 firebaseStatus === 'error' || firebaseStatus === 'offline'
-                  ? 'border-[#ef4444]/40 bg-[#ef4444]/15 text-[#ef4444] hover:bg-[#ef4444]/25'
+                  ? 'apple-liquid-red text-[#fca5a5]'
                   : firebaseStatus === 'synced'
-                  ? 'border-[#10b981]/40 bg-[#10b981]/15 text-[#10b981] hover:bg-[#10b981]/25'
-                  : 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                  ? 'apple-liquid-emerald text-[#6ee7b7]'
+                  : 'apple-liquid-amber text-amber-200'
               }`}
               title={`Firebase : ${
                 firebaseStatus === 'synced'
@@ -352,7 +361,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Flame className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden md:inline">
+              <span className="hidden md:inline font-mono tabular-nums">
                 {lastFirebaseSyncTime ? `Firebase · ${formatJsonBinShortTime(lastFirebaseSyncTime)}` : 'Firebase'}
               </span>
               <span
@@ -360,12 +369,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                   firebaseStatus === 'error' || firebaseStatus === 'offline'
                     ? 'bg-[#ef4444]'
                     : firebaseStatus === 'synced'
-                    ? 'bg-[#10b981] shadow-[0_0_8px_rgba(16,185,129,0.7)]'
-                    : 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]'
+                    ? 'bg-[#10b981] shadow-[0_0_8px_rgba(16,185,129,0.75)]'
+                    : 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]'
                 }`}
               />
               {firebaseIssuesCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-amber-500 text-black text-[9px] font-black leading-none flex items-center justify-center tabular-nums shadow">
+                <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-amber-400 text-black text-[9px] font-black leading-none flex items-center justify-center tabular-nums shadow">
                   {firebaseIssuesCount > 9 ? '9+' : firebaseIssuesCount}
                 </span>
               )}
@@ -378,19 +387,19 @@ export const Navbar: React.FC<NavbarProps> = ({
               {isAdmin ? (
                 <button
                   onClick={onLockAdmin}
-                  className="flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl border border-[#10b981]/40 bg-[#10b981]/15 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-[#10b981] hover:bg-[#10b981]/25 transition-all"
+                  className="apple-liquid-btn-desktop flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border border-[#10b981]/40 sm:border-[#10b981]/45 bg-[#10b981]/15 sm:bg-gradient-to-b sm:from-white/[0.16] sm:via-[#10b981]/[0.19] sm:to-[#10b981]/[0.08] px-2.5 sm:px-3 py-1.5 text-xs font-bold text-[#10b981] sm:text-emerald-200 hover:bg-[#10b981]/25 sm:hover:from-white/[0.22] sm:hover:via-[#10b981]/[0.27] sm:hover:border-emerald-400/65 transition-all active:scale-95 whitespace-nowrap shrink-0"
                   title="Session active. Cliquez pour verrouiller."
                 >
-                  <ShieldCheck className="h-4 w-4 text-[#10b981]" />
-                  <span className="hidden md:inline">Admin</span>
+                  <ShieldCheck className="h-4 w-4 text-[#10b981] sm:text-[#6ee7b7]" />
+                  <span className="hidden md:inline sm:text-white/95">Admin</span>
                 </button>
               ) : (
                 <button
                   onClick={() => onOpenSecurityModal('Espace Administrateur')}
-                  className="flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl border border-[#facc15]/40 bg-[#facc15]/10 px-2 sm:px-2.5 py-1.5 text-xs font-bold text-[#facc15] hover:bg-[#facc15]/20 transition-all shadow-[0_0_12px_rgba(250,204,21,0.15)]"
+                  className="apple-liquid-btn-desktop flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border border-[#facc15]/40 sm:border-[#facc15]/45 bg-[#facc15]/10 sm:bg-gradient-to-b sm:from-white/[0.18] sm:via-[#facc15]/[0.18] sm:to-[#facc15]/[0.07] px-2 sm:px-3 py-1.5 text-xs font-bold text-[#facc15] sm:text-white hover:bg-[#facc15]/20 sm:hover:from-white/[0.25] sm:hover:via-[#facc15]/[0.25] sm:hover:border-[#facc15]/70 transition-all shadow-[0_0_12px_rgba(250,204,21,0.15)] active:scale-95 whitespace-nowrap shrink-0"
                   title="Accès protégé par 2FA Authenticator. Cliquez pour déverrouiller."
                 >
-                  <Lock className="h-3.5 w-3.5 text-[#facc15]" />
+                  <Lock className="h-3.5 w-3.5 text-[#facc15] sm:text-[#fde047]" />
                   <span className="hidden md:inline">2FA</span>
                 </button>
               )}
@@ -408,7 +417,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }
                 setDropdownOpen(!dropdownOpen);
               }}
-              className="flex items-center pl-1 border-l border-neutral-800 hover:opacity-80 transition-opacity active:scale-95"
+              className="flex items-center pl-1 sm:pl-2 border-l border-neutral-800 sm:border-white/[0.14] hover:opacity-90 transition-all active:scale-95"
               title={`Menu du compte : @${username}`}
             >
               {(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar ? (
@@ -416,11 +425,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                   src={(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar}
                   alt={profile?.name || username}
                   referrerPolicy="no-referrer"
-                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-full border border-[#facc15] object-cover shadow-[0_0_10px_rgba(250,204,21,0.25)] shrink-0"
+                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-full border border-[#facc15] sm:border-white/40 object-cover shadow-[0_0_10px_rgba(250,204,21,0.25)] sm:shadow-[0_4px_14px_rgba(0,0,0,0.45),0_0_0_1px_rgba(250,204,21,0.45)] shrink-0"
                 />
               ) : (
                 <div
-                  className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-[#facc15] bg-neutral-900 text-xs font-black text-[#facc15] shrink-0"
+                  className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-[#facc15] sm:border-white/35 bg-neutral-900 sm:bg-white/[0.08] sm:backdrop-blur-md text-xs font-black text-[#facc15] sm:text-[#fde047] shrink-0"
                 >
                   {username.substring(0, 2).toUpperCase()}
                 </div>
@@ -451,22 +460,22 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Tablet Horizontal Navigation Tabs (Hidden on mobile phones because bottom dock is used!) */}
-      <div className="hidden sm:flex lg:hidden overflow-x-auto border-t border-neutral-800 px-3 sm:px-4 py-2 gap-1.5 sm:gap-2 scrollbar-none bg-[#090b10] -webkit-overflow-scrolling-touch">
+      <div className="hidden sm:flex lg:hidden apple-liquid-subbar overflow-x-auto px-3 sm:px-4 py-2 gap-1.5 sm:gap-2 scrollbar-none -webkit-overflow-scrolling-touch">
         {navItems.map((item) => {
           const isActive = currentTab === item.key;
           return (
             <button
               key={item.key}
               onClick={() => handleTabClick(item.key)}
-              className={`flex items-center gap-1.5 min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
+              className={`flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-2xl text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                 isActive
-                  ? 'bg-[#facc15] text-black shadow-md'
-                  : 'text-neutral-300 bg-neutral-900 hover:text-white border border-neutral-800/80'
+                  ? 'apple-liquid-nav-active'
+                  : 'apple-liquid-btn text-neutral-300 hover:text-white'
               }`}
             >
-              {item.icon}
+              <span className={isActive ? 'text-[#fde047]' : 'text-neutral-300'}>{item.icon}</span>
               <span>{item.label}</span>
-              {item.protected && !isAdmin && <Lock className="h-2.5 w-2.5" />}
+              {item.protected && !isAdmin && <Lock className="h-2.5 w-2.5 text-[#fde047]" />}
             </button>
           );
         })}

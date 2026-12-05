@@ -157,25 +157,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       aria-label="Navigation latérale gauche"
-      className={`hidden lg:flex fixed top-0 left-0 bottom-0 z-40 flex-col bg-[#07090e] border-r border-neutral-800/80 transition-all duration-300 ease-in-out shadow-2xl ${
-        isExpanded ? 'w-64' : 'w-20'
+      className={`hidden lg:flex fixed top-2.5 left-2.5 bottom-2.5 z-40 flex-col rounded-[26px] apple-liquid-sidebar transition-[width] duration-300 ease-out ${
+        isExpanded ? 'w-[238px]' : 'w-[66px]'
       }`}
     >
-      {/* Top Header: Open/Close Toggle Button (Zero Logo) */}
-      <div className="flex items-center justify-between p-3 border-b border-neutral-800/80 h-14 shrink-0">
+      {/* Top Specular Glass Rim Sheen */}
+      <div
+        className="pointer-events-none absolute inset-x-6 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/45 to-transparent"
+        aria-hidden="true"
+      />
+
+      {/* Top Header: Open/Close Toggle Button */}
+      <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/[0.1] h-14 shrink-0">
         {isExpanded ? (
           <>
-            <span className="text-xs font-bold uppercase tracking-wider text-neutral-400 pl-1">
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-300/90 pl-1.5">
               Menu
             </span>
             <button
               type="button"
               onClick={onToggleExpanded}
-              className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl border border-neutral-800 bg-neutral-900 text-neutral-300 hover:text-[#facc15] hover:border-[#facc15]/50 transition-all"
+              className="apple-liquid-btn flex items-center gap-1.5 h-8 px-2.5 rounded-xl text-neutral-200 hover:text-[#fde047] whitespace-nowrap shrink-0"
               title="Fermer le menu"
             >
-              <PanelLeftClose className="h-4 w-4 text-[#facc15]" />
-              <span className="text-[11px] font-medium">Fermer</span>
+              <PanelLeftClose className="h-3.5 w-3.5 text-[#facc15]" />
+              <span className="text-[11px] font-semibold">Fermer</span>
             </button>
           </>
         ) : (
@@ -183,7 +189,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onToggleExpanded}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-800 bg-neutral-900 text-[#facc15] hover:border-[#facc15] hover:bg-[#facc15]/10 transition-all shadow-sm"
+              className="apple-liquid-btn flex h-9 w-9 items-center justify-center rounded-xl text-[#fde047] hover:text-white"
               title="Ouvrir le menu"
             >
               <PanelLeftOpen className="h-4 w-4" />
@@ -193,7 +199,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Navigation Links */}
-      <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1 scrollbar-none">
+      <div className="flex-1 overflow-y-auto px-2 py-3 space-y-1.5 scrollbar-none">
         {navItems.map((item) => {
           const isActive = currentTab === item.key;
           return (
@@ -202,33 +208,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={() => handleTabClick(item.key)}
               title={!isExpanded ? item.label : undefined}
-              className={`w-full flex items-center rounded-xl text-xs font-bold transition-all relative group ${
+              className={`w-full flex items-center rounded-2xl text-xs font-semibold transition-all relative group ${
                 isExpanded ? 'gap-3 px-3 py-2.5' : 'justify-center p-2.5'
               } ${
                 isActive
-                  ? 'bg-[#facc15] text-black shadow-md'
-                  : 'text-neutral-300 hover:text-white hover:bg-white/[0.06]'
+                  ? 'apple-liquid-nav-active'
+                  : 'apple-liquid-nav-idle text-neutral-300 hover:text-white'
               }`}
             >
-              <span className={`shrink-0 ${isActive ? 'text-black' : 'text-neutral-400 group-hover:text-white'}`}>
+              <span
+                className={`shrink-0 transition-colors ${
+                  isActive ? 'text-[#fde047] drop-shadow-[0_0_8px_rgba(250,204,21,0.45)]' : 'text-neutral-400 group-hover:text-white'
+                }`}
+              >
                 {item.icon}
               </span>
 
               {isExpanded && (
-                <span className="truncate flex-1 text-left">{item.label}</span>
+                <span className={`truncate flex-1 text-left ${isActive ? 'font-bold text-white' : ''}`}>
+                  {item.label}
+                </span>
               )}
 
               {item.protected && !isAdmin && (
                 <Lock
                   className={`h-3 w-3 shrink-0 ${
-                    isActive ? 'text-black' : 'text-[#facc15]'
+                    isActive ? 'text-[#fde047]' : 'text-[#facc15]/90'
                   } ${!isExpanded ? 'absolute top-1.5 right-1.5' : ''}`}
                 />
               )}
 
-              {/* Floating Tooltip in collapsed mode (docked to right of sidebar) */}
+              {/* Floating Glass Tooltip in collapsed mode */}
               {!isExpanded && (
-                <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-xs text-white whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-xl">
+                <div className="apple-liquid-popover absolute left-full ml-3.5 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl text-xs font-semibold text-white whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
                   {item.label}
                   {item.protected && !isAdmin && ' (2FA)'}
                 </div>
@@ -238,17 +250,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
       </div>
 
-        {/* Action Controls Section: Sync, JSONBin, 2FA (Owner Mode) */}
-      <div className="border-t border-neutral-800/80 p-2.5 space-y-2 bg-[#090c12]/60">
-
+      {/* Action Controls Section: Sync, JSONBin, Firebase, 2FA */}
+      <div className="apple-liquid-dock-well p-2.5 space-y-2">
         {/* Spectator Mode Indicator */}
         {isSpectator && (
           <div
-            className={`w-full flex items-center rounded-xl font-bold text-xs border border-sky-500/40 bg-sky-500/10 text-sky-400 ${
+            className={`apple-liquid-btn apple-liquid-sky w-full flex items-center rounded-2xl font-bold text-xs text-sky-300 ${
               isExpanded ? 'gap-2.5 px-3 py-2' : 'justify-center p-2.5'
             }`}
           >
-            <span className="h-2 w-2 rounded-full bg-sky-400 shrink-0" />
+            <span className="h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)] shrink-0" />
             {isExpanded && <span className="text-[11px] truncate font-sans">Mode Spectateur</span>}
           </div>
         )}
@@ -256,12 +267,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Read-Only Google Viewer Indicator */}
         {!isSpectator && isReadOnlyViewer && (
           <div
-            className={`w-full flex items-center rounded-xl font-bold text-xs border border-sky-500/35 bg-sky-500/10 text-sky-300 ${
+            className={`apple-liquid-btn apple-liquid-sky w-full flex items-center rounded-2xl font-bold text-xs text-sky-200 ${
               isExpanded ? 'gap-2.5 px-3 py-2' : 'justify-center p-2.5'
             }`}
             title="Mode Lecture seule — Consultation en direct sans droit de modification"
           >
-            <span className="h-2 w-2 rounded-full bg-sky-400 shrink-0" />
+            <span className="h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)] shrink-0" />
             {isExpanded && <span className="text-[11px] truncate font-sans">Lecture seule</span>}
           </div>
         )}
@@ -273,14 +284,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onSync}
             disabled={isSyncing}
             title="Synchroniser immédiatement avec l'API Chess.com"
-            className={`w-full flex items-center rounded-xl font-bold text-xs transition-all active:scale-95 disabled:opacity-50 border ${
+            className={`apple-liquid-btn apple-liquid-gold w-full flex items-center rounded-2xl font-bold text-xs disabled:opacity-50 ${
               isExpanded
-                ? 'gap-2.5 px-3 py-2.5 bg-neutral-900 border-[#facc15]/40 hover:border-[#facc15] hover:bg-[#facc15]/10 text-white'
-                : 'justify-center p-2.5 bg-neutral-900 border-neutral-800 hover:border-[#facc15] text-[#facc15]'
+                ? 'gap-2.5 px-3 py-2.5 text-white'
+                : 'justify-center p-2.5 text-[#fde047]'
             }`}
           >
             <RefreshCw
-              className={`h-4 w-4 shrink-0 text-[#facc15] ${
+              className={`h-4 w-4 shrink-0 text-[#fde047] drop-shadow-[0_0_6px_rgba(250,204,21,0.45)] ${
                 isSyncing ? 'animate-spin' : ''
               }`}
             />
@@ -289,7 +300,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span className="text-white font-bold">
                   {isSyncing ? 'Sync...' : 'Synchroniser'}
                 </span>
-                <span className="text-[10px] font-mono text-neutral-400">
+                <span className="text-[10px] font-mono text-neutral-300/90 tabular-nums">
                   {formattedSyncTime ? `Dernière : ${formattedSyncTime}` : 'Non synchronisé'}
                 </span>
               </div>
@@ -298,82 +309,83 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         {/* 2. JSONBin & Network Status (Strictly Admin 2FA Only) */}
-        {isAdmin && !isSpectator && !isReadOnlyViewer && (
-          <button
-            type="button"
-            onClick={onOpenNetworkModal}
-            title={`Réseau : ${isNetworkOnline ? 'En ligne' : 'Déconnecté'} · JSONBin : ${
-              JSONBIN_TEMPORARILY_DISABLED || jsonBinStatus === 'disabled'
-                ? 'Archivé (Firebase Actif)'
-                : jsonBinStatus === 'synced'
-                ? 'Synchronisé'
-                : jsonBinStatus === 'error'
-                ? 'Erreur'
-                : jsonBinStatus === 'syncing'
-                ? 'Synchro...'
-                : 'En attente'
-            } · Dernière MàJ : ${formatJsonBinTimestamp(lastJsonBinSyncTime)}`}
-            className={`w-full flex items-center rounded-xl font-bold text-xs transition-all border ${
-              isExpanded
-                ? 'gap-2.5 px-3 py-2 bg-black/40 hover:bg-neutral-900/90'
-                : 'justify-center p-2.5 bg-black/40 hover:bg-neutral-900/90'
-            } ${
-              !isNetworkOnline || jsonBinStatus === 'error'
-                ? 'border-[#ef4444]/40 text-[#ef4444]'
-                : JSONBIN_TEMPORARILY_DISABLED || jsonBinStatus === 'disabled'
-                ? 'border-amber-500/40 text-amber-300'
-                : jsonBinStatus === 'synced'
-                ? 'border-[#10b981]/40 text-[#10b981]'
-                : 'border-[#facc15]/40 text-[#facc15]'
-            }`}
-          >
-            <Database className="h-4 w-4 shrink-0" />
-            {isExpanded && (
-              <div className="flex-1 flex items-center justify-between text-left leading-tight min-w-0">
-                <div className="flex flex-col min-w-0">
-                  <span className="text-neutral-200">Cache JSONBin</span>
-                  <span className="text-[10px] font-mono text-neutral-400 truncate">
-                    {JSONBIN_TEMPORARILY_DISABLED || jsonBinStatus === 'disabled'
-                      ? 'Firebase Principal'
-                      : lastJsonBinSyncTime
-                      ? `MàJ : ${formatJsonBinShortTime(lastJsonBinSyncTime)}`
-                      : 'Jamais MàJ'}
+        {isAdmin && !isSpectator && !isReadOnlyViewer && (() => {
+          const isJsonDisabled = JSONBIN_TEMPORARILY_DISABLED || jsonBinStatus === 'disabled';
+          return (
+            <button
+              type="button"
+              onClick={onOpenNetworkModal}
+              title={`Réseau : ${isNetworkOnline ? 'En ligne' : 'Déconnecté'} · JSONBin : ${
+                isJsonDisabled
+                  ? 'Archivé (Firebase Actif)'
+                  : jsonBinStatus === 'synced'
+                  ? 'Synchronisé'
+                  : jsonBinStatus === 'error'
+                  ? 'Erreur'
+                  : jsonBinStatus === 'syncing'
+                  ? 'Synchro...'
+                  : 'En attente'
+              } · Dernière MàJ : ${formatJsonBinTimestamp(lastJsonBinSyncTime)}`}
+              className={`apple-liquid-btn w-full flex items-center rounded-2xl font-bold text-xs ${
+                isExpanded ? 'gap-2.5 px-3 py-2' : 'justify-center p-2.5'
+              } ${
+                !isNetworkOnline || (!isJsonDisabled && jsonBinStatus === 'error')
+                  ? 'apple-liquid-red text-[#fca5a5]'
+                  : isJsonDisabled
+                  ? 'apple-liquid-sky text-sky-200'
+                  : jsonBinStatus === 'synced'
+                  ? 'apple-liquid-emerald text-[#6ee7b7]'
+                  : 'apple-liquid-gold text-[#fde047]'
+              }`}
+            >
+              <Database className="h-4 w-4 shrink-0" />
+              {isExpanded && (
+                <div className="flex-1 flex items-center justify-between text-left leading-tight min-w-0 gap-1.5">
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-white/95 font-semibold truncate">Cache JSONBin</span>
+                    <span className="text-[10px] font-mono text-neutral-300/80 truncate tabular-nums">
+                      {isJsonDisabled
+                        ? 'Firebase Principal'
+                        : lastJsonBinSyncTime
+                        ? `MàJ : ${formatJsonBinShortTime(lastJsonBinSyncTime)}`
+                        : 'Jamais MàJ'}
+                    </span>
+                  </div>
+                  <span
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg border text-[10px] font-mono shrink-0 backdrop-blur-sm ${
+                      !isNetworkOnline || (!isJsonDisabled && jsonBinStatus === 'error')
+                        ? 'bg-[#ef4444]/20 border-[#ef4444]/35 text-red-200'
+                        : isJsonDisabled
+                        ? 'bg-sky-500/20 border-sky-400/35 text-sky-200'
+                        : jsonBinStatus === 'synced'
+                        ? 'bg-[#10b981]/20 border-[#10b981]/35 text-emerald-200'
+                        : 'bg-[#facc15]/20 border-[#facc15]/35 text-yellow-200'
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        !isNetworkOnline || (!isJsonDisabled && jsonBinStatus === 'error')
+                          ? 'bg-[#ef4444]'
+                          : isJsonDisabled
+                          ? 'bg-sky-400'
+                          : jsonBinStatus === 'synced'
+                          ? 'bg-[#10b981]'
+                          : 'bg-[#facc15]'
+                      }`}
+                    />
+                    {isJsonDisabled
+                      ? 'Pause'
+                      : jsonBinStatus === 'error'
+                      ? 'Err'
+                      : jsonBinStatus === 'synced'
+                      ? 'OK'
+                      : 'Sync'}
                   </span>
                 </div>
-                <span
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono shrink-0 ${
-                    JSONBIN_TEMPORARILY_DISABLED || jsonBinStatus === 'disabled'
-                      ? 'bg-amber-500/20 text-amber-300'
-                      : jsonBinStatus === 'error'
-                      ? 'bg-[#ef4444]/20 text-[#ef4444]'
-                      : jsonBinStatus === 'synced'
-                      ? 'bg-[#10b981]/20 text-[#10b981]'
-                      : 'bg-[#facc15]/20 text-[#facc15]'
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      JSONBIN_TEMPORARILY_DISABLED || jsonBinStatus === 'disabled'
-                        ? 'bg-amber-400'
-                        : jsonBinStatus === 'error'
-                        ? 'bg-[#ef4444]'
-                        : jsonBinStatus === 'synced'
-                        ? 'bg-[#10b981]'
-                        : 'bg-[#facc15]'
-                    }`}
-                  />
-                  {JSONBIN_TEMPORARILY_DISABLED || jsonBinStatus === 'disabled'
-                    ? 'Pause'
-                    : jsonBinStatus === 'error'
-                    ? 'Err'
-                    : jsonBinStatus === 'synced'
-                    ? 'OK'
-                    : 'Sync'}
-                </span>
-              </div>
-            )}
-          </button>
-        )}
+              )}
+            </button>
+          );
+        })()}
 
         {/* 2b. Firebase Cloud & Diagnostics Status (Strictly Admin 2FA Only) */}
         {isAdmin && !isSpectator && !isReadOnlyViewer && onOpenFirebaseModal && (
@@ -395,24 +407,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
             } · Dernière MàJ : ${formatJsonBinTimestamp(lastFirebaseSyncTime)}${
               firebaseIssuesCount > 0 ? ` · ${firebaseIssuesCount} problème(s)` : ''
             }`}
-            className={`relative w-full flex items-center rounded-xl font-bold text-xs transition-all border ${
-              isExpanded
-                ? 'gap-2.5 px-3 py-2 bg-black/40 hover:bg-neutral-900/90'
-                : 'justify-center p-2.5 bg-black/40 hover:bg-neutral-900/90'
+            className={`apple-liquid-btn relative w-full flex items-center rounded-2xl font-bold text-xs ${
+              isExpanded ? 'gap-2.5 px-3 py-2' : 'justify-center p-2.5'
             } ${
               firebaseStatus === 'error' || firebaseStatus === 'offline'
-                ? 'border-[#ef4444]/40 text-[#ef4444]'
+                ? 'apple-liquid-red text-[#fca5a5]'
                 : firebaseStatus === 'synced'
-                ? 'border-[#10b981]/40 text-[#10b981]'
-                : 'border-amber-500/40 text-amber-300'
+                ? 'apple-liquid-emerald text-[#6ee7b7]'
+                : 'apple-liquid-amber text-amber-200'
             }`}
           >
             <Flame className="h-4 w-4 shrink-0" />
             {isExpanded ? (
-              <div className="flex-1 flex items-center justify-between text-left leading-tight min-w-0">
+              <div className="flex-1 flex items-center justify-between text-left leading-tight min-w-0 gap-1.5">
                 <div className="flex flex-col min-w-0">
-                  <span className="text-neutral-200">Firebase Cloud</span>
-                  <span className="text-[10px] font-mono text-neutral-400 truncate">
+                  <span className="text-white/95 font-semibold truncate">Firebase Cloud</span>
+                  <span className="text-[10px] font-mono text-neutral-300/80 truncate tabular-nums">
                     {lastFirebaseSyncTime
                       ? `MàJ : ${formatJsonBinShortTime(lastFirebaseSyncTime)}`
                       : firebaseStatus === 'blocked'
@@ -421,12 +431,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </span>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono shrink-0 ${
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg border text-[10px] font-mono shrink-0 backdrop-blur-sm ${
                     firebaseStatus === 'error' || firebaseStatus === 'offline'
-                      ? 'bg-[#ef4444]/20 text-[#ef4444]'
+                      ? 'bg-[#ef4444]/20 border-[#ef4444]/35 text-red-200'
                       : firebaseStatus === 'synced' && firebaseIssuesCount === 0
-                      ? 'bg-[#10b981]/20 text-[#10b981]'
-                      : 'bg-amber-500/20 text-amber-300'
+                      ? 'bg-[#10b981]/20 border-[#10b981]/35 text-emerald-200'
+                      : 'bg-amber-500/20 border-amber-400/35 text-amber-200'
                   }`}
                 >
                   <span
@@ -455,7 +465,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             ) : (
               firebaseIssuesCount > 0 && (
-                <span className="absolute top-1 right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-amber-500 text-black text-[9px] font-black flex items-center justify-center tabular-nums">
+                <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-0.5 rounded-full bg-amber-400 text-black text-[9px] font-black flex items-center justify-center tabular-nums shadow">
                   {firebaseIssuesCount > 9 ? '9+' : firebaseIssuesCount}
                 </span>
               )
@@ -471,15 +481,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 onClick={onLockAdmin}
                 title="Session active. Cliquez pour verrouiller."
-                className={`w-full flex items-center rounded-xl font-bold text-xs transition-all border border-[#10b981]/40 bg-[#10b981]/15 text-[#10b981] hover:bg-[#10b981]/25 ${
+                className={`apple-liquid-btn apple-liquid-emerald w-full flex items-center rounded-2xl font-bold text-xs text-[#6ee7b7] ${
                   isExpanded ? 'gap-2 px-3 py-2' : 'justify-center p-2.5'
                 }`}
               >
                 <ShieldCheck className="h-4 w-4 shrink-0" />
                 {isExpanded && (
                   <div className="flex-1 flex items-center justify-between">
-                    <span>Admin</span>
-                    <span className="text-[10px] underline">Verrouiller</span>
+                    <span className="text-white/95">Admin</span>
+                    <span className="text-[10px] text-emerald-200 underline decoration-emerald-300/60">
+                      Verrouiller
+                    </span>
                   </div>
                 )}
               </button>
@@ -488,15 +500,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 onClick={() => onOpenSecurityModal('Espace Administrateur')}
                 title="Accès protégé par 2FA Authenticator. Cliquez pour déverrouiller."
-                className={`w-full flex items-center rounded-xl font-bold text-xs transition-all border border-[#facc15]/40 bg-[#facc15]/10 text-[#facc15] hover:bg-[#facc15]/20 ${
+                className={`apple-liquid-btn apple-liquid-gold w-full flex items-center rounded-2xl font-bold text-xs text-[#fde047] ${
                   isExpanded ? 'gap-2 px-3 py-2' : 'justify-center p-2.5'
                 }`}
               >
                 <Lock className="h-4 w-4 shrink-0" />
                 {isExpanded && (
                   <div className="flex-1 flex items-center justify-between">
-                    <span>2FA</span>
-                    <span className="text-[10px] text-[#facc15]">Déverrouiller</span>
+                    <span className="text-white/95">2FA</span>
+                    <span className="text-[10px] text-[#fde047]">Déverrouiller</span>
                   </div>
                 )}
               </button>
@@ -506,34 +518,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* User Account Footer with Dropdown Menu */}
-      <div className="relative border-t border-neutral-800/80">
+      <div className="relative border-t border-white/[0.1] p-1.5">
         <button
           type="button"
           onClick={() => setDropdownOpen(!dropdownOpen)}
           title="Ouvrir le menu déroulant de votre compte"
-          className="p-3 flex items-center gap-2.5 bg-[#07090e] hover:bg-neutral-900/60 transition-colors w-full text-left group"
+          className={`apple-liquid-nav-idle p-2 flex items-center gap-2.5 rounded-[18px] w-full text-left group ${
+            !isExpanded ? 'justify-center' : ''
+          }`}
         >
           {(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar ? (
             <img
               src={(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar}
               alt={profile?.name || username}
               referrerPolicy="no-referrer"
-              className="h-8 w-8 rounded-full border border-[#facc15] object-cover shrink-0 group-hover:scale-105 transition-transform"
+              className="h-8 w-8 rounded-full border border-[#facc15]/80 object-cover shrink-0 group-hover:scale-105 transition-transform shadow-[0_0_12px_rgba(250,204,21,0.22)]"
             />
           ) : (
-            <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#facc15] bg-neutral-900 text-xs font-black text-[#facc15] shrink-0 group-hover:scale-105 transition-transform">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#facc15]/80 bg-white/[0.08] text-xs font-black text-[#fde047] shrink-0 group-hover:scale-105 transition-transform">
               {username.substring(0, 2).toUpperCase()}
             </div>
           )}
 
           {isExpanded && (
             <div className="flex flex-col leading-tight min-w-0 flex-1">
-              <span className="text-xs font-bold text-white truncate group-hover:text-[#facc15] transition-colors">
+              <span className="text-xs font-bold text-white truncate group-hover:text-[#fde047] transition-colors">
                 {isReadOnlyViewer
                   ? googleUserInfo?.customName || googleUserInfo?.displayName || profile?.name || username
                   : profile?.name || username}
               </span>
-              <span className="text-[10px] font-mono text-neutral-400 truncate">
+              <span className="text-[10px] font-mono text-neutral-300/80 truncate">
                 {isReadOnlyViewer ? googleUserInfo?.email || 'Lecture seule' : `@${username}`}
               </span>
             </div>
