@@ -158,11 +158,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-30 w-full border-b border-neutral-800 bg-[#07090e] sm:border-b-0 apple-liquid-navbar transition-all overflow-x-clip">
-      {/* Desktop Top Specular Glass Rim */}
-      <div
-        className="hidden sm:block pointer-events-none absolute inset-x-12 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/30 to-transparent"
-        aria-hidden="true"
-      />
       <div className="w-full flex h-14 sm:h-16 items-center justify-between gap-1.5 sm:gap-4 px-2 sm:px-6 lg:px-8">
         {/* Brand identity: Minimalist King Crown + Rising Elo Arrow */}
         <button
@@ -180,7 +175,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
           {/* Spectator Mode Indicator */}
           {isSpectator && (
-            <div className="apple-liquid-btn-desktop flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border border-sky-500/40 sm:border-sky-400/45 bg-sky-500/15 sm:bg-gradient-to-b sm:from-white/[0.16] sm:via-sky-400/[0.18] sm:to-sky-400/[0.07] px-2 sm:px-3 text-xs font-bold text-sky-400 sm:text-sky-200 whitespace-nowrap">
+            <div className="apple-liquid-btn-desktop flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border border-sky-500/40 sm:border-sky-400/30 bg-sky-500/15 sm:bg-sky-400/[0.11] px-2 sm:px-3 text-xs font-bold text-sky-400 sm:text-sky-200 whitespace-nowrap">
               <Eye className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Spectateur (Lecture Seule)</span>
             </div>
@@ -189,7 +184,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Read-Only Google Viewer Indicator */}
           {!isSpectator && isReadOnlyViewer && (
             <div
-              className="apple-liquid-btn-desktop flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border border-sky-500/35 sm:border-sky-400/45 bg-sky-500/10 sm:bg-gradient-to-b sm:from-white/[0.16] sm:via-sky-400/[0.18] sm:to-sky-400/[0.07] px-2 sm:px-3 text-xs font-bold text-sky-300 sm:text-sky-200 whitespace-nowrap"
+              className="apple-liquid-btn-desktop flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border border-sky-500/35 sm:border-sky-400/30 bg-sky-500/10 sm:bg-sky-400/[0.11] px-2 sm:px-3 text-xs font-bold text-sky-300 sm:text-sky-200 whitespace-nowrap"
               title="Compte Google connecté en lecture seule — Aucune modification possible"
             >
               <Eye className="h-3.5 w-3.5" />
@@ -202,11 +197,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={handleSyncClick}
               disabled={isSyncing}
-              className="apple-liquid-btn-desktop flex h-8 min-w-[32px] sm:h-9 sm:w-auto items-center justify-center gap-2 rounded-xl sm:rounded-2xl px-2 sm:px-3.5 py-1.5 text-xs font-bold transition-all disabled:opacity-50 border border-[#facc15]/40 sm:border-[#facc15]/45 bg-neutral-900 sm:bg-gradient-to-b sm:from-white/[0.20] sm:via-[#facc15]/[0.18] sm:to-[#facc15]/[0.07] text-[#facc15] sm:text-white hover:bg-[#facc15]/10 sm:hover:from-white/[0.26] sm:hover:via-[#facc15]/[0.26] sm:hover:to-[#facc15]/[0.12] hover:border-[#facc15]/70 active:scale-95 whitespace-nowrap shrink-0"
+              className="apple-liquid-btn-desktop flex h-8 min-w-[32px] sm:h-9 sm:w-auto items-center justify-center gap-2 rounded-xl sm:rounded-2xl px-2 sm:px-3.5 py-1.5 text-xs font-bold transition-all disabled:opacity-50 border border-[#facc15]/40 sm:border-[#facc15]/30 bg-neutral-900 sm:bg-[#facc15]/[0.11] text-[#facc15] sm:text-white hover:bg-[#facc15]/10 sm:hover:bg-[#facc15]/[0.17] hover:border-[#facc15]/50 active:scale-95 whitespace-nowrap shrink-0"
               title="Synchroniser immédiatement avec l'API Chess.com"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 sm:text-[#fde047] sm:drop-shadow-[0_0_6px_rgba(250,204,21,0.45)] ${
+                className={`h-3.5 w-3.5 sm:text-[#fde047] ${
                   isSyncing ? 'animate-spin text-[#facc15]' : ''
                 }`}
               />
@@ -219,7 +214,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenNotificationCenter}
-              className="apple-liquid-btn-desktop relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl sm:rounded-2xl border border-white/[0.14] sm:border-white/[0.2] bg-white/[0.04] sm:bg-gradient-to-b sm:from-white/[0.16] sm:via-white/[0.06] sm:to-white/[0.02] hover:bg-white/[0.1] sm:hover:from-white/[0.24] sm:hover:via-white/[0.1] sm:hover:border-white/30 text-neutral-200 hover:text-[#fde047] transition-all active:scale-95 shrink-0"
+              className="apple-liquid-btn-desktop relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl sm:rounded-2xl border border-white/[0.14] sm:border-white/[0.12] bg-white/[0.04] sm:bg-white/[0.05] hover:bg-white/[0.1] sm:hover:bg-white/[0.09] sm:hover:border-white/20 text-neutral-200 hover:text-[#fde047] transition-all active:scale-95 shrink-0"
               title="Centre de notifications"
               aria-label={`Ouvrir les notifications${unreadNotificationsCount > 0 ? ` (${unreadNotificationsCount} non lues)` : ''}`}
             >
@@ -320,10 +315,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                     !isNetworkOnline || (!isJsonDisabled && jsonBinStatus === 'error')
                       ? 'bg-[#ef4444]'
                       : isJsonDisabled
-                      ? 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.75)]'
+                      ? 'bg-sky-400'
                       : jsonBinStatus === 'synced'
-                      ? 'bg-[#10b981] shadow-[0_0_8px_rgba(16,185,129,0.75)]'
-                      : 'bg-[#facc15] shadow-[0_0_8px_rgba(250,204,21,0.75)]'
+                      ? 'bg-[#10b981]'
+                      : 'bg-[#facc15]'
                   }`}
                 />
               </button>
@@ -369,8 +364,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   firebaseStatus === 'error' || firebaseStatus === 'offline'
                     ? 'bg-[#ef4444]'
                     : firebaseStatus === 'synced'
-                    ? 'bg-[#10b981] shadow-[0_0_8px_rgba(16,185,129,0.75)]'
-                    : 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]'
+                    ? 'bg-[#10b981]'
+                    : 'bg-amber-400'
                 }`}
               />
               {firebaseIssuesCount > 0 && (
@@ -387,7 +382,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               {isAdmin ? (
                 <button
                   onClick={onLockAdmin}
-                  className="apple-liquid-btn-desktop flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border border-[#10b981]/40 sm:border-[#10b981]/45 bg-[#10b981]/15 sm:bg-gradient-to-b sm:from-white/[0.16] sm:via-[#10b981]/[0.19] sm:to-[#10b981]/[0.08] px-2.5 sm:px-3 py-1.5 text-xs font-bold text-[#10b981] sm:text-emerald-200 hover:bg-[#10b981]/25 sm:hover:from-white/[0.22] sm:hover:via-[#10b981]/[0.27] sm:hover:border-emerald-400/65 transition-all active:scale-95 whitespace-nowrap shrink-0"
+                  className="apple-liquid-btn-desktop flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border border-[#10b981]/40 sm:border-[#10b981]/30 bg-[#10b981]/15 sm:bg-[#10b981]/[0.12] px-2.5 sm:px-3 py-1.5 text-xs font-bold text-[#10b981] sm:text-emerald-200 hover:bg-[#10b981]/25 sm:hover:bg-[#10b981]/[0.18] sm:hover:border-emerald-400/45 transition-all active:scale-95 whitespace-nowrap shrink-0"
                   title="Session active. Cliquez pour verrouiller."
                 >
                   <ShieldCheck className="h-4 w-4 text-[#10b981] sm:text-[#6ee7b7]" />
@@ -396,7 +391,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               ) : (
                 <button
                   onClick={() => onOpenSecurityModal('Espace Administrateur')}
-                  className="apple-liquid-btn-desktop flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border border-[#facc15]/40 sm:border-[#facc15]/45 bg-[#facc15]/10 sm:bg-gradient-to-b sm:from-white/[0.18] sm:via-[#facc15]/[0.18] sm:to-[#facc15]/[0.07] px-2 sm:px-3 py-1.5 text-xs font-bold text-[#facc15] sm:text-white hover:bg-[#facc15]/20 sm:hover:from-white/[0.25] sm:hover:via-[#facc15]/[0.25] sm:hover:border-[#facc15]/70 transition-all shadow-[0_0_12px_rgba(250,204,21,0.15)] active:scale-95 whitespace-nowrap shrink-0"
+                  className="apple-liquid-btn-desktop flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border border-[#facc15]/40 sm:border-[#facc15]/30 bg-[#facc15]/10 sm:bg-[#facc15]/[0.11] px-2 sm:px-3 py-1.5 text-xs font-bold text-[#facc15] sm:text-white hover:bg-[#facc15]/20 sm:hover:bg-[#facc15]/[0.17] sm:hover:border-[#facc15]/45 transition-all active:scale-95 whitespace-nowrap shrink-0"
                   title="Accès protégé par 2FA Authenticator. Cliquez pour déverrouiller."
                 >
                   <Lock className="h-3.5 w-3.5 text-[#facc15] sm:text-[#fde047]" />
@@ -417,7 +412,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }
                 setDropdownOpen(!dropdownOpen);
               }}
-              className="flex items-center pl-1 sm:pl-2 border-l border-neutral-800 sm:border-white/[0.14] hover:opacity-90 transition-all active:scale-95"
+              className="flex items-center pl-1 sm:pl-2 border-l border-neutral-800 sm:border-white/[0.1] hover:opacity-90 transition-all active:scale-95"
               title={`Menu du compte : @${username}`}
             >
               {(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar ? (
@@ -425,11 +420,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                   src={(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar}
                   alt={profile?.name || username}
                   referrerPolicy="no-referrer"
-                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-full border border-[#facc15] sm:border-white/40 object-cover shadow-[0_0_10px_rgba(250,204,21,0.25)] sm:shadow-[0_4px_14px_rgba(0,0,0,0.45),0_0_0_1px_rgba(250,204,21,0.45)] shrink-0"
+                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-full border border-[#facc15] sm:border-white/25 object-cover shadow-[0_0_10px_rgba(250,204,21,0.2)] shrink-0"
                 />
               ) : (
                 <div
-                  className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-[#facc15] sm:border-white/35 bg-neutral-900 sm:bg-white/[0.08] sm:backdrop-blur-md text-xs font-black text-[#facc15] sm:text-[#fde047] shrink-0"
+                  className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-[#facc15] sm:border-white/25 bg-neutral-900 sm:bg-white/[0.06] text-xs font-black text-[#facc15] sm:text-[#fde047] shrink-0"
                 >
                   {username.substring(0, 2).toUpperCase()}
                 </div>

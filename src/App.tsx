@@ -24,7 +24,7 @@ import { NotificationToast, ToastMessage } from './components/NotificationToast'
 import { MonthlyObjectiveCard } from './components/MonthlyObjectiveCard';
 import { NetworkAndJsonBinModal } from './components/NetworkAndJsonBinModal';
 import { FirebaseSyncModal } from './components/FirebaseSyncModal';
-import { Sidebar } from './components/Sidebar';
+import { Sidebar, SidebarDockConfig } from './components/Sidebar';
 import { SecurityModal } from './components/SecurityModal';
 import { SettingsView } from './components/SettingsView';
 import { SyncLog } from './components/SyncLog';
@@ -299,6 +299,35 @@ export default function App() {
       } catch {}
       return next;
     });
+  }, []);
+
+  // Desktop Sidebar Drag & Drop Dock / Floating position persistence
+  const [sidebarDock, setSidebarDock] = useState<SidebarDockConfig>(() => {
+    if (typeof window === 'undefined') return { mode: 'left', x: 10, y: 10 };
+    try {
+      const raw = localStorage.getItem('roadto2000_sidebar_dock_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<SidebarDockConfig>;
+        if (
+          parsed &&
+          (parsed.mode === 'left' || parsed.mode === 'right' || parsed.mode === 'floating')
+        ) {
+          return {
+            mode: parsed.mode,
+            x: typeof parsed.x === 'number' ? parsed.x : 10,
+            y: typeof parsed.y === 'number' ? parsed.y : 10,
+          };
+        }
+      }
+    } catch {}
+    return { mode: 'left', x: 10, y: 10 };
+  });
+
+  const handleChangeSidebarDock = useCallback((next: SidebarDockConfig) => {
+    setSidebarDock(next);
+    try {
+      localStorage.setItem('roadto2000_sidebar_dock_v1', JSON.stringify(next));
+    } catch {}
   }, []);
 
   // Strictly lock theme to base dark theme across the entire app
@@ -1993,7 +2022,15 @@ export default function App() {
   return (
     <div
       className={`min-h-screen bg-[#07090e] text-neutral-100 flex flex-col font-sans transition-all duration-300 relative selection:bg-[#facc15]/30 selection:text-white ${
-        isSidebarExpanded ? 'lg:pl-64' : 'lg:pl-20'
+        sidebarDock.mode === 'left'
+          ? isSidebarExpanded
+            ? 'lg:pl-64'
+            : 'lg:pl-20'
+          : sidebarDock.mode === 'right'
+          ? isSidebarExpanded
+            ? 'lg:pr-64'
+            : 'lg:pr-20'
+          : ''
       }`}
     >
       {/* Subtle Ambient Lighting in deep carbon and yellow tones */}
@@ -2037,6 +2074,8 @@ export default function App() {
         sessionExpiresAt={effectiveSessionExpiresAt}
         hasAdminAccess={hasAdminAccess}
         onQuickSwitchAccount={handleQuickSwitchAccount}
+        dockConfig={sidebarDock}
+        onChangeDockConfig={handleChangeSidebarDock}
       />
 
       {/* Top Bar Navigation (with Quick Switcher & Account Dropdown) */}

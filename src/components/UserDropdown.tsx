@@ -41,7 +41,7 @@ interface UserDropdownProps {
   onOpenSecurityModal?: (title?: string) => void;
   onLockAdmin?: () => void;
   sessionExpiresAt?: number;
-  placement?: 'bottom-right' | 'top-right' | 'sidebar-bottom';
+  placement?: 'bottom-right' | 'top-right' | 'sidebar-bottom' | 'sidebar-bottom-right';
 }
 
 export const UserDropdown: React.FC<UserDropdownProps> = ({
@@ -120,6 +120,8 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
   let positionClasses = 'right-0 top-full mt-2';
   if (placement === 'sidebar-bottom') {
     positionClasses = 'left-0 bottom-full mb-2 w-72 sm:w-80';
+  } else if (placement === 'sidebar-bottom-right') {
+    positionClasses = 'right-0 bottom-full mb-2 w-72 sm:w-80';
   } else if (placement === 'top-right') {
     positionClasses = 'right-0 bottom-full mb-2';
   }
@@ -134,10 +136,6 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
         className={`apple-liquid-popover absolute ${positionClasses} z-50 w-72 sm:w-80 rounded-[24px] overflow-hidden animate-in fade-in zoom-in-95 duration-150 text-left`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div
-          className="pointer-events-none absolute inset-x-6 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/45 to-transparent"
-          aria-hidden="true"
-        />
         {/* Header minimal info */}
         <div className="relative p-4 border-b border-white/[0.1] bg-sky-500/[0.08]">
           <div className="flex items-center gap-3">
@@ -219,10 +217,6 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
         className={`apple-liquid-popover absolute ${positionClasses} z-50 w-80 rounded-[24px] overflow-hidden animate-in fade-in zoom-in-95 duration-150 text-left`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div
-          className="pointer-events-none absolute inset-x-6 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/45 to-transparent"
-          aria-hidden="true"
-        />
         <div className="relative p-4 border-b border-white/[0.1] bg-white/[0.03]">
           <div className="flex items-center gap-3">
             {avatarUrl ? (
@@ -327,96 +321,92 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
   // 2. FULL AUTHORIZED USER DROPDOWN (CONNECTED)
   // ========================================================
   return (
-    <div
-      ref={dropdownRef}
-      className={`apple-liquid-popover absolute ${positionClasses} z-50 w-80 sm:w-88 rounded-[24px] overflow-hidden animate-in fade-in zoom-in-95 duration-150 text-left`}
-      onClick={(e) => e.stopPropagation()}
-    >
       <div
-        className="pointer-events-none absolute inset-x-6 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/45 to-transparent z-20"
-        aria-hidden="true"
-      />
-      {/* 1. Header Profile Banner with Blurred Photo Background & Base Info */}
-      <div className="relative p-4.5 border-b border-white/[0.1] overflow-hidden">
-        {profile?.avatar ? (
-          <div
-            className="absolute inset-0 bg-cover bg-center blur-xl scale-125 opacity-25 pointer-events-none transition-all"
-            style={{ backgroundImage: `url(${profile.avatar})` }}
-          />
-        ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-[#facc15]/15 via-transparent to-transparent pointer-events-none" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0c121e]/35 via-[#0a0f1a]/65 to-[#090d16]/85" />
+        ref={dropdownRef}
+        className={`apple-liquid-popover absolute ${positionClasses} z-50 w-80 sm:w-88 rounded-[24px] overflow-hidden animate-in fade-in zoom-in-95 duration-150 text-left`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* 1. Header Profile Banner with Blurred Photo Background & Base Info */}
+        <div className="relative p-4.5 border-b border-white/[0.08] overflow-hidden">
+          {profile?.avatar ? (
+            <div
+              className="absolute inset-0 bg-cover bg-center blur-xl scale-125 opacity-20 pointer-events-none transition-all"
+              style={{ backgroundImage: `url(${profile.avatar})` }}
+            />
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-[#facc15]/10 via-transparent to-transparent pointer-events-none" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0c121e]/55 via-[#0a0f1a]/80 to-[#090d16]/95" />
 
-        <div className="relative z-10 space-y-3">
-          <div className="flex items-center gap-3">
-            {profile?.avatar ? (
-              <img
-                src={profile.avatar}
-                alt={profile.name || username}
-                referrerPolicy="no-referrer"
-                className="h-12 w-12 rounded-2xl border-2 border-[#facc15]/90 object-cover shadow-[0_0_15px_rgba(250,204,21,0.3)] shrink-0"
-              />
-            ) : (
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-[#facc15]/90 bg-white/[0.08] text-sm font-black text-[#fde047] shrink-0 shadow-lg">
-                {username.substring(0, 2).toUpperCase()}
-              </div>
-            )}
-
-            <div className="flex flex-col min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-sm font-bold text-white truncate">
-                  {profile?.name || username}
-                </span>
-                {isAdmin ? (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#10b981]/20 border border-[#10b981]/40 text-emerald-200 text-[9px] font-black uppercase tracking-wider shrink-0">
-                    Permissions A2F
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/[0.08] border border-white/[0.16] text-neutral-200 text-[9px] font-bold uppercase tracking-wider shrink-0">
-                    Sans permissions
-                  </span>
-                )}
-              </div>
-              <span className="text-xs font-mono text-neutral-200/90 truncate">
-                @{username}
-              </span>
-              {(joinedDateFormatted || profile?.location) && (
-                <div className="flex items-center gap-1.5 text-[10px] text-neutral-300/80 truncate">
-                  {joinedDateFormatted && <span>Inscrit {joinedDateFormatted}</span>}
-                  {profile?.location && (
-                    <>
-                      <span>·</span>
-                      <span className="truncate">{profile.location}</span>
-                    </>
-                  )}
+          <div className="relative z-10 space-y-3">
+            <div className="flex items-center gap-3">
+              {profile?.avatar ? (
+                <img
+                  src={profile.avatar}
+                  alt={profile.name || username}
+                  referrerPolicy="no-referrer"
+                  className="h-12 w-12 rounded-2xl border border-[#facc15]/70 object-cover shadow-md shrink-0"
+                />
+              ) : (
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#facc15]/70 bg-white/[0.06] text-sm font-black text-[#fde047] shrink-0">
+                  {username.substring(0, 2).toUpperCase()}
                 </div>
               )}
-            </div>
-          </div>
 
-          <div className="grid grid-cols-3 gap-1.5 pt-2.5 border-t border-white/[0.1] font-mono text-center">
-            <div className="p-1.5 rounded-xl bg-white/[0.06] border border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
-              <span className="text-[9px] text-neutral-300 block font-sans uppercase">Bullet</span>
-              <span className="text-xs font-bold text-white tabular-nums">
-                {stats?.chess_bullet?.last?.rating ?? '—'}
-              </span>
+              <div className="flex flex-col min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-sm font-bold text-white truncate">
+                    {profile?.name || username}
+                  </span>
+                  {isAdmin ? (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#10b981]/15 border border-[#10b981]/30 text-emerald-200 text-[9px] font-black uppercase tracking-wider shrink-0">
+                      Permissions A2F
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.12] text-neutral-200 text-[9px] font-bold uppercase tracking-wider shrink-0">
+                      Sans permissions
+                    </span>
+                  )}
+                </div>
+                <span className="text-xs font-mono text-neutral-200/90 truncate">
+                  @{username}
+                </span>
+                {(joinedDateFormatted || profile?.location) && (
+                  <div className="flex items-center gap-1.5 text-[10px] text-neutral-300/80 truncate">
+                    {joinedDateFormatted && <span>Inscrit {joinedDateFormatted}</span>}
+                    {profile?.location && (
+                      <>
+                        <span>·</span>
+                        <span className="truncate">{profile.location}</span>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
-            <div className="p-1.5 rounded-xl bg-white/[0.06] border border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
-              <span className="text-[9px] text-neutral-300 block font-sans uppercase">Blitz</span>
-              <span className="text-xs font-bold text-[#fde047] tabular-nums">
-                {stats?.chess_blitz?.last?.rating ?? '—'}
-              </span>
-            </div>
-            <div className="p-1.5 rounded-xl bg-white/[0.06] border border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
-              <span className="text-[9px] text-neutral-300 block font-sans uppercase">Rapide</span>
-              <span className="text-xs font-bold text-white tabular-nums">
-                {stats?.chess_rapid?.last?.rating ?? '—'}
-              </span>
+
+            <div className="grid grid-cols-3 gap-1.5 pt-2.5 border-t border-white/[0.08] font-mono text-center">
+              <div className="p-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+                <span className="text-[9px] text-neutral-300 block font-sans uppercase">Bullet</span>
+                <span className="text-xs font-bold text-white tabular-nums">
+                  {stats?.chess_bullet?.last?.rating ?? '—'}
+                </span>
+              </div>
+              <div className="p-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+                <span className="text-[9px] text-neutral-300 block font-sans uppercase">Blitz</span>
+                <span className="text-xs font-bold text-[#fde047] tabular-nums">
+                  {stats?.chess_blitz?.last?.rating ?? '—'}
+                </span>
+              </div>
+              <div className="p-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+                <span className="text-[9px] text-neutral-300 block font-sans uppercase">Rapide</span>
+                <span className="text-xs font-bold text-white tabular-nums">
+                  {stats?.chess_rapid?.last?.rating ?? '—'}
+                </span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
       {/* 2. Menu Items List */}
       <div className="p-2 space-y-1 text-xs">
