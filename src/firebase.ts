@@ -112,6 +112,10 @@ export async function isAuthorizedOwnerUser(user: User | null | undefined): Prom
   return isAuthorizedOwnerEmail(user.email);
 }
 
+export function isVerifiedGoogleUser(user: User | null | undefined): boolean {
+  return Boolean(user && user.emailVerified && user.email);
+}
+
 const app = initializeApp(firebaseConfig);
 export const db = initializeFirestore(
   app,
@@ -215,20 +219,19 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
 
-  const authorized = await isAuthorizedOwnerUser(user);
-  if (!authorized) {
+  if (!user.emailVerified || !user.email) {
     await signOut(auth).catch(() => {});
     updateFirebaseDiagnostics({
       authState: 'unauthenticated',
       authEmail: null,
-      lastError: 'Compte Google non autorisé',
+      lastError: 'Adresse e-mail Google non vérifiée',
     });
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
         new CustomEvent('roadto2000:firebase-auth-rejected', {
           detail: {
             reason:
-              "Accès refusé : ce compte Google n'est pas autorisé à accéder à cet espace.",
+              "Votre compte Google doit avoir une adresse e-mail vérifiée pour accéder à l'espace.",
           },
         })
       );
@@ -236,9 +239,10 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
 
+  const isOwner = await isAuthorizedOwnerUser(user);
   updateFirebaseDiagnostics({
     authState: 'authenticated',
-    authEmail: 'Compte Google autorisé',
+    authEmail: isOwner ? 'Compte Google Admin' : 'Compte Google (Lecture seule)',
     lastError: null,
   });
 });
@@ -336,36 +340,37 @@ export function waitForFirebaseAuthReady(timeoutMs = 1500): Promise<User | null>
   });
 }
 
-export async function signInWithGoogleFirebase(): Promise<User> {
+export async function signInWithGoogleFirebase(): Promise<{ user: User; isOwner: boolean }> {
   try {
     const credential = await signInWithPopup(auth, googleProvider);
-    const authorized = await isAuthorizedOwnerUser(credential.user);
-    if (!authorized) {
+    if (!credential.user.emailVerified || !credential.user.email) {
       await signOut(auth).catch(() => {});
-      const unauthorizedErr = new Error(
-        "Accès refusé : ce compte Google n'est pas autorisé à accéder à cet espace."
+      const unverifiedErr = new Error(
+        "Votre compte Google doit disposer d'une adresse e-mail vérifiée."
       );
       reportSyncIssue({
-        key: 'firebase_auth_unauthorized_account',
+        key: 'firebase_auth_unverified_account',
         source: 'firebase',
         severity: 'error',
-        title: 'Compte Google refusé',
-        message: unauthorizedErr.message,
-        suggestion: 'Connectez-vous uniquement avec le compte Google administrateur autorisé.',
+        title: 'E-mail Google non vérifié',
+        message: unverifiedErr.message,
+        suggestion: 'Utilisez un compte Google avec une adresse e-mail vérifiée.',
       });
-      throw unauthorizedErr;
+      throw unverifiedErr;
     }
+
+    const isOwner = await isAuthorizedOwnerUser(credential.user);
 
     resolveSyncIssuesByKeyPrefix('firebase_auth');
     updateFirebaseDiagnostics({
       authState: 'authenticated',
-      authEmail: 'Compte Google autorisé',
+      authEmail: isOwner ? 'Compte Google Admin' : 'Compte Google (Lecture seule)',
       lastError: null,
     });
-    return credential.user;
+    return { user: credential.user, isOwner };
   } catch (err: any) {
     const msg = err instanceof Error ? err.message : String(err);
-    if (!msg.includes("n'est pas autorisé")) {
+    if (!msg.includes('vérifiée')) {
       const interpreted = interpretFirebaseError(msg);
       reportSyncIssue({
         key: `firebase_auth_signin_${err?.code || 'error'}`,

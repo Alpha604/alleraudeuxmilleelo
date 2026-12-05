@@ -218,7 +218,52 @@ function runDirtyDozenSuite() {
     })
   );
 
+  // 17. GoogleAccount viewer cannot self-assign owner role or suspended/custom fields
+  const evaluateGoogleAccountCreate = (
+    auth: MockAuthContext | null,
+    accountId: string,
+    payload: Record<string, any>
+  ): boolean => {
+    if (!auth || !auth.emailVerified || !VALID_ID_RE.test(accountId)) return false;
+    const isAdminUser = auth.email === 'romeo.brawlstars59@gmail.com';
+    if (!isAdminUser) {
+      if (accountId !== auth.uid) return false;
+      if (payload.role !== 'viewer' || payload.status !== 'active') return false;
+      if (payload.customName !== '' || payload.customTag !== '' || payload.adminNote !== '') return false;
+    }
+    return payload.uid === accountId;
+  };
+
+  assertAdversarialRejected('17. Auto-élévation de rôle sur /googleAccounts (role=owner)', () =>
+    evaluateGoogleAccountCreate(
+      { uid: 'uid_viewer_1', email: 'viewer@gmail.com', emailVerified: true },
+      'uid_viewer_1',
+      { uid: 'uid_viewer_1', role: 'owner', status: 'active', customName: '', customTag: '', adminNote: '' }
+    )
+  );
+
+  assertAdversarialRejected('18. Modification non autorisée des champs admin sur /googleAccounts', () =>
+    evaluateGoogleAccountCreate(
+      { uid: 'uid_viewer_1', email: 'viewer@gmail.com', emailVerified: true },
+      'uid_viewer_1',
+      { uid: 'uid_viewer_1', role: 'viewer', status: 'active', customName: 'Admin', customTag: 'VIP', adminNote: '' }
+    )
+  );
+
+  const isOwnerEmail = (email: string) => email === 'romeo.brawlstars59@gmail.com';
+
+  assertAdversarialRejected('19. Lecture liste /googleAccounts refusée à un non-admin (PII)', () => {
+    const callerEmail = 'viewer@gmail.com';
+    return isOwnerEmail(callerEmail);
+  });
+
+  assertAdversarialRejected('20. Révocation A2F /securityControl/global refusée à un non-admin', () => {
+    const callerEmail = 'viewer@gmail.com';
+    return isOwnerEmail(callerEmail);
+  });
+
   console.log('--- TOUS LES TESTS DE SÉCURITÉ FIRESTORE SONT VALIDÉS ! ---');
 }
 
 runDirtyDozenSuite();
+

@@ -519,6 +519,11 @@
           "maxLength": 40
         },
         "isGoogleAuth": { "type": "boolean" },
+        "googleUid": {
+          "type": "string",
+          "description": "Optional non-PII Firebase Auth UID linked to this visitor session.",
+          "maxLength": 128
+        },
         "isAdminActive": { "type": "boolean" },
         "firstSeen": { "type": "number" },
         "lastSeen": { "type": "number" },
@@ -609,6 +614,171 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "GoogleAccount": {
+      "title": "GoogleAccount",
+      "description": "Google account registry storing verified reader/owner accounts, IP/device telemetry, admin personalization (custom name/tag/notes), and moderation status (active/suspended/blocked).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "googleDisplayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "viewer"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended", "blocked"]
+        },
+        "statusReason": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "customName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "customTag": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "tagColor": {
+          "type": "string",
+          "enum": ["gold", "emerald", "sky", "purple", "rose", "neutral"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "firstSeenAt": { "type": "number" },
+        "lastSeenAt": { "type": "number" },
+        "connectionCount": { "type": "number" },
+        "lastIp": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "ipHistory": {
+          "type": "array",
+          "description": "Bounded recent IP history (max 10)."
+        },
+        "lastDeviceType": {
+          "type": "string",
+          "enum": ["desktop", "mobile", "tablet"]
+        },
+        "lastBrowser": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "lastOs": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "lastVisitorId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "lastOrigin": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "googleDisplayName",
+        "photoUrl",
+        "role",
+        "status",
+        "statusReason",
+        "customName",
+        "customTag",
+        "tagColor",
+        "adminNote",
+        "firstSeenAt",
+        "lastSeenAt",
+        "connectionCount",
+        "lastIp",
+        "ipHistory",
+        "lastDeviceType",
+        "lastBrowser",
+        "lastOs",
+        "lastVisitorId",
+        "lastOrigin",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SecurityControlState": {
+      "title": "SecurityControlState",
+      "description": "Non-PII global A2F panic revocation state synchronizing simultaneous A2F session logouts and 5-second lockout cooldown across devices.",
+      "type": "object",
+      "properties": {
+        "configId": {
+          "type": "string",
+          "enum": ["global"]
+        },
+        "revokedAtMs": { "type": "number" },
+        "cooldownUntilMs": { "type": "number" },
+        "revocationCount": { "type": "number" },
+        "updatedAtMs": { "type": "number" },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "configId",
+        "revokedAtMs",
+        "cooldownUntilMs",
+        "revocationCount",
+        "updatedAtMs",
+        "updatedBy",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -639,6 +809,14 @@
     "/blockedIpHashes/{ipHash}": {
       "schema": { "$ref": "#/entities/BlockedIpHash" },
       "description": "Privacy-preserving SHA-256 hashed IP blocklist for cross-device enforcement."
+    },
+    "/googleAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/GoogleAccount" },
+      "description": "PII-isolated Google Account registry with connection telemetry, admin personalization, and moderation state."
+    },
+    "/securityControl/{configId}": {
+      "schema": { "$ref": "#/entities/SecurityControlState" },
+      "description": "Real-time global A2F panic revocation state and 5-second cooldown synchronization."
     }
   }
 }

@@ -19,8 +19,10 @@ import {
 import { signInWithGoogleFirebase, signOutFirebase } from '../firebase';
 import {
   authenticateWithTotpOnly,
+  fetchGlobalA2fStatus,
   fetchTotpConfigFromServer,
   generateQrCodeDataUrl,
+  getA2fCooldownRemainingSeconds,
   getTotpLockoutStatus,
   getTotpSecret,
   getTotpUri,
@@ -33,16 +35,38 @@ import { normalizeSiteVersion } from '../utils/storage';
 import { BrandLogo } from './BrandLogo';
 import { TwoFactorUnlockLoader } from './SecurityModal';
 
+export interface LoginGoogleAuthState {
+  signedIn: boolean;
+  isOwner: boolean;
+  uid: string | null;
+  email: string | null;
+  displayName: string | null;
+  photoUrl: string | null;
+}
+
+export interface AccountRestrictionInfo {
+  status: 'suspended' | 'blocked';
+  reason?: string;
+  customName?: string;
+}
+
 interface LoginPageProps {
-  isGoogleAuthorized: boolean;
+  googleAuth: LoginGoogleAuthState;
+  accountRestriction?: AccountRestrictionInfo | null;
   authError?: string | null;
   siteVersion?: string;
   onClearAuthError?: () => void;
-  onLoginSuccess: (username: string, isAdmin: boolean, isSpectator?: boolean) => void;
+  onLoginSuccess: (
+    username: string,
+    isAdmin: boolean,
+    isSpectator?: boolean,
+    isReadOnlyViewer?: boolean
+  ) => void;
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({
-  isGoogleAuthorized,
+  googleAuth,
+  accountRestriction = null,
   authError = null,
   siteVersion,
   onClearAuthError,
@@ -58,33 +82,47 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [unlockStep, setUnlockStep] = useState<number | null>(null);
   const [isUnlockComplete, setIsUnlockComplete] = useState(false);
   const [lockoutSeconds, setLockoutSeconds] = useState<number>(() => getTotpLockoutStatus().remainingSeconds);
+  const [cooldownSeconds, setCooldownSeconds] = useState<number>(() => getA2fCooldownRemainingSeconds());
   const codeInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (!googleAuth.isOwner) return;
     fetchTotpConfigFromServer().then((cfg) => {
       if (cfg) {
         setSecretKey(cfg.secret);
         setEnrolled(cfg.enrolled);
       }
     });
+    fetchGlobalA2fStatus().then((st) => {
+      if (st) {
+        setCooldownSeconds(getA2fCooldownRemainingSeconds());
+      }
+    });
+  }, [googleAuth.isOwner]);
+
+  useEffect(() => {
+    const syncTimers = () => {
+      setLockoutSeconds(getTotpLockoutStatus().remainingSeconds);
+      setCooldownSeconds(getA2fCooldownRemainingSeconds());
+    };
+    const onGlobalRevoked = () => syncTimers();
+    window.addEventListener('roadto2000:a2f-global-revoked', onGlobalRevoked);
+
+    const timer = setInterval(syncTimers, 500);
+    return () => {
+      window.removeEventListener('roadto2000:a2f-global-revoked', onGlobalRevoked);
+      clearInterval(timer);
+    };
   }, []);
 
   useEffect(() => {
-    if (lockoutSeconds <= 0) return;
-    const timer = setInterval(() => {
-      setLockoutSeconds((prev) => (prev <= 1 ? getTotpLockoutStatus().remainingSeconds : prev - 1));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [lockoutSeconds]);
-
-  useEffect(() => {
-    if (!isGoogleAuthorized) return;
+    if (!googleAuth.signedIn || !googleAuth.isOwner) return;
     const t = setTimeout(() => codeInputRef.current?.focus(), 140);
     return () => clearTimeout(t);
-  }, [isGoogleAuthorized]);
+  }, [googleAuth.signedIn, googleAuth.isOwner]);
 
   useEffect(() => {
-    if (enrolled) return;
+    if (!googleAuth.isOwner || enrolled) return;
     let active = true;
     generateQrCodeDataUrl(getTotpUri('Romeo', 'RoadTo2000Elo', secretKey)).then((url) => {
       if (active) setQrUrl(url);
@@ -92,7 +130,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     return () => {
       active = false;
     };
-  }, [enrolled, secretKey]);
+  }, [googleAuth.isOwner, enrolled, secretKey]);
 
   const handleGoogleLogin = async () => {
     setLocalError(null);
@@ -125,12 +163,24 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   };
 
   const handleContinueWithoutAdmin = () => {
-    if (!isGoogleAuthorized) return;
-    onLoginSuccess('alpharomeo1500', false, false);
+    if (!googleAuth.signedIn || !googleAuth.isOwner) return;
+    onLoginSuccess('alpharomeo1500', false, false, false);
+  };
+
+  const handleContinueReadOnlyViewer = () => {
+    if (!googleAuth.signedIn || googleAuth.isOwner || accountRestriction) return;
+    onLoginSuccess('alpharomeo1500', false, false, true);
   };
 
   const submitTotpCode = async (codeToVerify: string) => {
-    if (!isGoogleAuthorized || isLoading || unlockStep !== null) return;
+    if (!googleAuth.signedIn || !googleAuth.isOwner || isLoading || unlockStep !== null) return;
+    const globalCooldown = getA2fCooldownRemainingSeconds();
+    if (globalCooldown > 0) {
+      setCooldownSeconds(globalCooldown);
+      setLocalError(`Déconnexion globale A2F en cours : reprise possible dans ${globalCooldown}s.`);
+      return;
+    }
+
     const lockStatus = getTotpLockoutStatus();
     if (lockStatus.locked) {
       setLockoutSeconds(lockStatus.remainingSeconds);
@@ -151,6 +201,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       const res = await authenticateWithTotpOnly('alpharomeo1500', cleaned);
       if (res.success) {
         setLockoutSeconds(0);
+        setCooldownSeconds(0);
         setTotpEnrolled(true);
         setEnrolled(true);
         syncTotpSecretToServer(secretKey, true).catch(() => {});
@@ -162,10 +213,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           setIsUnlockComplete(true);
         }, 900);
         setTimeout(() => {
-          onLoginSuccess('alpharomeo1500', true, false);
+          onLoginSuccess('alpharomeo1500', true, false, false);
         }, 1250);
       } else {
-        if (res.locked && res.remainingSeconds) {
+        if (res.cooldown && res.remainingSeconds) {
+          setCooldownSeconds(res.remainingSeconds);
+        } else if (res.locked && res.remainingSeconds) {
           setLockoutSeconds(res.remainingSeconds);
         }
         setTotpCode('');
@@ -184,7 +237,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   };
 
   const handleCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (lockoutSeconds > 0) return;
+    if (lockoutSeconds > 0 || cooldownSeconds > 0) return;
     const cleaned = e.target.value.replace(/\D/g, '').slice(0, 6);
     setTotpCode(cleaned);
     setLocalError(null);
@@ -195,6 +248,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
   const displayError = localError || authError;
   const formattedVersion = normalizeSiteVersion(siteVersion);
+  const blockedSeconds = Math.max(cooldownSeconds, lockoutSeconds);
 
   return (
     <div className="min-h-screen w-full bg-[#07090e] text-neutral-100 flex flex-col justify-between relative selection:bg-[#facc15]/30 selection:text-white font-sans overflow-x-hidden">
@@ -236,11 +290,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </div>
             </div>
 
-            {isGoogleAuthorized ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#10b981]/10 border border-[#10b981]/30 text-[#10b981] text-[11px] font-bold shrink-0">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>Google vérifié</span>
-              </span>
+            {googleAuth.signedIn ? (
+              googleAuth.isOwner ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#10b981]/10 border border-[#10b981]/30 text-[#10b981] text-[11px] font-bold shrink-0">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>Propriétaire vérifié</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-sky-500/10 border border-sky-500/35 text-sky-300 text-[11px] font-bold shrink-0">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>Google · Lecture seule</span>
+                </span>
+              )
             ) : (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-bold shrink-0">
                 <Lock className="h-3.5 w-3.5" />
@@ -249,17 +310,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             )}
           </div>
 
-          {!isGoogleAuthorized ? (
-            /* STEP 1: Mandatory Authorized Google Sign-In */
+          {!googleAuth.signedIn ? (
+            /* STEP 1: Mandatory Google Sign-In (Open to all verified Google accounts in Read-Only; Owner unlocks A2F) */
             <div className="space-y-5">
               <div className="rounded-2xl border border-neutral-800 bg-neutral-950/75 p-4 sm:p-5 space-y-2.5">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#facc15]">
                   <ShieldCheck className="h-4 w-4" />
-                  <span>Étape 1 · Connexion Google Obligatoire</span>
+                  <span>Étape 1 · Connexion Google</span>
                 </div>
                 <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-                  L&apos;accès à ce tableau de bord est strictement privé. Authentifiez-vous avec le compte{' '}
-                  <strong className="text-white">Google propriétaire autorisé</strong> pour continuer.
+                  Connectez-vous avec votre <strong className="text-white">compte Google</strong> pour consulter le tableau de bord en mode <strong className="text-sky-300">lecture seule</strong>. Les modifications et l&apos;accès A2F sont strictement réservés au propriétaire.
                 </p>
               </div>
 
@@ -307,23 +367,109 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </button>
 
               <p className="text-[11px] text-center text-neutral-500 leading-relaxed">
-                Par sécurité, aucune adresse e-mail n&apos;est affichée publiquement sur cette page. L&apos;accès complet aux paramètres nécessite ensuite votre code A2F.
+                Tout compte Google vérifié peut consulter la progression en lecture seule. Aucun droit d&apos;édition ni d&apos;A2F n&apos;est accordé aux visiteurs.
               </p>
             </div>
+          ) : !googleAuth.isOwner ? (
+            /* STEP 2 (NON-OWNER): Strictly Read-Only Google Access — ZERO A2F */
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-800 bg-neutral-950/80 px-4 py-3.5 text-xs">
+                <div className="flex items-center gap-3 min-w-0">
+                  {googleAuth.photoUrl ? (
+                    <img
+                      src={googleAuth.photoUrl}
+                      alt={googleAuth.displayName || 'Google'}
+                      referrerPolicy="no-referrer"
+                      className="h-9 w-9 rounded-xl border border-sky-400/50 object-cover shrink-0"
+                    />
+                  ) : (
+                    <div className="h-9 w-9 rounded-xl border border-sky-400/50 bg-sky-500/15 text-sky-300 flex items-center justify-center font-bold shrink-0">
+                      {(googleAuth.displayName || googleAuth.email || 'G').substring(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <span className="font-bold text-white block truncate">
+                      {accountRestriction?.customName || googleAuth.displayName || 'Compte Google'}
+                    </span>
+                    <span className="text-[11px] text-neutral-400 font-mono block truncate">
+                      {googleAuth.email || 'Connecté'}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSwitchGoogleAccount}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-white/10 bg-black/40 hover:bg-black/60 text-[11px] font-bold text-neutral-300 hover:text-white transition-colors shrink-0"
+                >
+                  <LogOut className="h-3 w-3" />
+                  <span>Changer</span>
+                </button>
+              </div>
+
+              {accountRestriction ? (
+                <div className="rounded-2xl border border-[#ef4444]/40 bg-[#ef4444]/10 p-5 space-y-3 text-left">
+                  <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#ef4444]">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <span>
+                      {accountRestriction.status === 'blocked'
+                        ? 'Accès Bloqué par l’Administrateur'
+                        : 'Compte Suspendu Temporairement'}
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-neutral-200 leading-relaxed">
+                    Ce compte Google n&apos;est actuellement pas autorisé à accéder au tableau de bord.
+                  </p>
+                  {accountRestriction.reason && (
+                    <div className="rounded-xl border border-[#ef4444]/30 bg-black/40 px-3 py-2 text-xs text-rose-200">
+                      <strong>Motif :</strong> {accountRestriction.reason}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleSwitchGoogleAccount}
+                    className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white transition-colors"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>Changer de compte Google</span>
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 space-y-1.5 text-xs">
+                    <div className="font-bold text-sky-300 flex items-center gap-1.5">
+                      <Lock className="h-3.5 w-3.5" />
+                      <span>Mode Consultation (Lecture seule)</span>
+                    </div>
+                    <p className="text-neutral-300 leading-relaxed">
+                      Vous pouvez consulter les statistiques, graphiques et relevés en direct sans aucun droit de modification. L&apos;A2F n&apos;est pas disponible sur ce compte.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleContinueReadOnlyViewer}
+                    className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs sm:text-sm font-black transition-all shadow-[0_0_20px_rgba(250,204,21,0.22)] active:scale-95"
+                  >
+                    <span>Accéder au tableau de bord (Lecture seule)</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </>
+              )}
+            </div>
           ) : unlockStep !== null ? (
-            /* STEP 2B: Refined 2FA Unlocking Animation */
+            /* STEP 2B (OWNER): Refined 2FA Unlocking Animation */
             <TwoFactorUnlockLoader
               step={unlockStep}
               isUnlocked={isUnlockComplete}
               message={
                 isUnlockComplete
                   ? 'Droits Administrateur activés'
-                  : 'Ouverture complète de votre session...'
+                  : 'Ouverture complète de votre session (5h max)...'
               }
-              subtitle="Google vérifié · Double authentification validée"
+              subtitle="Google propriétaire · Double authentification validée"
             />
           ) : (
-            /* STEP 2A: Google verified -> Require 2FA for full rights OR enter Read-only */
+            /* STEP 2A (OWNER): Google verified -> Require 2FA for full rights OR enter Read-only */
             <div className="space-y-5">
               {/* Verified Google banner with Switch option (never prints email) */}
               <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#10b981]/30 bg-[#10b981]/10 px-4 py-3 text-xs">
@@ -331,10 +477,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   <CheckCircle2 className="h-4 w-4 text-[#10b981] shrink-0" />
                   <div className="min-w-0">
                     <span className="font-bold text-white block truncate">
-                      Compte Google autorisé
+                      Compte Google propriétaire autorisé
                     </span>
                     <span className="text-[11px] text-emerald-300/80 block truncate">
-                      Étape 2 · Déverrouillez les droits complets avec l&apos;A2F
+                      Étape 2 · Déverrouillez les droits complets avec l&apos;A2F (session 5h max)
                     </span>
                   </div>
                 </div>
@@ -406,21 +552,28 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   pattern="[0-9]*"
                   autoComplete="one-time-code"
                   maxLength={6}
-                  disabled={lockoutSeconds > 0}
+                  disabled={blockedSeconds > 0}
                   value={totpCode}
                   onChange={handleCodeChange}
                   placeholder="••••••"
                   className="w-full rounded-2xl border border-neutral-700 bg-neutral-950 px-4 py-3.5 text-2xl sm:text-3xl text-[#facc15] placeholder-neutral-700 focus:border-[#facc15] focus:outline-none focus:ring-1 focus:ring-[#facc15] font-mono font-black tracking-[0.45em] text-center transition-all shadow-inner disabled:opacity-45"
                 />
 
-                {lockoutSeconds > 0 && (
+                {cooldownSeconds > 0 && (
+                  <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-amber-300 text-xs font-semibold">
+                    <Lock className="h-4 w-4 shrink-0" />
+                    <span>Déconnexion globale A2F en cours : reprise dans {cooldownSeconds}s.</span>
+                  </div>
+                )}
+
+                {cooldownSeconds === 0 && lockoutSeconds > 0 && (
                   <div className="flex items-center gap-2 p-3 rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/35 text-[#ef4444] text-xs font-semibold">
                     <Lock className="h-4 w-4 shrink-0" />
                     <span>Blocage anti-spam actif : réessayez dans {lockoutSeconds}s.</span>
                   </div>
                 )}
 
-                {displayError && lockoutSeconds === 0 && (
+                {displayError && blockedSeconds === 0 && (
                   <div className="flex items-start gap-2 p-3 rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/30 text-[#ef4444] text-xs">
                     <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                     <span>{displayError}</span>
@@ -429,12 +582,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
                 <button
                   type="submit"
-                  disabled={isLoading || lockoutSeconds > 0 || totpCode.length !== 6}
+                  disabled={isLoading || blockedSeconds > 0 || totpCode.length !== 6}
                   className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs sm:text-sm font-black transition-all shadow-[0_0_20px_rgba(250,204,21,0.25)] active:scale-95 disabled:opacity-40"
                 >
                   <ShieldCheck className="h-4 w-4" />
                   <span>
-                    {lockoutSeconds > 0
+                    {cooldownSeconds > 0
+                      ? `Reprise dans ${cooldownSeconds}s`
+                      : lockoutSeconds > 0
                       ? `Bloqué (${lockoutSeconds}s)`
                       : isLoading
                       ? 'Vérification...'

@@ -16,8 +16,10 @@ import {
   X,
 } from 'lucide-react';
 import {
+  fetchGlobalA2fStatus,
   fetchTotpConfigFromServer,
   generateQrCodeDataUrl,
+  getA2fCooldownRemainingSeconds,
   getTotpLockoutStatus,
   getTotpSecret,
   getTotpUri,
@@ -214,9 +216,10 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
   const [showQrVerifyInput, setShowQrVerifyInput] = useState<boolean>(false);
   const [qrRevealError, setQrRevealError] = useState<string>('');
 
-  // Live 30s TOTP countdown bar & anti-spam lockout countdown
+  // Live 30s TOTP countdown bar, anti-spam lockout & 5s global kill-switch cooldown
   const [secondsLeft, setSecondsLeft] = useState<number>(() => 30 - (Math.floor(Date.now() / 1000) % 30));
   const [lockoutSeconds, setLockoutSeconds] = useState<number>(() => getTotpLockoutStatus().remainingSeconds);
+  const [cooldownSeconds, setCooldownSeconds] = useState<number>(() => getA2fCooldownRemainingSeconds());
 
   // Live visual unlock animation
   const [unlockingState, setUnlockingState] = useState<{
@@ -228,7 +231,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
   const verifyingRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Reset modal state on open and reconcile TOTP secret from server
+  // Reset modal state on open and reconcile TOTP secret + global cooldown from server
   useEffect(() => {
     if (!isOpen) return;
     let isMounted = true;
@@ -244,6 +247,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
     setQrRevealError('');
     setShowQrVerifyInput(false);
     setLockoutSeconds(getTotpLockoutStatus().remainingSeconds);
+    setCooldownSeconds(getA2fCooldownRemainingSeconds());
 
     const localSec = getTotpSecret();
     const enrolled = isTotpEnrolled();
@@ -256,6 +260,12 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
         setSecretKey(serverCfg.secret);
         setIsEnrolled(serverCfg.enrolled);
         setShowPairingQr(!serverCfg.enrolled);
+      }
+    });
+
+    fetchGlobalA2fStatus().then((st) => {
+      if (isMounted && st) {
+        setCooldownSeconds(getA2fCooldownRemainingSeconds());
       }
     });
 
@@ -285,19 +295,20 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
     };
   }, [isOpen, secretKey]);
 
-  // 1-second timer for live 30s TOTP period indicator & anti-spam lockout countdown
+  // Timer for live 30s TOTP period indicator, anti-spam lockout & 5s global cooldown
   useEffect(() => {
     if (!isOpen) return;
-    const interval = setInterval(() => {
+    const syncTimers = () => {
       setSecondsLeft(30 - (Math.floor(Date.now() / 1000) % 30));
-      setLockoutSeconds((prev) => {
-        if (prev <= 1) {
-          return getTotpLockoutStatus().remainingSeconds;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
+      setLockoutSeconds(getTotpLockoutStatus().remainingSeconds);
+      setCooldownSeconds(getA2fCooldownRemainingSeconds());
+    };
+    window.addEventListener('roadto2000:a2f-global-revoked', syncTimers);
+    const interval = setInterval(syncTimers, 500);
+    return () => {
+      window.removeEventListener('roadto2000:a2f-global-revoked', syncTimers);
+      clearInterval(interval);
+    };
   }, [isOpen]);
 
   // Escape key dismissal
@@ -316,7 +327,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
     unlockedRef.current = true;
     setIsUnlocked(true);
     setAdminSession(undefined, adminToken);
-    onShowMessage('Authentification Microsoft Authenticator réussie ! Session active.', 'success');
+    onShowMessage('Authentification Microsoft Authenticator réussie ! Session active (5h max).', 'success');
     setTimeout(() => {
       onSuccess();
       onClose();
@@ -327,6 +338,13 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
   const handleVerify = async (e?: React.FormEvent, directCode?: string) => {
     if (e) e.preventDefault();
     if (verifyingRef.current || unlockedRef.current || unlockingState) return;
+
+    const globalCooldown = getA2fCooldownRemainingSeconds();
+    if (globalCooldown > 0) {
+      setCooldownSeconds(globalCooldown);
+      setErrorMessage(`Déconnexion globale A2F en cours : patientez ${globalCooldown}s.`);
+      return;
+    }
 
     const lockStatus = getTotpLockoutStatus();
     if (lockStatus.locked) {
@@ -356,6 +374,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
 
       if (result.valid) {
         setLockoutSeconds(0);
+        setCooldownSeconds(0);
         setTotpEnrolled(true);
         setIsEnrolled(true);
         setShowPairingQr(false);
@@ -376,7 +395,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
         setTimeout(() => {
           setUnlockingState({
             step: 3,
-            message: 'Ouverture de votre session...',
+            message: 'Ouverture de votre session (5h max)...',
           });
         }, 700);
 
@@ -386,7 +405,9 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
         return;
       }
 
-      if (result.locked && result.remainingSeconds) {
+      if (result.cooldown && result.remainingSeconds) {
+        setCooldownSeconds(result.remainingSeconds);
+      } else if (result.locked && result.remainingSeconds) {
         setLockoutSeconds(result.remainingSeconds);
       }
       setCode('');
@@ -403,7 +424,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
   };
 
   const handleCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (lockoutSeconds > 0) return;
+    if (lockoutSeconds > 0 || cooldownSeconds > 0) return;
     const cleaned = e.target.value.replace(/\D/g, '').slice(0, 6);
     setCode(cleaned);
     setErrorMessage('');
@@ -415,6 +436,13 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
   // Authorize QR code reveal with current 6-digit A2F code (no password)
   const handleAuthorizeQrReveal = async (e: React.FormEvent) => {
     e.preventDefault();
+    const globalCooldown = getA2fCooldownRemainingSeconds();
+    if (globalCooldown > 0) {
+      setCooldownSeconds(globalCooldown);
+      setQrRevealError(`Déconnexion globale A2F en cours : patientez ${globalCooldown}s.`);
+      return;
+    }
+
     const lockStatus = getTotpLockoutStatus();
     if (lockStatus.locked) {
       setLockoutSeconds(lockStatus.remainingSeconds);
@@ -433,11 +461,14 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
       const result = await verifyTotpCodeDetailed(cleaned, secretKey);
       if (result.valid) {
         setLockoutSeconds(0);
+        setCooldownSeconds(0);
         setShowPairingQr(true);
         setShowQrVerifyInput(false);
         setQrVerifyCode('');
       } else {
-        if (result.locked && result.remainingSeconds) {
+        if (result.cooldown && result.remainingSeconds) {
+          setCooldownSeconds(result.remainingSeconds);
+        } else if (result.locked && result.remainingSeconds) {
           setLockoutSeconds(result.remainingSeconds);
         }
         setQrRevealError(result.error || 'Code A2F à 6 chiffres incorrect ou expiré.');
@@ -448,6 +479,8 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
       setIsAuthorizingQrReveal(false);
     }
   };
+
+  const blockedSeconds = Math.max(cooldownSeconds, lockoutSeconds);
 
   if (!isOpen) return null;
 
@@ -632,7 +665,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                     type="text"
                     inputMode="numeric"
                     maxLength={6}
-                    disabled={lockoutSeconds > 0}
+                    disabled={blockedSeconds > 0}
                     value={qrVerifyCode}
                     onChange={(e) => setQrVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="Code A2F (6 chiffres)"
@@ -640,7 +673,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                   />
                   <button
                     type="submit"
-                    disabled={isAuthorizingQrReveal || lockoutSeconds > 0 || qrVerifyCode.length !== 6}
+                    disabled={isAuthorizingQrReveal || blockedSeconds > 0 || qrVerifyCode.length !== 6}
                     className="rounded-lg bg-[#facc15] hover:bg-[#eab308] text-black px-3 py-1.5 text-xs font-bold transition-all disabled:opacity-40"
                   >
                     {isAuthorizingQrReveal ? '...' : 'Révéler'}
@@ -676,7 +709,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     maxLength={6}
-                    disabled={lockoutSeconds > 0}
+                    disabled={blockedSeconds > 0}
                     value={code}
                     onChange={handleCodeChange}
                     placeholder="••••••"
@@ -688,14 +721,21 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                   </div>
                 </div>
 
-                {lockoutSeconds > 0 && (
+                {cooldownSeconds > 0 && (
+                  <div className="flex items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-300 font-semibold">
+                    <Lock className="h-3.5 w-3.5 shrink-0" />
+                    <span>Déconnexion globale A2F en cours : patientez {cooldownSeconds}s.</span>
+                  </div>
+                )}
+
+                {cooldownSeconds === 0 && lockoutSeconds > 0 && (
                   <div className="flex items-center gap-2 rounded-xl border border-[#ef4444]/35 bg-[#ef4444]/10 px-3 py-2 text-xs text-[#ef4444] font-semibold">
                     <Lock className="h-3.5 w-3.5 shrink-0" />
                     <span>Blocage anti-spam actif : réessayez dans {lockoutSeconds}s.</span>
                   </div>
                 )}
 
-                {errorMessage && lockoutSeconds === 0 && (
+                {errorMessage && blockedSeconds === 0 && (
                   <div className="flex items-start gap-1.5 text-[11px] sm:text-xs text-[#ef4444] font-medium pt-1 leading-snug">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                     <span>{errorMessage}</span>
@@ -718,12 +758,18 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                   </button>
                   <button
                     type="submit"
-                    disabled={isVerifying || lockoutSeconds > 0 || code.trim().length !== 6}
+                    disabled={isVerifying || blockedSeconds > 0 || code.trim().length !== 6}
                     className="flex items-center justify-center gap-2 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black px-4 py-2 text-xs font-bold transition-all shadow-[0_0_15px_rgba(250,204,21,0.25)] disabled:opacity-40"
                   >
                     <Lock className="h-3.5 w-3.5" />
                     <span>
-                      {lockoutSeconds > 0 ? `Bloqué (${lockoutSeconds}s)` : isVerifying ? '...' : 'Valider'}
+                      {cooldownSeconds > 0
+                        ? `Patientez ${cooldownSeconds}s`
+                        : lockoutSeconds > 0
+                        ? `Bloqué (${lockoutSeconds}s)`
+                        : isVerifying
+                        ? '...'
+                        : 'Valider'}
                     </span>
                   </button>
                 </div>

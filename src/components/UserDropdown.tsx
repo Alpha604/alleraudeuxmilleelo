@@ -18,6 +18,14 @@ import {
 import { ChessComProfileResponse, ChessComStatsResponse } from '../types/chess';
 import { NavTab } from './Navbar';
 
+interface DropdownGoogleUserInfo {
+  displayName?: string | null;
+  email?: string | null;
+  photoUrl?: string | null;
+  customName?: string;
+  customTag?: string;
+}
+
 interface UserDropdownProps {
   isOpen: boolean;
   onClose: () => void;
@@ -26,6 +34,8 @@ interface UserDropdownProps {
   username: string;
   isAdmin: boolean;
   isSpectator?: boolean;
+  isReadOnlyViewer?: boolean;
+  googleUserInfo?: DropdownGoogleUserInfo | null;
   onSelectTab: (tab: NavTab) => void;
   onLogout: () => void;
   onOpenSecurityModal?: (title?: string) => void;
@@ -42,6 +52,8 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
   username,
   isAdmin,
   isSpectator,
+  isReadOnlyViewer = false,
+  googleUserInfo = null,
   onSelectTab,
   onLogout,
   onOpenSecurityModal,
@@ -88,7 +100,7 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
 
   if (!isOpen) return null;
 
-  // Format session expiration
+  // Format session expiration (5h max)
   const sessionExpFormatted = sessionExpiresAt
     ? new Date(sessionExpiresAt).toLocaleString('fr-FR', {
         day: '2-digit',
@@ -97,7 +109,7 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
         minute: '2-digit',
         timeZone: 'Europe/Paris',
       })
-    : '24h active';
+    : '5h max';
 
   const handleTabClick = (tab: NavTab) => {
     onSelectTab(tab);
@@ -154,7 +166,7 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
           </div>
         </div>
 
-        {/* Minimal Actions for Spectator (No account switch, only Profile & Logout) */}
+        {/* Minimal Actions for Spectator */}
         <div className="p-2 space-y-1 text-xs">
           <button
             type="button"
@@ -179,6 +191,123 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
             >
               <LogOut className="h-4 w-4" />
               <span>Déconnexion</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ========================================================
+  // 1B. STRICT READ-ONLY GOOGLE VIEWER DROPDOWN (NO 2FA / NO SETTINGS)
+  // ========================================================
+  if (isReadOnlyViewer) {
+    const displayLabel =
+      googleUserInfo?.customName ||
+      googleUserInfo?.displayName ||
+      googleUserInfo?.email ||
+      'Visiteur Google';
+    const avatarUrl = googleUserInfo?.photoUrl || profile?.avatar;
+
+    return (
+      <div
+        ref={dropdownRef}
+        className={`absolute ${positionClasses} z-50 w-80 rounded-2xl border border-neutral-800 bg-[#0c0f14] shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden animate-in fade-in zoom-in-95 duration-150 text-left`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="relative p-4 border-b border-neutral-800/80 bg-neutral-950/60">
+          <div className="flex items-center gap-3">
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={displayLabel}
+                referrerPolicy="no-referrer"
+                className="h-11 w-11 rounded-2xl border border-sky-400/60 object-cover shrink-0 shadow-md"
+              />
+            ) : (
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-sky-400/60 bg-neutral-900 text-xs font-black text-sky-300 shrink-0">
+                {displayLabel.substring(0, 2).toUpperCase()}
+              </div>
+            )}
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-xs font-bold text-white truncate">{displayLabel}</span>
+                <span className="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/35 text-sky-300 text-[9px] font-black uppercase shrink-0">
+                  Lecture seule
+                </span>
+                {googleUserInfo?.customTag && (
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-neutral-200 text-[9px] font-bold shrink-0">
+                    {googleUserInfo.customTag}
+                  </span>
+                )}
+              </div>
+              {googleUserInfo?.email && (
+                <span className="text-[11px] font-mono text-neutral-400 truncate block">
+                  {googleUserInfo.email}
+                </span>
+              )}
+              <span className="text-[10px] font-mono text-neutral-500 truncate block">
+                Consultation de @{username}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-2 space-y-1 text-xs">
+          <button
+            type="button"
+            onClick={() => handleTabClick('profile')}
+            className="w-full flex items-center justify-between p-2 rounded-xl text-neutral-200 hover:text-white hover:bg-neutral-800/70 transition-colors"
+          >
+            <div className="flex items-center gap-2.5">
+              <User className="h-4 w-4 text-[#facc15]" />
+              <span className="font-bold">Profil du Joueur</span>
+            </div>
+            <ArrowRight className="h-3.5 w-3.5 text-neutral-500" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabClick('charts')}
+            className="w-full flex items-center justify-between p-2 rounded-xl text-neutral-300 hover:text-white hover:bg-neutral-800/70 transition-colors"
+          >
+            <div className="flex items-center gap-2.5">
+              <BarChart2 className="h-4 w-4 text-[#facc15]" />
+              <span>Statistiques &amp; Courbe Elo</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabClick('calendar')}
+            className="w-full flex items-center justify-between p-2 rounded-xl text-neutral-300 hover:text-white hover:bg-neutral-800/70 transition-colors"
+          >
+            <div className="flex items-center gap-2.5">
+              <Calendar className="h-4 w-4 text-[#facc15]" />
+              <span>Calendrier de Performance</span>
+            </div>
+          </button>
+
+          <div className="px-2.5 py-1.5 rounded-xl bg-neutral-950/70 border border-neutral-800/70 flex items-center justify-between text-[10px] text-neutral-400">
+            <div className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-sky-400" />
+              <span>Lecture seule · Aucune modification</span>
+            </div>
+            <span className="font-mono text-[9px]">{sessionExpFormatted}</span>
+          </div>
+
+          <div className="pt-1 border-t border-neutral-800/70 mt-1">
+            <button
+              type="button"
+              onClick={() => {
+                onLogout();
+                onClose();
+              }}
+              className="w-full flex items-center gap-2.5 p-2 rounded-xl text-[#ef4444] hover:bg-[#ef4444]/15 transition-colors font-bold"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Changer de compte / Déconnexion</span>
             </button>
           </div>
         </div>

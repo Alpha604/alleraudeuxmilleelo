@@ -20,6 +20,14 @@ import { ChessComProfileResponse, ChessComStatsResponse } from '../types/chess';
 import { NavTab } from './Navbar';
 import { triggerNotificationHaptic } from '../utils/notifications';
 
+interface MobileGoogleUserInfo {
+  displayName?: string | null;
+  email?: string | null;
+  photoUrl?: string | null;
+  customName?: string;
+  customTag?: string;
+}
+
 interface MobileProfileSheetProps {
   isOpen: boolean;
   onClose: () => void;
@@ -29,6 +37,8 @@ interface MobileProfileSheetProps {
   isAdmin: boolean;
   isIframe?: boolean;
   isSpectator?: boolean;
+  isReadOnlyViewer?: boolean;
+  googleUserInfo?: MobileGoogleUserInfo | null;
   sessionExpiresAt?: number;
   onSelectTab: (tab: NavTab) => void;
   onOpenSecurityModal?: (title?: string, onGranted?: () => void) => void;
@@ -45,6 +55,8 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
   isAdmin,
   isIframe = false,
   isSpectator = false,
+  isReadOnlyViewer = false,
+  googleUserInfo = null,
   sessionExpiresAt,
   onSelectTab,
   onOpenSecurityModal,
@@ -285,6 +297,9 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
 
   const navigateAndClose = (tab: NavTab) => {
     triggerNotificationHaptic('tap');
+    if (isReadOnlyViewer && (tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+      return;
+    }
     if (!isAdmin && (tab === 'settings' || tab === 'tests' || tab === 'admin')) {
       if (onOpenSecurityModal) {
         onOpenSecurityModal('Accès Paramètres', () => onSelectTab(tab));
@@ -303,12 +318,17 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
         minute: '2-digit',
         timeZone: 'Europe/Paris',
       })
-    : 'Session active';
+    : 'Session 5h max';
 
   const dragOpacityFactor = dragY > 0 ? Math.max(0.2, 1 - dragY / 380) : 1;
   const sheetTransform = !entered
     ? 'translate3d(0, 100%, 0)'
     : `translate3d(0, ${dragY}px, 0)`;
+
+  const headerName = isReadOnlyViewer
+    ? googleUserInfo?.customName || googleUserInfo?.displayName || profile?.name || username
+    : profile?.name || username;
+  const headerAvatar = (isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar;
 
   return (
     <div
@@ -350,36 +370,39 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
           {/* Profile Header Row */}
           <div className="relative z-10 flex items-center justify-between gap-3 px-5 pt-2 pb-4">
             <div className="flex items-center gap-3.5 min-w-0">
-              {profile?.avatar ? (
+              {headerAvatar ? (
                 <img
-                  src={profile.avatar}
-                  alt={profile.name || username}
+                  src={headerAvatar}
+                  alt={headerName}
                   referrerPolicy="no-referrer"
                   className="h-12 w-12 rounded-2xl border-2 border-[#facc15] object-cover shadow-[0_0_15px_rgba(250,204,21,0.3)] shrink-0"
                 />
               ) : (
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-[#facc15] bg-neutral-900 text-sm font-black text-[#facc15] shrink-0">
-                  {username.substring(0, 2).toUpperCase()}
+                  {headerName.substring(0, 2).toUpperCase()}
                 </div>
               )}
 
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-base font-bold text-white truncate">
-                    {profile?.name || username}
+                    {headerName}
                   </h2>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase border ${
                       isAdmin
                         ? 'bg-[#10b981]/20 border-[#10b981]/40 text-[#10b981]'
+                        : isReadOnlyViewer
+                        ? 'bg-sky-500/15 border-sky-500/35 text-sky-300'
                         : 'bg-white/[0.06] border-white/10 text-neutral-300'
                     }`}
                   >
-                    {isAdmin ? 'Admin 2FA' : isSpectator ? 'Spectateur' : 'Lecture'}
+                    {isAdmin ? 'Admin 2FA' : isSpectator ? 'Spectateur' : isReadOnlyViewer ? 'Lecture seule' : 'Lecture'}
                   </span>
                 </div>
                 <p className="text-xs font-mono text-neutral-400 truncate">
-                  @{username} · {sessionExpFormatted}
+                  {isReadOnlyViewer && googleUserInfo?.email ? `${googleUserInfo.email} · ` : `@${username} · `}
+                  {sessionExpFormatted}
                 </p>
               </div>
             </div>
@@ -478,7 +501,7 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
                   <ChevronRight className="h-4 w-4 text-neutral-500" />
                 </button>
 
-                {!isIframe && (
+                {!isIframe && !isReadOnlyViewer && (
                   <button
                     type="button"
                     onClick={() => navigateAndClose('settings')}
@@ -500,7 +523,7 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
 
           {/* Security & Session Buttons */}
           <div className="pt-2 border-t border-white/[0.08] space-y-2">
-            {!isSpectator && !isIframe && (
+            {!isSpectator && !isIframe && !isReadOnlyViewer && (
               isAdmin && onLockAdmin ? (
                 <button
                   type="button"
@@ -537,7 +560,7 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
               className="w-full flex items-center justify-center gap-2 p-3 rounded-2xl border border-[#ef4444]/35 bg-[#ef4444]/10 text-[#ef4444] text-xs font-bold active:scale-[0.99]"
             >
               <LogOut className="h-4 w-4" />
-              <span>{isSpectator ? 'Déconnexion' : 'Fermer la session'}</span>
+              <span>{isSpectator ? 'Déconnexion' : isReadOnlyViewer ? 'Changer de compte / Déconnexion' : 'Fermer la session'}</span>
             </button>
           </div>
         </div>

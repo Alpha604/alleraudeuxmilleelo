@@ -31,6 +31,14 @@ import { FirebaseIndicatorStatus } from '../utils/syncDiagnostics';
 import { NavTab } from './Navbar';
 import { UserDropdown } from './UserDropdown';
 
+interface SidebarGoogleUserInfo {
+  displayName?: string | null;
+  email?: string | null;
+  photoUrl?: string | null;
+  customName?: string;
+  customTag?: string;
+}
+
 interface SidebarProps {
   currentTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
@@ -41,6 +49,8 @@ interface SidebarProps {
   isAdmin: boolean;
   isIframe: boolean;
   isSpectator?: boolean;
+  isReadOnlyViewer?: boolean;
+  googleUserInfo?: SidebarGoogleUserInfo | null;
   onOpenSecurityModal: (title?: string, onGranted?: () => void) => void;
   onLockAdmin: () => void;
   onOpenNetworkModal?: () => void;
@@ -71,6 +81,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isAdmin,
   isIframe,
   isSpectator = false,
+  isReadOnlyViewer = false,
+  googleUserInfo = null,
   onOpenSecurityModal,
   onLockAdmin,
   onOpenNetworkModal,
@@ -95,10 +107,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (isSpectator && (tab === 'history' || tab === 'iframe' || tab === 'settings' || tab === 'tests' || tab === 'admin')) {
       return;
     }
+    if (isReadOnlyViewer && (tab === 'iframe' || tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+      return;
+    }
     if (isIframe && (tab === 'settings' || tab === 'tests' || tab === 'admin')) {
       return;
     }
     if (!isAdmin && (tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+      if (!hasAdminAccess) return;
       onOpenSecurityModal(
         tab === 'settings'
           ? 'Paramètres du projet'
@@ -112,19 +128,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
     onSelectTab(tab);
   };
 
+  const canAccessAdminTabs = !isIframe && !isSpectator && !isReadOnlyViewer && hasAdminAccess;
+
   const navItems: { key: NavTab; label: string; icon: React.ReactNode; protected?: boolean }[] = [
     { key: 'dashboard', label: 'Tableau de bord', icon: <Activity className="h-4 w-4" /> },
     { key: 'charts', label: 'Graphique', icon: <BarChart2 className="h-4 w-4" /> },
     { key: 'calendar', label: 'Calendrier', icon: <Calendar className="h-4 w-4" /> },
     ...(!isSpectator ? [{ key: 'history' as NavTab, label: 'Journal Syncs', icon: <RefreshCw className="h-4 w-4" /> }] : []),
-    ...(!isIframe && !isSpectator
+    ...(canAccessAdminTabs
       ? [{ key: 'tests' as NavTab, label: 'Tests', icon: <CheckCircle2 className="h-4 w-4" />, protected: true }]
       : []),
-    ...(!isSpectator ? [{ key: 'iframe' as NavTab, label: 'Iframe', icon: <Code2 className="h-4 w-4" /> }] : []),
-    ...(!isIframe && !isSpectator
+    ...(!isSpectator && !isReadOnlyViewer ? [{ key: 'iframe' as NavTab, label: 'Iframe', icon: <Code2 className="h-4 w-4" /> }] : []),
+    ...(canAccessAdminTabs
       ? [{ key: 'settings' as NavTab, label: 'Paramètres', icon: <Settings className="h-4 w-4" />, protected: true }]
       : []),
-    ...(!isIframe && !isSpectator && hasAdminAccess
+    ...(canAccessAdminTabs
       ? [{ key: 'admin' as NavTab, label: 'Panel Admin', icon: <ShieldAlert className="h-4 w-4" />, protected: true }]
       : []),
   ];
@@ -220,7 +238,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
       </div>
 
-        {/* Action Controls Section: Sync, JSONBin, 2FA (Single-Account Mode) */}
+        {/* Action Controls Section: Sync, JSONBin, 2FA (Owner Mode) */}
       <div className="border-t border-neutral-800/80 p-2.5 space-y-2 bg-[#090c12]/60">
 
         {/* Spectator Mode Indicator */}
@@ -235,8 +253,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
 
-        {/* 1. Classic Sync Button (Blocked in spectator mode) */}
-        {!isIframe && !isSpectator && (
+        {/* Read-Only Google Viewer Indicator */}
+        {!isSpectator && isReadOnlyViewer && (
+          <div
+            className={`w-full flex items-center rounded-xl font-bold text-xs border border-sky-500/35 bg-sky-500/10 text-sky-300 ${
+              isExpanded ? 'gap-2.5 px-3 py-2' : 'justify-center p-2.5'
+            }`}
+            title="Mode Lecture seule — Consultation en direct sans droit de modification"
+          >
+            <span className="h-2 w-2 rounded-full bg-sky-400 shrink-0" />
+            {isExpanded && <span className="text-[11px] truncate font-sans">Lecture seule</span>}
+          </div>
+        )}
+
+        {/* 1. Classic Sync Button (Owner only) */}
+        {!isIframe && !isSpectator && !isReadOnlyViewer && (
           <button
             type="button"
             onClick={onSync}
@@ -267,7 +298,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         {/* 2. JSONBin & Network Status (Strictly Admin 2FA Only) */}
-        {isAdmin && !isSpectator && (
+        {isAdmin && !isSpectator && !isReadOnlyViewer && (
           <button
             type="button"
             onClick={onOpenNetworkModal}
@@ -345,7 +376,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         {/* 2b. Firebase Cloud & Diagnostics Status (Strictly Admin 2FA Only) */}
-        {isAdmin && !isSpectator && onOpenFirebaseModal && (
+        {isAdmin && !isSpectator && !isReadOnlyViewer && onOpenFirebaseModal && (
           <button
             type="button"
             onClick={onOpenFirebaseModal}
@@ -432,8 +463,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         )}
 
-        {/* 3. Admin 2FA (Hidden in spectator mode) */}
-        {!isIframe && !isSpectator && (
+        {/* 3. Admin 2FA (Strictly Owner Only) */}
+        {!isIframe && !isSpectator && !isReadOnlyViewer && hasAdminAccess && (
           <div>
             {isAdmin ? (
               <button
@@ -482,10 +513,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           title="Ouvrir le menu déroulant de votre compte"
           className="p-3 flex items-center gap-2.5 bg-[#07090e] hover:bg-neutral-900/60 transition-colors w-full text-left group"
         >
-          {profile?.avatar ? (
+          {(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar ? (
             <img
-              src={profile.avatar}
-              alt={profile.name || username}
+              src={(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar}
+              alt={profile?.name || username}
               referrerPolicy="no-referrer"
               className="h-8 w-8 rounded-full border border-[#facc15] object-cover shrink-0 group-hover:scale-105 transition-transform"
             />
@@ -498,10 +529,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {isExpanded && (
             <div className="flex flex-col leading-tight min-w-0 flex-1">
               <span className="text-xs font-bold text-white truncate group-hover:text-[#facc15] transition-colors">
-                {profile?.name || username}
+                {isReadOnlyViewer
+                  ? googleUserInfo?.customName || googleUserInfo?.displayName || profile?.name || username
+                  : profile?.name || username}
               </span>
               <span className="text-[10px] font-mono text-neutral-400 truncate">
-                @{username}
+                {isReadOnlyViewer ? googleUserInfo?.email || 'Lecture seule' : `@${username}`}
               </span>
             </div>
           )}
@@ -515,6 +548,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           username={username}
           isAdmin={isAdmin}
           isSpectator={isSpectator}
+          isReadOnlyViewer={isReadOnlyViewer}
+          googleUserInfo={googleUserInfo}
           onSelectTab={handleTabClick}
           onLogout={onLogout}
           onOpenSecurityModal={onOpenSecurityModal}

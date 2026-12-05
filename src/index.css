@@ -60,9 +60,9 @@
   ry: 8px;
 }
 .recharts-brush-slide {
-  fill: #facc15 !important;
-  fill-opacity: 0.22 !important;
-  stroke: rgba(250, 204, 21, 0.55) !important;
+  fill: #38bdf8 !important;
+  fill-opacity: 0.18 !important;
+  stroke: rgba(56, 189, 248, 0.5) !important;
   stroke-width: 1px !important;
   rx: 6px;
   cursor: grab;
@@ -76,14 +76,14 @@
   touch-action: none;
 }
 .recharts-brush-traveller rect {
-  fill: #facc15 !important;
-  stroke: #090d14 !important;
+  fill: #38bdf8 !important;
+  stroke: #080b11 !important;
   stroke-width: 1.5px !important;
   rx: 5px;
   ry: 5px;
 }
 .recharts-brush-traveller line {
-  stroke: #090d14 !important;
+  stroke: #080b11 !important;
   stroke-width: 1.5px !important;
 }
 .recharts-brush-texts text {

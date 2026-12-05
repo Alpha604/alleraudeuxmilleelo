@@ -14,8 +14,10 @@ const ADMIN_TRUSTED_IP_KEY = 'roadto2000_trusted_ip_v1';
 const ADMIN_TRUSTED_IPS_KEY = 'roadto2000_trusted_ips_v2';
 const DEFAULT_MASTER_PASSWORD = 'alpha604';
 
-// 24 hours session duration (expires after 24h unless user logs out)
-export const SESSION_DURATION_MS = 24 * 60 * 60 * 1000;
+// 5 hours maximum session duration (enforced across Admin A2F and user sessions)
+export const SESSION_DURATION_MS = 5 * 60 * 60 * 1000;
+export const A2F_REVOKE_COOLDOWN_MS = 5000;
+const A2F_GLOBAL_STATE_KEY = 'roadto2000_a2f_global_state_v1';
 
 // Memory fallback for SSR / testing environments
 const memoryStore: Record<string, string> = {};
@@ -291,8 +293,163 @@ export async function getServerInfo(): Promise<{ lanIp: string; port: number } |
   return null;
 }
 
+export interface GlobalA2fControlState {
+  revokedAtMs: number;
+  cooldownUntilMs: number;
+  revocationCount: number;
+  updatedBy?: string;
+}
+
+export function getGlobalA2fState(): GlobalA2fControlState {
+  try {
+    const raw = safeGet(A2F_GLOBAL_STATE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        revokedAtMs: typeof parsed?.revokedAtMs === 'number' ? parsed.revokedAtMs : 0,
+        cooldownUntilMs: typeof parsed?.cooldownUntilMs === 'number' ? parsed.cooldownUntilMs : 0,
+        revocationCount: typeof parsed?.revocationCount === 'number' ? parsed.revocationCount : 0,
+        ...(typeof parsed?.updatedBy === 'string' ? { updatedBy: parsed.updatedBy } : {}),
+      };
+    }
+  } catch {}
+  return { revokedAtMs: 0, cooldownUntilMs: 0, revocationCount: 0 };
+}
+
+export function getA2fCooldownRemainingSeconds(): number {
+  const { cooldownUntilMs } = getGlobalA2fState();
+  const now = Date.now();
+  if (cooldownUntilMs <= now) return 0;
+  return Math.max(1, Math.ceil((cooldownUntilMs - now) / 1000));
+}
+
+export function applyGlobalA2fState(next: Partial<GlobalA2fControlState>): GlobalA2fControlState {
+  const prev = getGlobalA2fState();
+  const merged: GlobalA2fControlState = {
+    revokedAtMs: Math.max(prev.revokedAtMs, typeof next.revokedAtMs === 'number' ? next.revokedAtMs : 0),
+    cooldownUntilMs: Math.max(
+      prev.cooldownUntilMs,
+      typeof next.cooldownUntilMs === 'number' ? next.cooldownUntilMs : 0
+    ),
+    revocationCount: Math.max(
+      prev.revocationCount,
+      typeof next.revocationCount === 'number' ? next.revocationCount : 0
+    ),
+    updatedBy: typeof next.updatedBy === 'string' ? next.updatedBy : prev.updatedBy,
+  };
+  safeSet(A2F_GLOBAL_STATE_KEY, JSON.stringify(merged));
+
+  // If current local admin session was started at or before the global revocation epoch, terminate immediately
+  try {
+    const raw = safeGet(ADMIN_AUTH_KEY);
+    if (raw) {
+      const session = JSON.parse(raw);
+      const startedAt =
+        typeof session?.startedAt === 'number'
+          ? session.startedAt
+          : typeof session?.expiresAt === 'number'
+          ? session.expiresAt - SESSION_DURATION_MS
+          : 0;
+      if (merged.revokedAtMs > 0 && startedAt <= merged.revokedAtMs) {
+        pendingIssuedAdminToken = null;
+        safeRemove(ADMIN_AUTH_KEY);
+        if (typeof window !== 'undefined') {
+          if ('BroadcastChannel' in window) {
+            const bc = new BroadcastChannel('roadto2000_auth_channel');
+            bc.postMessage({
+              type: 'AUTH_GLOBAL_REVOKED',
+              revokedAtMs: merged.revokedAtMs,
+              cooldownUntilMs: merged.cooldownUntilMs,
+              timestamp: Date.now(),
+            });
+            bc.close();
+          }
+          window.dispatchEvent(
+            new CustomEvent('roadto2000:a2f-global-revoked', { detail: merged })
+          );
+        }
+      }
+    }
+  } catch {}
+
+  return merged;
+}
+
+export async function fetchGlobalA2fStatus(): Promise<GlobalA2fControlState | null> {
+  try {
+    const res = await safeApiFetch('/api/auth/a2f/status', {
+      cache: 'no-store',
+      timeoutMs: 2500,
+    });
+    if (res && res.ok) {
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        return applyGlobalA2fState({
+          revokedAtMs: typeof data?.revokedAtMs === 'number' ? data.revokedAtMs : 0,
+          cooldownUntilMs: typeof data?.cooldownUntilMs === 'number' ? data.cooldownUntilMs : 0,
+          revocationCount: typeof data?.revocationCount === 'number' ? data.revocationCount : 0,
+          updatedBy: typeof data?.updatedBy === 'string' ? data.updatedBy : undefined,
+        });
+      }
+    }
+  } catch {}
+  return null;
+}
+
+export async function revokeAllA2fSessionsOnServer(): Promise<{
+  ok: boolean;
+  state: GlobalA2fControlState;
+  error?: string;
+}> {
+  const now = Date.now();
+  const headers = getAdminAuthHeaders();
+  let serverState: Partial<GlobalA2fControlState> | null = null;
+  let errMsg: string | undefined;
+
+  try {
+    const res = await safeApiFetch('/api/auth/a2f/revoke-all', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...headers,
+      },
+      body: JSON.stringify({ requestedAt: now }),
+      timeoutMs: 3500,
+    });
+    if (res && res.ok) {
+      const data = await res.json().catch(() => null);
+      if (data) {
+        serverState = {
+          revokedAtMs: typeof data.revokedAtMs === 'number' ? data.revokedAtMs : now,
+          cooldownUntilMs:
+            typeof data.cooldownUntilMs === 'number' ? data.cooldownUntilMs : now + A2F_REVOKE_COOLDOWN_MS,
+          revocationCount: typeof data.revocationCount === 'number' ? data.revocationCount : 1,
+          updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : 'admin',
+        };
+      }
+    } else if (res && !res.ok) {
+      const errData = await res.json().catch(() => null);
+      errMsg = errData?.error;
+    }
+  } catch (err: any) {
+    errMsg = err?.message;
+  }
+
+  const prev = getGlobalA2fState();
+  const finalState = applyGlobalA2fState(
+    serverState || {
+      revokedAtMs: now,
+      cooldownUntilMs: now + A2F_REVOKE_COOLDOWN_MS,
+      revocationCount: prev.revocationCount + 1,
+    }
+  );
+  revokeAdminSession();
+  return { ok: true, state: finalState, ...(errMsg ? { error: errMsg } : {}) };
+}
+
 /**
- * Checks whether the current admin session is valid and active
+ * Checks whether the current admin session is valid and active (5h max & not globally revoked)
  */
 export function isAdminSessionActive(): boolean {
   try {
@@ -301,7 +458,15 @@ export function isAdminSessionActive(): boolean {
     const session = JSON.parse(raw);
     if (!session || !session.expiresAt) return false;
     const now = Date.now();
-    if (now > session.expiresAt) {
+    const startedAt =
+      typeof session.startedAt === 'number'
+        ? session.startedAt
+        : session.expiresAt - SESSION_DURATION_MS;
+    const effectiveExpiresAt = Math.min(session.expiresAt, startedAt + SESSION_DURATION_MS);
+    const { revokedAtMs } = getGlobalA2fState();
+
+    if (now > effectiveExpiresAt || (revokedAtMs > 0 && startedAt <= revokedAtMs)) {
+      pendingIssuedAdminToken = null;
       safeRemove(ADMIN_AUTH_KEY);
       return false;
     }
@@ -313,12 +478,10 @@ export function isAdminSessionActive(): boolean {
 
 export function getAdminToken(): string | null {
   try {
+    if (!isAdminSessionActive()) return null;
     const raw = safeGet(ADMIN_AUTH_KEY);
     if (!raw) return null;
     const session = JSON.parse(raw);
-    if (!session || !session.expiresAt || Date.now() > session.expiresAt) {
-      return null;
-    }
     return typeof session.adminToken === 'string' && session.adminToken.trim()
       ? session.adminToken.trim()
       : null;
@@ -335,13 +498,15 @@ export function getAdminAuthHeaders(): Record<string, string> {
 let pendingIssuedAdminToken: string | null = null;
 
 export function setAdminSession(durationMs = SESSION_DURATION_MS, adminToken?: string | null): void {
+  const effectiveDuration = Math.min(Math.max(60 * 1000, durationMs), SESSION_DURATION_MS);
   const existingToken = getAdminToken();
   const effectiveToken = adminToken || pendingIssuedAdminToken || existingToken;
   if (adminToken) pendingIssuedAdminToken = adminToken;
+  const now = Date.now();
   const session = {
     authenticated: true,
-    startedAt: Date.now(),
-    expiresAt: Date.now() + durationMs,
+    startedAt: now,
+    expiresAt: now + effectiveDuration,
     ...(effectiveToken ? { adminToken: effectiveToken } : {}),
   };
   safeSet(ADMIN_AUTH_KEY, JSON.stringify(session));
@@ -360,6 +525,7 @@ export function setAdminSession(durationMs = SESSION_DURATION_MS, adminToken?: s
  * Revokes the admin session immediately (Lock Now)
  */
 export function revokeAdminSession(): void {
+  pendingIssuedAdminToken = null;
   safeRemove(ADMIN_AUTH_KEY);
   try {
     if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
@@ -934,11 +1100,24 @@ export async function verifyTotpCodeDetailed(
 ): Promise<{
   valid: boolean;
   locked?: boolean;
+  cooldown?: boolean;
   remainingSeconds?: number;
   attemptsUntilLock?: number;
   error?: string;
   adminToken?: string;
 }> {
+  const globalCooldownSeconds = getA2fCooldownRemainingSeconds();
+  if (globalCooldownSeconds > 0) {
+    return {
+      valid: false,
+      locked: true,
+      cooldown: true,
+      remainingSeconds: globalCooldownSeconds,
+      attemptsUntilLock: 0,
+      error: `Déconnexion globale A2F en cours. Reprise possible dans ${globalCooldownSeconds}s.`,
+    };
+  }
+
   const lockStatus = getTotpLockoutStatus();
   if (lockStatus.locked) {
     return {
@@ -961,8 +1140,7 @@ export async function verifyTotpCodeDetailed(
   for (const offset of [0, -30000, 30000, -60000, 60000, -90000, 90000]) {
     const expected = generateTotpCodeSync(activeSecret, now + offset);
     if (clean === expected) {
-      clearTotpFailures();
-      // Best-effort exchange for a server-signed Admin token for visitor & admin routes
+      // Check server cooldown / exchange for server-signed Admin token
       let issuedToken: string | null = null;
       try {
         const tokRes = await safeApiFetch('/api/auth/admin-session/issue', {
@@ -971,9 +1149,24 @@ export async function verifyTotpCodeDetailed(
           body: JSON.stringify({ code: clean, secret: activeSecret }),
           timeoutMs: 2500,
         });
-        if (tokRes && tokRes.ok) {
+        if (tokRes) {
           const tokData = await tokRes.json().catch(() => null);
-          if (typeof tokData?.adminToken === 'string') {
+          if (tokRes.status === 429 && tokData?.cooldown) {
+            const rem = typeof tokData?.remainingSeconds === 'number' ? tokData.remainingSeconds : 5;
+            applyGlobalA2fState({
+              revokedAtMs: Date.now(),
+              cooldownUntilMs: Date.now() + rem * 1000,
+            });
+            return {
+              valid: false,
+              locked: true,
+              cooldown: true,
+              remainingSeconds: rem,
+              attemptsUntilLock: 0,
+              error: `Déconnexion globale A2F en cours. Reprise possible dans ${rem}s.`,
+            };
+          }
+          if (tokRes.ok && typeof tokData?.adminToken === 'string') {
             issuedToken = tokData.adminToken;
             pendingIssuedAdminToken = issuedToken;
             if (isAdminSessionActive()) {
@@ -982,6 +1175,7 @@ export async function verifyTotpCodeDetailed(
           }
         }
       } catch {}
+      clearTotpFailures();
       return { valid: true, ...(issuedToken ? { adminToken: issuedToken } : {}) };
     }
   }
@@ -997,6 +1191,23 @@ export async function verifyTotpCodeDetailed(
     });
     if (res) {
       const data = await res.json().catch(() => null);
+      if (res.status === 429 && data?.cooldown) {
+        const rem = typeof data?.remainingSeconds === 'number' ? data.remainingSeconds : 5;
+        applyGlobalA2fState({
+          revokedAtMs: Date.now(),
+          cooldownUntilMs: Date.now() + rem * 1000,
+        });
+        return {
+          valid: false,
+          locked: true,
+          cooldown: true,
+          remainingSeconds: rem,
+          attemptsUntilLock: 0,
+          error:
+            data?.error ||
+            `Déconnexion globale A2F en cours. Reprise possible dans ${rem}s.`,
+        };
+      }
       if (res.status === 429 || data?.locked) {
         serverRemainingSeconds =
           typeof data?.remainingSeconds === 'number' ? data.remainingSeconds : 30;
@@ -1052,16 +1263,17 @@ export function getTotpUri(account = 'Romeo', issuer = 'RoadTo2000Elo', secret?:
 }
 
 // ==========================================
-// 24-HOUR USER ACCOUNT SESSION MANAGEMENT
+// 5-HOUR MAX USER ACCOUNT SESSION MANAGEMENT
 // ==========================================
 const USER_SESSION_KEY = 'roadto2000_user_session_v1';
-export const USER_SESSION_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+export const USER_SESSION_DURATION_MS = 5 * 60 * 60 * 1000; // 5 hours maximum
 
 export interface UserSession {
   username: string;
   connectedAt: number;
   expiresAt: number;
   isSpectator?: boolean;
+  isReadOnlyViewer?: boolean;
 }
 
 export function getActiveUserSession(): UserSession | null {
@@ -1069,17 +1281,39 @@ export function getActiveUserSession(): UserSession | null {
     const raw = safeGet(USER_SESSION_KEY);
     if (!raw) return null;
     const session: UserSession = JSON.parse(raw);
-    if (!session || !session.username || Date.now() > session.expiresAt) {
+    if (!session || !session.username) {
       safeRemove(USER_SESSION_KEY);
       return null;
     }
+    const connectedAt = typeof session.connectedAt === 'number' ? session.connectedAt : Date.now();
+    const maxExpiresAt = connectedAt + USER_SESSION_DURATION_MS;
+    const effectiveExpiresAt = Math.min(
+      typeof session.expiresAt === 'number' ? session.expiresAt : maxExpiresAt,
+      maxExpiresAt
+    );
+
+    if (Date.now() > effectiveExpiresAt) {
+      safeRemove(USER_SESSION_KEY);
+      return null;
+    }
+
+    if (session.expiresAt > maxExpiresAt) {
+      const clamped: UserSession = { ...session, expiresAt: maxExpiresAt };
+      safeSet(USER_SESSION_KEY, JSON.stringify(clamped));
+      return clamped;
+    }
+
     return session;
   } catch {
     return null;
   }
 }
 
-export function saveUserSession(username: string, isSpectator = false): UserSession {
+export function saveUserSession(
+  username: string,
+  isSpectator = false,
+  isReadOnlyViewer = false
+): UserSession {
   const clean = username.trim().toLowerCase();
   const now = Date.now();
   const session: UserSession = {
@@ -1087,6 +1321,7 @@ export function saveUserSession(username: string, isSpectator = false): UserSess
     connectedAt: now,
     expiresAt: now + USER_SESSION_DURATION_MS,
     isSpectator,
+    isReadOnlyViewer,
   };
   safeSet(USER_SESSION_KEY, JSON.stringify(session));
   return session;
@@ -1290,10 +1525,22 @@ export async function authenticateWithTotpOnly(
   error?: string;
   isAdmin?: boolean;
   locked?: boolean;
+  cooldown?: boolean;
   remainingSeconds?: number;
 }> {
   const cleanUser = username.trim().toLowerCase();
   const cleanCode = totpCode.trim().replace(/\D/g, '');
+
+  const globalCooldown = getA2fCooldownRemainingSeconds();
+  if (globalCooldown > 0) {
+    return {
+      success: false,
+      locked: true,
+      cooldown: true,
+      remainingSeconds: globalCooldown,
+      error: `Déconnexion globale A2F en cours. Reprise possible dans ${globalCooldown}s.`,
+    };
+  }
 
   if (!cleanUser) {
     return { success: false, error: 'Veuillez sélectionner un compte autorisé.' };
@@ -1346,6 +1593,7 @@ export async function authenticateWithTotpOnly(
   return {
     success: false,
     locked: verification.locked,
+    cooldown: verification.cooldown,
     remainingSeconds: verification.remainingSeconds,
     error:
       verification.error ||

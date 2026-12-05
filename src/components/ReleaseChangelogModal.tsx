@@ -34,13 +34,13 @@ const CATEGORY_META: Record<
 > = {
   major: {
     label: 'Version Majeure',
-    colorClass: 'text-[#facc15]',
-    icon: <Crown className="h-3.5 w-3.5 text-[#facc15]" />,
+    colorClass: 'text-sky-400',
+    icon: <Crown className="h-3.5 w-3.5 text-sky-400" />,
   },
   feature: {
     label: 'Nouveautés',
-    colorClass: 'text-sky-400',
-    icon: <Sparkles className="h-3.5 w-3.5 text-sky-400" />,
+    colorClass: 'text-sky-300',
+    icon: <Sparkles className="h-3.5 w-3.5 text-sky-300" />,
   },
   improvement: {
     label: 'Améliorations',
@@ -49,8 +49,8 @@ const CATEGORY_META: Record<
   },
   fix: {
     label: 'Correctifs',
-    colorClass: 'text-amber-400',
-    icon: <Wrench className="h-3.5 w-3.5 text-amber-400" />,
+    colorClass: 'text-indigo-400',
+    icon: <Wrench className="h-3.5 w-3.5 text-indigo-400" />,
   },
   security: {
     label: 'Sécurité',
@@ -114,12 +114,12 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-xl max-h-[88vh] flex flex-col rounded-3xl border border-neutral-800 bg-[#0b0e14] text-neutral-100 shadow-2xl overflow-hidden"
+        className="relative w-full max-w-xl max-h-[88vh] flex flex-col rounded-3xl border border-white/[0.08] bg-[#0e131d] text-slate-100 shadow-2xl overflow-hidden"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-neutral-800/90 px-5 sm:px-6 py-4 bg-[#0f131c]">
+        <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] px-5 sm:px-6 py-4 bg-[#0c1018]">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#facc15]/15 border border-[#facc15]/30 text-[#facc15] shrink-0">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-400/15 border border-sky-400/30 text-sky-400 shrink-0">
               {isFirstVisit ? <Crown className="h-5 w-5" /> : <Tag className="h-5 w-5" />}
             </div>
             <div className="min-w-0">
@@ -131,7 +131,7 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
                   ? 'Bienvenue sur Road to 2000 Elo'
                   : `Notes de version · v${normalizeSiteVersion(latestRelease.version)}`}
               </h2>
-              <p className="text-xs text-neutral-400 truncate mt-0.5">
+              <p className="text-xs text-slate-400 truncate mt-0.5 tabular-nums">
                 Version active v{normalizeSiteVersion(currentVersion)}
                 <span aria-hidden="true"> · </span>
                 {releases.length} version{releases.length > 1 ? 's' : ''} publiée{releases.length > 1 ? 's' : ''}
@@ -147,21 +147,21 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
             }}
             aria-label="Fermer la fenêtre des versions"
             title="Fermer (Échap)"
-            className="relative z-20 flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-800 bg-neutral-900 text-neutral-300 hover:text-white hover:border-neutral-600 transition-colors shrink-0 cursor-pointer"
+            className="relative z-20 flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] bg-[#080b11] text-slate-300 hover:text-white hover:border-white/20 transition-colors shrink-0 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Segmented Tab Switch */}
-        <div className="px-5 sm:px-6 pt-3 pb-2 border-b border-neutral-800/70 bg-[#0d1119] flex items-center gap-2">
+        <div className="px-5 sm:px-6 pt-3 pb-2 border-b border-white/[0.07] bg-[#0c1018] flex items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('latest')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               activeTab === 'latest'
-                ? 'bg-[#facc15] text-black'
-                : 'text-neutral-300 hover:text-white hover:bg-white/[0.05]'
+                ? 'bg-sky-400 text-[#080b11]'
+                : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -173,8 +173,8 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
             onClick={() => setActiveTab('history')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               activeTab === 'history'
-                ? 'bg-[#facc15] text-black'
-                : 'text-neutral-300 hover:text-white hover:bg-white/[0.05]'
+                ? 'bg-sky-400 text-[#080b11]'
+                : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
             }`}
           >
             <History className="h-3.5 w-3.5" />
@@ -187,11 +187,11 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
           {activeTab === 'latest' ? (
             <div className="space-y-4">
               {isFirstVisit && (
-                <div className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4 space-y-1.5">
-                  <p className="text-xs font-semibold text-[#facc15]">
+                <div className="rounded-2xl border border-white/[0.08] bg-[#080b11] p-4 space-y-1.5">
+                  <p className="text-xs font-semibold text-sky-400">
                     Première connexion sur cet appareil
                   </p>
-                  <p className="text-xs text-neutral-300 leading-relaxed">
+                  <p className="text-xs text-slate-300 leading-relaxed">
                     Retrouvez ici votre suivi quotidien Chess.com vers les 2000 Elo, l&apos;historique
                     de vos parties, la courbe d&apos;avance théorique et vos sauvegardes Cloud.
                   </p>
@@ -199,13 +199,13 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
               )}
 
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-400">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
                   <span className="inline-flex items-center gap-1.5 font-semibold text-white">
                     {latestMeta.icon}
                     <span className={latestMeta.colorClass}>{latestMeta.label}</span>
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span className="font-mono font-bold text-[#facc15] tabular-nums">
+                  <span className="font-mono font-bold text-sky-400 tabular-nums">
                     v{normalizeSiteVersion(latestRelease.version)}
                   </span>
                   <span aria-hidden="true">·</span>
@@ -219,23 +219,23 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
                 </h3>
 
                 {latestRelease.summary && (
-                  <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed whitespace-pre-line">
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed whitespace-pre-line">
                     {latestRelease.summary}
                   </p>
                 )}
 
                 {latestRelease.changes.length > 0 && (
-                  <div className="pt-2 border-t border-neutral-800/80 space-y-2.5">
-                    <div className="text-xs font-semibold text-neutral-400">
+                  <div className="pt-2 border-t border-white/[0.08] space-y-2.5">
+                    <div className="text-xs font-semibold text-slate-400">
                       Ce qui change dans cette version :
                     </div>
                     <ul className="space-y-2">
                       {latestRelease.changes.map((line, idx) => (
                         <li
                           key={`${latestRelease.id}_chg_${idx}`}
-                          className="flex items-start gap-2.5 text-xs sm:text-sm text-neutral-200 leading-relaxed"
+                          className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-200 leading-relaxed"
                         >
-                          <CheckCircle2 className="h-4 w-4 text-[#10b981] shrink-0 mt-0.5" />
+                          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
                           <span>{line}</span>
                         </li>
                       ))}
@@ -247,7 +247,7 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
           ) : (
             <div className="space-y-4">
               {releases.length === 0 ? (
-                <p className="text-xs text-neutral-400 text-center py-6">
+                <p className="text-xs text-slate-400 text-center py-6">
                   Aucune version enregistrée dans l&apos;historique pour le moment.
                 </p>
               ) : (
@@ -259,11 +259,11 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
                   return (
                     <article
                       key={rel.id}
-                      className="pb-4 border-b border-neutral-800/80 last:border-b-0 last:pb-0 space-y-2"
+                      className="pb-4 border-b border-white/[0.08] last:border-b-0 last:pb-0 space-y-2"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <div className="flex flex-wrap items-center gap-2 text-neutral-400">
-                          <span className="font-mono font-bold text-[#facc15] tabular-nums">
+                        <div className="flex flex-wrap items-center gap-2 text-slate-400">
+                          <span className="font-mono font-bold text-sky-400 tabular-nums">
                             v{normalizeSiteVersion(rel.version)}
                           </span>
                           <span aria-hidden="true">·</span>
@@ -275,7 +275,7 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
                             </>
                           )}
                         </div>
-                        <span className="text-[11px] font-mono text-neutral-500 tabular-nums">
+                        <span className="text-[11px] font-mono text-slate-500 tabular-nums">
                           {formatJsonBinTimestamp(rel.publishedAt)}
                         </span>
                       </div>
@@ -283,7 +283,7 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
                       <h4 className="text-sm font-bold text-white">{rel.title}</h4>
 
                       {rel.summary && (
-                        <p className="text-xs text-neutral-300 leading-relaxed whitespace-pre-line">
+                        <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-line">
                           {rel.summary}
                         </p>
                       )}
@@ -293,9 +293,9 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
                           {rel.changes.map((item, idx) => (
                             <li
                               key={`${rel.id}_item_${idx}`}
-                              className="flex items-start gap-2 text-xs text-neutral-300 leading-relaxed"
+                              className="flex items-start gap-2 text-xs text-slate-300 leading-relaxed"
                             >
-                              <span className="text-[#facc15] font-bold mt-0.5">-</span>
+                              <span className="text-sky-400 font-bold mt-0.5">-</span>
                               <span>{item}</span>
                             </li>
                           ))}
@@ -310,15 +310,15 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-3 border-t border-neutral-800/80 px-5 sm:px-6 py-3.5 bg-[#0f131c]">
-          <span className="text-[11px] text-neutral-500">
+        <div className="flex items-center justify-between gap-3 border-t border-white/[0.08] px-5 sm:px-6 py-3.5 bg-[#0c1018]">
+          <span className="text-[11px] text-slate-500">
             Consultable à tout moment depuis le pied de page
           </span>
 
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-[#080b11] text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Continuer
           </button>

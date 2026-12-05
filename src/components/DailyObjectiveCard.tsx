@@ -15,32 +15,32 @@ export const DailyObjectiveCard: React.FC<DailyObjectiveCardProps> = ({ objectiv
   const statusConfig = {
     ahead: {
       label: 'En Avance',
-      badgeClass: 'bg-[#10b981]/15 border-[#10b981]/30 text-[#10b981]',
-      icon: <ArrowUpRight className="h-4 w-4 text-[#10b981]" />,
+      statusClass: 'text-emerald-400',
+      icon: <ArrowUpRight className="h-4 w-4 text-emerald-400" />,
       desc: 'Votre classement actuel devance le rythme idéal planifié.',
     },
     on_track: {
       label: 'Dans le Rythme',
-      badgeClass: 'bg-[#facc15]/15 border-[#facc15]/30 text-[#facc15]',
-      icon: <CheckCircle2 className="h-4 w-4 text-[#facc15]" />,
+      statusClass: 'text-sky-400',
+      icon: <CheckCircle2 className="h-4 w-4 text-sky-400" />,
       desc: 'Votre progression est en parfait alignement avec la trajectoire.',
     },
     behind: {
       label: 'Retard à Combler',
-      badgeClass: 'bg-[#ef4444]/15 border-[#ef4444]/30 text-[#ef4444]',
-      icon: <ArrowDownRight className="h-4 w-4 text-[#ef4444]" />,
+      statusClass: 'text-rose-400',
+      icon: <ArrowDownRight className="h-4 w-4 text-rose-400" />,
       desc: 'Léger décalage : quelques victoires permettront de recoller.',
     },
     goal_reached: {
       label: 'Objectif Atteint',
-      badgeClass: 'bg-[#10b981]/20 border-[#10b981]/40 text-[#10b981]',
-      icon: <CheckCircle2 className="h-4 w-4 text-[#10b981]" />,
+      statusClass: 'text-emerald-400',
+      icon: <CheckCircle2 className="h-4 w-4 text-emerald-400" />,
       desc: 'Le palier suprême de 2000 Elo a été franchi !',
     },
     deadline_passed: {
       label: 'Échéance Révolue',
-      badgeClass: 'bg-neutral-800 border-neutral-700 text-neutral-400',
-      icon: <Clock className="h-4 w-4 text-neutral-400" />,
+      statusClass: 'text-slate-400',
+      icon: <Clock className="h-4 w-4 text-slate-400" />,
       desc: 'La date limite du 31/12/2027 est passée.',
     },
   };
@@ -55,49 +55,49 @@ export const DailyObjectiveCard: React.FC<DailyObjectiveCardProps> = ({ objectiv
   });
 
   return (
-    <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-neutral-800 bg-[#0c0f14] p-4 sm:p-6 lg:p-7 shadow-xl">
+    <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0e131d] p-4 sm:p-6 lg:p-7">
       <div>
-        <div className="flex items-center justify-between gap-2.5 sm:gap-3 border-b border-neutral-800 pb-3.5 sm:pb-4">
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-xl bg-[#facc15]/10 border border-[#facc15]/30 text-[#facc15]">
-              <Compass className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+        <div className="flex items-center justify-between gap-2.5 sm:gap-3 border-b border-white/[0.07] pb-3.5 sm:pb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-400/10 border border-sky-400/25 text-sky-400">
+              <Compass className="h-4 w-4" />
             </div>
             <div>
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-white">
+              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.1em] text-white">
                 Objectif Quotidien
               </span>
-              <p className="text-[10px] sm:text-[11px] capitalize text-neutral-400">{formattedToday}</p>
+              <p className="text-[10px] sm:text-[11px] capitalize text-slate-400">{formattedToday}</p>
             </div>
           </div>
 
-          <div className={`inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-full border text-[11px] sm:text-xs font-bold ${currentStatus.badgeClass}`}>
+          <div className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold ${currentStatus.statusClass}`}>
             {currentStatus.icon}
             <span>{currentStatus.label}</span>
           </div>
         </div>
 
         {/* Core Comparison Display */}
-        <div className="mt-4 sm:mt-6 grid grid-cols-2 gap-3 sm:gap-4 border-b border-neutral-800 pb-4 sm:pb-6">
-          <div className="space-y-0.5 sm:space-y-1">
-            <span className="text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-neutral-400">
+        <div className="mt-4 sm:mt-6 grid grid-cols-2 gap-3 sm:gap-4 border-b border-white/[0.07] pb-4 sm:pb-6">
+          <div className="space-y-1">
+            <span className="text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-400">
               Cible du jour
             </span>
-            <div className="font-mono text-3xl sm:text-4xl font-black text-white tabular-nums">
+            <div className="font-mono text-3xl sm:text-4xl font-extrabold text-white tabular-nums">
               {objective.theoreticalElo}
             </div>
-            <span className="text-[10px] text-neutral-500 hidden sm:block">Pour rester dans le tempo</span>
+            <span className="text-[10px] text-slate-500 hidden sm:block">Pour rester dans le tempo</span>
           </div>
 
-          <div className="space-y-0.5 sm:space-y-1">
-            <span className="text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-neutral-400">
+          <div className="space-y-1">
+            <span className="text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-400">
               Votre Elo réel
             </span>
-            <div className="font-mono text-3xl sm:text-4xl font-black text-[#facc15] tabular-nums">
+            <div className="font-mono text-3xl sm:text-4xl font-extrabold text-sky-400 tabular-nums">
               {objective.realElo}
             </div>
-            <div className="text-[10px] font-mono">
+            <div className="text-[10px] font-mono text-slate-400 tabular-nums">
               Écart :{' '}
-              <span className={`font-bold ${objective.diff >= 0 ? 'text-[#10b981]' : 'text-[#ef4444]'}`}>
+              <span className={`font-bold ${objective.diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                 {objective.diff > 0 ? `+${objective.diff}` : objective.diff} pts
               </span>
             </div>
@@ -107,8 +107,8 @@ export const DailyObjectiveCard: React.FC<DailyObjectiveCardProps> = ({ objectiv
         {/* Required Pace Indicators */}
         <div className="mt-3.5 sm:mt-5 space-y-2 sm:space-y-3 text-[11px] sm:text-xs">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-neutral-400">Progression requise :</span>
-            <span className="font-mono font-bold text-white text-right">
+            <span className="text-slate-400">Progression requise :</span>
+            <span className="font-mono font-bold text-white text-right tabular-nums">
               {objective.pointsToDailyTarget === 0
                 ? `Validée (+${Math.abs(objective.diff)} pts)`
                 : `${objective.pointsToDailyTarget} pts pour égaler`}
@@ -116,24 +116,24 @@ export const DailyObjectiveCard: React.FC<DailyObjectiveCardProps> = ({ objectiv
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-neutral-400">Cadence journalière :</span>
-            <span className="font-mono font-bold text-[#facc15]">
+            <span className="text-slate-400">Cadence journalière :</span>
+            <span className="font-mono font-bold text-sky-400 tabular-nums">
               +{objective.paceRequiredPerDay} pt / jour
             </span>
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-neutral-400">Cadence hebdomadaire :</span>
-            <span className="font-mono font-bold text-white">
+            <span className="text-slate-400">Cadence hebdomadaire :</span>
+            <span className="font-mono font-bold text-white tabular-nums">
               +{objective.paceRequiredPerWeek} pts / sem.
             </span>
           </div>
         </div>
       </div>
 
-      <div className="mt-4 sm:mt-6 rounded-2xl bg-neutral-900/80 p-3 sm:p-3.5 text-[11px] sm:text-xs text-neutral-300 border border-neutral-800">
+      <p className="mt-4 sm:mt-6 pt-3.5 border-t border-white/[0.06] text-[11px] sm:text-xs text-slate-400 leading-relaxed">
         {currentStatus.desc}
-      </div>
+      </p>
     </div>
   );
 };

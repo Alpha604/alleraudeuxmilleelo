@@ -33,7 +33,9 @@ import {
 } from '../utils/siteActivity';
 import { formatJsonBinTimestamp } from '../utils/cloudSync';
 import {
+  fetchGlobalA2fStatus,
   fetchTotpConfigFromServer,
+  getA2fCooldownRemainingSeconds,
   getTotpLockoutStatus,
   getTotpSecret,
   isExplicitReadOnlyEmbed,
@@ -50,6 +52,7 @@ interface SitePauseOverlayProps {
   evaluation: SiteActivityEvaluation;
   deviceType: DeviceCategory;
   isIframe: boolean;
+  canAccessAdminAuth?: boolean;
   clientIp: string;
   onOpenAdminUnlock: () => void;
   onAdminUnlocked?: () => void;
@@ -69,6 +72,7 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
   evaluation,
   deviceType,
   isIframe,
+  canAccessAdminAuth = true,
   clientIp,
   onOpenAdminUnlock,
   onAdminUnlocked,
@@ -76,6 +80,7 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
 }) => {
   const meta = SITE_PAUSE_MODE_META[config.mode] || SITE_PAUSE_MODE_META.maintenance;
   const readOnlyEmbed = isExplicitReadOnlyEmbed();
+  const allowAdminTrigger = !readOnlyEmbed && canAccessAdminAuth;
 
   const [adminDrawerOpen, setAdminDrawerOpen] = useState(false);
   const [inlineCode, setInlineCode] = useState('');
@@ -83,26 +88,42 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
   const [isVerifyingInline, setIsVerifyingInline] = useState(false);
   const [enrolled, setEnrolled] = useState<boolean>(() => isTotpEnrolled());
   const [lockoutSeconds, setLockoutSeconds] = useState<number>(() => getTotpLockoutStatus().remainingSeconds);
+  const [cooldownSeconds, setCooldownSeconds] = useState<number>(() => getA2fCooldownRemainingSeconds());
 
   useEffect(() => {
+    if (!allowAdminTrigger) {
+      setAdminDrawerOpen(false);
+      return;
+    }
     fetchTotpConfigFromServer().then((cfg) => {
       if (cfg) {
         setEnrolled(cfg.enrolled);
       }
     });
-  }, []);
+    fetchGlobalA2fStatus().then((st) => {
+      if (st) {
+        setCooldownSeconds(getA2fCooldownRemainingSeconds());
+      }
+    });
+  }, [allowAdminTrigger]);
 
   useEffect(() => {
-    if (lockoutSeconds <= 0) return;
-    const timer = setInterval(() => {
-      setLockoutSeconds((prev) => (prev <= 1 ? getTotpLockoutStatus().remainingSeconds : prev - 1));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [lockoutSeconds]);
+    const syncTimers = () => {
+      setLockoutSeconds(getTotpLockoutStatus().remainingSeconds);
+      setCooldownSeconds(getA2fCooldownRemainingSeconds());
+    };
+    window.addEventListener('roadto2000:a2f-global-revoked', syncTimers);
+    const timer = setInterval(syncTimers, 500);
+    return () => {
+      window.removeEventListener('roadto2000:a2f-global-revoked', syncTimers);
+      clearInterval(timer);
+    };
+  }, []);
 
   useEffect(() => {
     if (!adminDrawerOpen) return;
     setLockoutSeconds(getTotpLockoutStatus().remainingSeconds);
+    setCooldownSeconds(getA2fCooldownRemainingSeconds());
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setAdminDrawerOpen(false);
@@ -119,6 +140,15 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
     deviceType === 'mobile' ? Smartphone : deviceType === 'tablet' ? Tablet : Monitor;
 
   const verifyInline = async (candidate: string) => {
+    if (!allowAdminTrigger) return;
+
+    const globalCooldown = getA2fCooldownRemainingSeconds();
+    if (globalCooldown > 0) {
+      setCooldownSeconds(globalCooldown);
+      setInlineError(`Déconnexion globale A2F en cours : patientez ${globalCooldown}s.`);
+      return;
+    }
+
     const lockStatus = getTotpLockoutStatus();
     if (lockStatus.locked) {
       setLockoutSeconds(lockStatus.remainingSeconds);
@@ -138,6 +168,7 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
       const result = await verifyTotpCodeDetailed(clean, secret);
       if (result.valid) {
         setLockoutSeconds(0);
+        setCooldownSeconds(0);
         setTotpEnrolled(true);
         setEnrolled(true);
         syncTotpSecretToServer(secret, true).catch(() => {});
@@ -147,7 +178,9 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
           onAdminUnlocked();
         }
       } else {
-        if (result.locked && result.remainingSeconds) {
+        if (result.cooldown && result.remainingSeconds) {
+          setCooldownSeconds(result.remainingSeconds);
+        } else if (result.locked && result.remainingSeconds) {
           setLockoutSeconds(result.remainingSeconds);
         }
         setInlineCode('');
@@ -162,6 +195,8 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
       setIsVerifyingInline(false);
     }
   };
+
+  const blockedSeconds = Math.max(cooldownSeconds, lockoutSeconds);
 
   const cleanUpcomingVersion = (config.upcomingVersion || '').trim().replace(/^v+/i, '');
   const cleanExtendedDetails = (config.extendedDetails || '').trim();
@@ -296,9 +331,9 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
         </div>
       </div>
 
-      {/* Discrete Bottom Admin Trigger (Hidden out of the main view) */}
+      {/* Discrete Bottom Admin Trigger (Hidden for non-owner Google viewers & iframes) */}
       <div className="relative z-10 w-full flex items-center justify-center pt-6 pb-2 shrink-0">
-        {!readOnlyEmbed && (
+        {allowAdminTrigger && (
           <button
             type="button"
             onClick={() => {
@@ -316,7 +351,7 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
       </div>
 
       {/* Compact On-Demand Admin 2FA Unlock Dialog */}
-      {adminDrawerOpen && !readOnlyEmbed && (
+      {adminDrawerOpen && allowAdminTrigger && (
         <div
           role="dialog"
           aria-modal="true"
@@ -376,10 +411,10 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
                   autoComplete="one-time-code"
                   maxLength={6}
                   autoFocus
-                  disabled={lockoutSeconds > 0}
+                  disabled={blockedSeconds > 0}
                   value={inlineCode}
                   onChange={(e) => {
-                    if (lockoutSeconds > 0) return;
+                    if (blockedSeconds > 0) return;
                     const cleaned = e.target.value.replace(/\D/g, '').slice(0, 6);
                     setInlineCode(cleaned);
                     setInlineError('');
@@ -393,14 +428,21 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
                 <KeyRound className="h-4 w-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
 
-              {lockoutSeconds > 0 && (
+              {cooldownSeconds > 0 && (
+                <div className="flex items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-300 font-semibold">
+                  <Lock className="h-3.5 w-3.5 shrink-0" />
+                  <span>Déconnexion globale A2F en cours : patientez {cooldownSeconds}s.</span>
+                </div>
+              )}
+
+              {cooldownSeconds === 0 && lockoutSeconds > 0 && (
                 <div className="flex items-center gap-2 rounded-xl border border-[#ef4444]/35 bg-[#ef4444]/10 px-3 py-2 text-xs text-[#ef4444] font-semibold">
                   <Lock className="h-3.5 w-3.5 shrink-0" />
                   <span>Blocage anti-spam actif : réessayez dans {lockoutSeconds}s.</span>
                 </div>
               )}
 
-              {inlineError && lockoutSeconds === 0 && (
+              {inlineError && blockedSeconds === 0 && (
                 <div className="flex items-start gap-1.5 text-xs text-[#ef4444] font-medium">
                   <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                   <span>{inlineError}</span>
@@ -422,12 +464,14 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
 
                 <button
                   type="submit"
-                  disabled={isVerifyingInline || lockoutSeconds > 0 || inlineCode.length !== 6}
+                  disabled={isVerifyingInline || blockedSeconds > 0 || inlineCode.length !== 6}
                   className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs font-extrabold transition-colors disabled:opacity-40 shrink-0 cursor-pointer"
                 >
                   <Unlock className="h-3.5 w-3.5" />
                   <span>
-                    {lockoutSeconds > 0
+                    {cooldownSeconds > 0
+                      ? `Patientez ${cooldownSeconds}s`
+                      : lockoutSeconds > 0
                       ? `Bloqué (${lockoutSeconds}s)`
                       : isVerifyingInline
                       ? 'Vérification...'

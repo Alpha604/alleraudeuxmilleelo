@@ -700,10 +700,10 @@ export function installGlobalSyncDiagnosticsCapture(): void {
     });
   };
 
-  // 4. Observe failed HTTP 5xx and blocked network requests via fetch wrapper
+  // 4. Observe failed HTTP 5xx and blocked network requests via fetch wrapper (only if window.fetch is writable/configurable)
   if (typeof window.fetch === 'function') {
     const origFetch = window.fetch.bind(window);
-    window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const wrappedFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       const rawUrl =
         typeof input === 'string'
           ? input
@@ -746,5 +746,18 @@ export function installGlobalSyncDiagnosticsCapture(): void {
         throw err;
       }
     };
+
+    try {
+      const desc = Object.getOwnPropertyDescriptor(window, 'fetch');
+      if (!desc || desc.writable || desc.configurable) {
+        Object.defineProperty(window, 'fetch', {
+          value: wrappedFetch,
+          configurable: true,
+          writable: true,
+        });
+      }
+    } catch {
+      // Ignore read-only getter window.fetch in hardened browser/iframe contexts
+    }
   }
 }

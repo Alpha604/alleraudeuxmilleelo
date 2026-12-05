@@ -51,6 +51,7 @@ interface SyncLogProps {
   onPurgeAccountData?: () => void;
   isAdmin?: boolean;
   isIframe?: boolean;
+  isReadOnlyViewer?: boolean;
   onOpenSecurityModal?: (title?: string) => void;
   startDateStr?: string;
   lastJsonBinSyncTime?: number | null;
@@ -81,6 +82,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
   onPurgeAccountData,
   isAdmin = false,
   isIframe = false,
+  isReadOnlyViewer = false,
   onOpenSecurityModal,
   startDateStr = '2026-11-02',
   lastJsonBinSyncTime,
@@ -245,7 +247,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
 
   // Trigger manual completion of a missing date with pre-fill from the sync right above (Admin only)
   const handleOpenAddModal = (dateKey: string, index: number) => {
-    if (isIframe) return;
+    if (isIframe || isReadOnlyViewer) return;
     if (!isAdmin) {
       if (onOpenSecurityModal) {
         onOpenSecurityModal('Ajouter une synchronisation manquée (2FA requis)');
@@ -294,7 +296,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
 
   // Trigger modification of an existing sync (Admin only)
   const handleOpenEditModal = (day: DayEntry, focusPuzzles = false) => {
-    if (isIframe) return;
+    if (isIframe || isReadOnlyViewer) return;
     if (!isAdmin) {
       if (onOpenSecurityModal) {
         onOpenSecurityModal(
@@ -377,7 +379,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
 
   // Next-day 1-click confirmation for Puzzle Elo entered the day before
   const handleConfirmPuzzles = (day: DayEntry) => {
-    if (isIframe || !day.record) return;
+    if (isIframe || isReadOnlyViewer || !day.record) return;
     if (!isAdmin) {
       if (onOpenSecurityModal) {
         onOpenSecurityModal('Confirmer le ELO Problèmes du lendemain (2FA requis)');
@@ -430,7 +432,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (isIframe) return;
+    if (isIframe || isReadOnlyViewer) return;
     if (!isAdmin) {
       if (onOpenSecurityModal) onOpenSecurityModal("Import de données d'historique");
       return;
@@ -464,7 +466,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
   };
 
   const handleTriggerImport = () => {
-    if (isIframe) return;
+    if (isIframe || isReadOnlyViewer) return;
     if (!isAdmin) {
       if (onOpenSecurityModal) onOpenSecurityModal("Import de relevés d'historique");
       return;
@@ -473,16 +475,17 @@ export const SyncLog: React.FC<SyncLogProps> = ({
   };
 
   const handleTriggerPurge = () => {
-    if (isIframe) return;
+    if (isIframe || isReadOnlyViewer) return;
     setSecureModalOpen(true);
   };
 
   const handleTriggerClear = () => {
-    if (isIframe) return;
+    if (isIframe || isReadOnlyViewer) return;
     setSecureModalOpen(true);
   };
 
   const handleExecuteSecureConfirm = () => {
+    if (isReadOnlyViewer) return;
     if (onPurgeAccountData) {
       onPurgeAccountData();
     } else {
@@ -495,7 +498,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
   return (
     <div className="space-y-6">
       {/* Hidden file input */}
-      {!isIframe && (
+      {!isIframe && !isReadOnlyViewer && (
         <input
           type="file"
           ref={fileInputRef}
@@ -503,6 +506,14 @@ export const SyncLog: React.FC<SyncLogProps> = ({
           accept=".json,.csv"
           className="hidden"
         />
+      )}
+
+      {/* Read-only notice for non-owner Google viewers */}
+      {isReadOnlyViewer && (
+        <div className="flex items-center gap-2.5 rounded-2xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-200">
+          <Lock className="h-4 w-4 text-sky-300 shrink-0" />
+          <span>Mode Lecture seule — Consultation des relevés en direct sans droit de modification.</span>
+        </div>
       )}
 
       {/* Header and Toolbar */}
@@ -513,7 +524,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
             <span>Journal Des Synchronisations Quotidiennes</span>
           </h2>
           <p className="text-xs text-neutral-400 mt-1">
-            Suivi exhaustif (1 sync / jour). Les journées manquantes apparaissent en <span className="text-[#ef4444] font-bold">rouge</span> et peuvent être complétées par l'administrateur.
+            Suivi exhaustif (1 sync / jour). Les journées manquantes apparaissent en <span className="text-[#ef4444] font-bold">rouge</span> et peuvent être complétées par l&apos;administrateur.
           </p>
           {isAdmin && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -573,7 +584,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
 
         {/* Action buttons — single line on mobile */}
         <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none pb-0.5">
-          {!isIframe && onPurgeAccountData && (
+          {!isIframe && !isReadOnlyViewer && onPurgeAccountData && (
             <button
               onClick={handleTriggerPurge}
               title={isAdmin ? "Purger le cache et forcer un relevé neuf" : "Action protégée par 2FA"}
@@ -601,7 +612,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
             <span>JSON</span>
           </button>
 
-          {!isIframe && (
+          {!isIframe && !isReadOnlyViewer && (
             <button
               onClick={handleTriggerImport}
               title={isAdmin ? "Importer un fichier d'historique" : "Import protégé par 2FA"}
@@ -613,7 +624,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
             </button>
           )}
 
-          {!isIframe && history.length > 0 && (
+          {!isIframe && !isReadOnlyViewer && history.length > 0 && (
             <button
               onClick={handleTriggerClear}
               title={isAdmin ? "Vider l'historique" : "Action protégée par 2FA"}
@@ -908,20 +919,32 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                           <span className="text-neutral-600">—</span>
                         ) : typeof rec.puzzles === 'number' && rec.puzzles > 0 ? (
                           <div className="inline-flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => !isIframe && handleOpenEditModal(day, true)}
-                              className="inline-flex items-center gap-1 text-sky-400 hover:text-sky-300 font-semibold transition-colors"
-                              title="Modifier le score Problèmes"
-                            >
-                              <span>{rec.puzzles}</span>
-                              {rec.puzzlesConfirmed === true && (
-                                <CheckCircle2
-                                  className="h-3.5 w-3.5 text-[#10b981]"
-                                  aria-label="Confirmé"
-                                />
-                              )}
-                            </button>
+                            {isIframe || isReadOnlyViewer ? (
+                              <span className="inline-flex items-center gap-1 text-sky-400 font-semibold">
+                                <span>{rec.puzzles}</span>
+                                {rec.puzzlesConfirmed === true && (
+                                  <CheckCircle2
+                                    className="h-3.5 w-3.5 text-[#10b981]"
+                                    aria-label="Confirmé"
+                                  />
+                                )}
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditModal(day, true)}
+                                className="inline-flex items-center gap-1 text-sky-400 hover:text-sky-300 font-semibold transition-colors"
+                                title="Modifier le score Problèmes"
+                              >
+                                <span>{rec.puzzles}</span>
+                                {rec.puzzlesConfirmed === true && (
+                                  <CheckCircle2
+                                    className="h-3.5 w-3.5 text-[#10b981]"
+                                    aria-label="Confirmé"
+                                  />
+                                )}
+                              </button>
+                            )}
 
                             {day.isToday && rec.puzzlesConfirmed !== true && (
                               <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-[9px] font-sans font-bold text-amber-400">
@@ -929,7 +952,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                               </span>
                             )}
 
-                            {!day.isToday && rec.puzzlesConfirmed !== true && !isIframe && (
+                            {!day.isToday && rec.puzzlesConfirmed !== true && !isIframe && !isReadOnlyViewer && (
                               <button
                                 type="button"
                                 onClick={() => handleConfirmPuzzles(day)}
@@ -945,10 +968,12 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                               </button>
                             )}
                           </div>
+                        ) : isIframe || isReadOnlyViewer ? (
+                          <span className="text-neutral-500 font-mono">—</span>
                         ) : (
                           <button
                             type="button"
-                            onClick={() => !isIframe && handleOpenEditModal(day, true)}
+                            onClick={() => handleOpenEditModal(day, true)}
                             title={
                               isAdmin
                                 ? 'À compléter — Saisir le ELO Problèmes (jour même ou lendemain)'
@@ -977,16 +1002,20 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                       {/* Action / Source with Modifier button */}
                       <td className="py-3 px-4 text-right whitespace-nowrap font-sans">
                         {isMissing ? (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenAddModal(day.dateKey, index)}
-                            title={isAdmin ? "Compléter et enregistrer cette synchronisation" : "Action réservée à l'administrateur (2FA requis)"}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#ef4444]/15 border border-[#ef4444]/40 text-[#ef4444] hover:bg-[#ef4444]/25 text-xs font-bold transition-all shadow-sm active:scale-95"
-                          >
-                            <PlusCircle className="h-3.5 w-3.5" />
-                            <span>Compléter</span>
-                            {!isAdmin && <Lock className="h-2.5 w-2.5" />}
-                          </button>
+                          isIframe || isReadOnlyViewer ? (
+                            <span className="text-[11px] font-semibold text-[#ef4444]">Manqué</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenAddModal(day.dateKey, index)}
+                              title={isAdmin ? "Compléter et enregistrer cette synchronisation" : "Action réservée à l'administrateur (2FA requis)"}
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#ef4444]/15 border border-[#ef4444]/40 text-[#ef4444] hover:bg-[#ef4444]/25 text-xs font-bold transition-all shadow-sm active:scale-95"
+                            >
+                              <PlusCircle className="h-3.5 w-3.5" />
+                              <span>Compléter</span>
+                              {!isAdmin && <Lock className="h-2.5 w-2.5" />}
+                            </button>
+                          )
                         ) : (
                           <div className="flex items-center justify-end gap-2.5">
                             <div className="text-[11px] text-neutral-400 text-right">
@@ -995,7 +1024,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                                 <div className="text-[9px] text-neutral-500 font-mono">@{rec.username}</div>
                               )}
                             </div>
-                            {!isIframe && (
+                            {!isIframe && !isReadOnlyViewer && (
                               <button
                                 type="button"
                                 onClick={() => handleOpenEditModal(day)}

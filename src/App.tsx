@@ -36,10 +36,22 @@ import {
   ChessComProfileResponse,
   ChessComStatsResponse,
   GameMode,
+  GoogleAccountRecord,
+  GoogleAccountStatus,
+  GoogleAccountTagColor,
   SyncRecord,
 } from './types/chess';
 import { onAuthStateChanged } from 'firebase/auth';
-import { auth, isAuthorizedOwnerUser, signOutFirebase } from './firebase';
+import { auth, isAuthorizedOwnerUser, isVerifiedGoogleUser, signOutFirebase } from './firebase';
+import {
+  deleteGoogleAccountRecord,
+  recordGoogleAccountConnection,
+  subscribeAllGoogleAccountsFirestore,
+  subscribeCurrentGoogleAccount,
+  subscribeSecurityControlFirestore,
+  triggerGlobalA2fRevocationFirestore,
+  updateGoogleAccountAdminMeta,
+} from './utils/googleAccounts';
 import {
   FirebaseMirrorStatus,
   getFirebaseMirrorStatus,
@@ -77,7 +89,7 @@ import {
   getProjectTimeMetrics,
   MODE_START_ELOS,
 } from './utils/eloEngine';
-import { LoginPage } from './components/LoginPage';
+import { AccountRestrictionInfo, LoginGoogleAuthState, LoginPage } from './components/LoginPage';
 import { ProfileView } from './components/ProfileView';
 import { ReleaseChangelogModal } from './components/ReleaseChangelogModal';
 import { SitePauseOverlay } from './components/SitePauseOverlay';
@@ -95,8 +107,11 @@ import {
   subscribeSiteActivityFirestore,
 } from './utils/siteActivity';
 import {
+  A2F_REVOKE_COOLDOWN_MS,
   clearUserSession,
+  fetchGlobalA2fStatus,
   fetchTotpConfigFromServer,
+  getA2fCooldownRemainingSeconds,
   getActiveUserSession,
   getClientIp,
   getTrustedIps,
@@ -104,7 +119,9 @@ import {
   isExplicitReadOnlyEmbed,
   isRunningInIframe,
   revokeAdminSession,
+  revokeAllA2fSessionsOnServer,
   saveUserSession,
+  USER_SESSION_DURATION_MS,
   UserSession,
 } from './utils/security';
 import {
@@ -141,21 +158,30 @@ export default function App() {
   // Strict Iframe & Embed Mode Detection
   const isIframe = useMemo(() => isRunningInIframe(), []);
 
-  // Mandatory Google Sign-In state (owner account verified via SHA-256 without exposing email)
-  const [googleAuthState, setGoogleAuthState] = useState<{
-    ready: boolean;
-    authorized: boolean;
-    error: string | null;
-  }>({
+  // Google Sign-In state: any verified Google account can consult read-only; only Owner has Admin/A2F/write access
+  const [googleAuthState, setGoogleAuthState] = useState<
+    LoginGoogleAuthState & { ready: boolean; error: string | null }
+  >({
     ready: false,
-    authorized: false,
+    signedIn: false,
+    isOwner: false,
+    uid: null,
+    email: null,
+    displayName: null,
+    photoUrl: null,
     error: null,
   });
 
-  // Session state (must pass Google auth first, then either 2FA for full rights or limited read access)
+  const [currentGoogleAccount, setCurrentGoogleAccount] = useState<GoogleAccountRecord | null>(null);
+  const [adminGoogleAccounts, setAdminGoogleAccounts] = useState<GoogleAccountRecord[]>([]);
+  const [a2fCooldownSeconds, setA2fCooldownSeconds] = useState<number>(() =>
+    getA2fCooldownRemainingSeconds()
+  );
+
+  // Session state (5h maximum duration)
   const [userSession, setUserSession] = useState<UserSession | null>(() => getActiveUserSession());
 
-  // Admin 2FA Session state (strictly false unless unlocked by 2FA)
+  // Admin 2FA Session state (strictly false unless Owner + unlocked by 2FA)
   const [isAdmin, setIsAdmin] = useState<boolean>(() => isAdminSessionActive());
   const [hasAdminRole, setHasAdminRole] = useState<boolean>(() => true);
   const [securityModalOpen, setSecurityModalOpen] = useState(false);
@@ -360,7 +386,7 @@ export default function App() {
     };
   }, [settings.username]);
 
-  // Enforce authorized Google Auth state & reconcile Firebase-first (with JSONBin fallback)
+  // Enforce Google Auth state (any verified Google user = strict read-only viewer; only Owner = Admin/A2F/write)
   useEffect(() => {
     let active = true;
 
@@ -368,8 +394,17 @@ export default function App() {
       if (!active) return;
       const reason =
         (e as CustomEvent<{ reason?: string }>).detail?.reason ||
-        "Accès refusé : ce compte Google n'est pas autorisé à accéder à cet espace.";
-      setGoogleAuthState({ ready: true, authorized: false, error: reason });
+        "Votre compte Google doit disposer d'une adresse e-mail vérifiée.";
+      setGoogleAuthState({
+        ready: true,
+        signedIn: false,
+        isOwner: false,
+        uid: null,
+        email: null,
+        displayName: null,
+        photoUrl: null,
+        error: reason,
+      });
     };
 
     window.addEventListener('roadto2000:firebase-auth-rejected', handleAuthRejected);
@@ -377,31 +412,82 @@ export default function App() {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       if (!active) return;
       if (!fbUser) {
+        revokeAdminSession();
+        setIsAdmin(false);
+        setPauseAdminOverride(false);
+        setSecurityModalOpen(false);
+        setCurrentGoogleAccount(null);
+        setAdminGoogleAccounts([]);
         setGoogleAuthState((prev) => ({
           ready: true,
-          authorized: false,
+          signedIn: false,
+          isOwner: false,
+          uid: null,
+          email: null,
+          displayName: null,
+          photoUrl: null,
           error: prev.error,
         }));
         return;
       }
 
-      const authorized = await isAuthorizedOwnerUser(fbUser);
-      if (!active) return;
-
-      if (!authorized) {
+      if (!isVerifiedGoogleUser(fbUser)) {
+        revokeAdminSession();
+        setIsAdmin(false);
+        setCurrentGoogleAccount(null);
         setGoogleAuthState({
           ready: true,
-          authorized: false,
-          error: "Accès refusé : ce compte Google n'est pas autorisé à accéder à cet espace.",
+          signedIn: false,
+          isOwner: false,
+          uid: null,
+          email: null,
+          displayName: null,
+          photoUrl: null,
+          error: "Votre compte Google doit avoir une adresse e-mail vérifiée pour accéder à l'espace.",
         });
         return;
       }
 
-      setGoogleAuthState({ ready: true, authorized: true, error: null });
+      const isOwner = await isAuthorizedOwnerUser(fbUser);
+      if (!active) return;
+
+      if (!isOwner) {
+        revokeAdminSession();
+        setIsAdmin(false);
+        setPauseAdminOverride(false);
+        setSecurityModalOpen(false);
+        setAdminGoogleAccounts([]);
+        const activeSess = getActiveUserSession();
+        if (activeSess && !activeSess.isReadOnlyViewer) {
+          setUserSession(saveUserSession('alpharomeo1500', false, true));
+        }
+      }
+
+      setGoogleAuthState({
+        ready: true,
+        signedIn: true,
+        isOwner,
+        uid: fbUser.uid,
+        email: fbUser.email || null,
+        displayName: fbUser.displayName || null,
+        photoUrl: fbUser.photoURL || null,
+        error: null,
+      });
+
+      recordGoogleAccountConnection({
+        user: fbUser,
+        isOwner,
+        ip: clientIpRef.current || undefined,
+        countAsNewConnection: true,
+      })
+        .then((rec) => {
+          if (active && rec) setCurrentGoogleAccount(rec);
+        })
+        .catch(() => {});
 
       try {
         const res = await reconcileCloudSync(settings.username, syncHistory, settings, {
-          isSpectator: Boolean(userSession?.isSpectator),
+          isSpectator: !isOwner || Boolean(userSession?.isSpectator),
           forcePull: false,
         });
         if (!active) return;
@@ -417,7 +503,7 @@ export default function App() {
         if (res.sourceUsed === 'firebase') {
           setJsonBinStatus(JSONBIN_TEMPORARILY_DISABLED ? 'disabled' : 'synced');
           if (res.confirmedDayHashes) setConfirmedDayHashes(res.confirmedDayHashes);
-        } else if (syncHistory.length > 0) {
+        } else if (isOwner && isAdminSessionActive() && syncHistory.length > 0) {
           mirrorDataToFirestore({
             username: settings.username,
             history: syncHistory,
@@ -434,6 +520,30 @@ export default function App() {
       unsub();
     };
   }, [settings.username]);
+
+  // Subscribe to current signed-in Google account doc (instant live enforcement of suspend/block)
+  useEffect(() => {
+    if (!googleAuthState.signedIn || !googleAuthState.uid) {
+      setCurrentGoogleAccount(null);
+      return;
+    }
+    const unsub = subscribeCurrentGoogleAccount(googleAuthState.uid, (acc) => {
+      setCurrentGoogleAccount(acc);
+    });
+    return () => unsub();
+  }, [googleAuthState.signedIn, googleAuthState.uid]);
+
+  // Subscribe to all Google accounts directory when Owner Admin A2F is active
+  useEffect(() => {
+    if (!googleAuthState.isOwner || !isAdmin) {
+      setAdminGoogleAccounts([]);
+      return;
+    }
+    const unsub = subscribeAllGoogleAccountsFirestore({
+      onUpdate: (list) => setAdminGoogleAccounts(list),
+    });
+    return () => unsub();
+  }, [googleAuthState.isOwner, isAdmin]);
 
   // Reconcile TOTP secret from backend on mount & keep device category responsive to resize/rotation
   useEffect(() => {
@@ -576,21 +686,21 @@ export default function App() {
   // Subscribe to Official Admin Broadcast Letters (/broadcastMessages)
   useEffect(() => {
     const canListen =
-      isExplicitReadOnlyEmbed() || (googleAuthState.ready && googleAuthState.authorized);
+      isExplicitReadOnlyEmbed() || (googleAuthState.ready && googleAuthState.signedIn);
     if (!canListen) return;
 
     const unsub = subscribeBroadcastMessagesFirestore({
-      isAdmin,
+      isAdmin: isAdmin && googleAuthState.isOwner,
       onUpdate: setBroadcastMessages,
     });
     return () => unsub();
-  }, [googleAuthState.ready, googleAuthState.authorized, isAdmin]);
+  }, [googleAuthState.ready, googleAuthState.signedIn, googleAuthState.isOwner, isAdmin]);
 
   // Live Cross-Device Sync Log & Profile Real-Time Listener (PC <-> Mobile instant sync via Firestore)
   useEffect(() => {
     const canListen =
       !userSession?.isSpectator &&
-      (isExplicitReadOnlyEmbed() || (googleAuthState.ready && googleAuthState.authorized));
+      (isExplicitReadOnlyEmbed() || (googleAuthState.ready && googleAuthState.signedIn));
     if (!canListen) return;
 
     const unsub = subscribePlayerDataRealtime(settings.username, {
@@ -629,10 +739,10 @@ export default function App() {
     settings.username,
     userSession?.isSpectator,
     googleAuthState.ready,
-    googleAuthState.authorized,
+    googleAuthState.signedIn,
   ]);
 
-  // Visitor Live Heartbeat & Block Status Polling
+  // Visitor Live Heartbeat, Google Account Presence Heartbeat & Block Status Polling
   useEffect(() => {
     let active = true;
 
@@ -640,7 +750,7 @@ export default function App() {
       const res = await sendVisitorHeartbeat({
         currentTab,
         username: settings.username,
-        isGoogleAuth: googleAuthState.authorized,
+        isGoogleAuth: googleAuthState.signedIn,
       });
       if (!active || !res) return;
       if (res.ip && !clientIpRef.current) {
@@ -651,6 +761,14 @@ export default function App() {
         blocked: Boolean(res.blocked),
         reason: res.blockReason || null,
       });
+      if (googleAuthState.signedIn && auth.currentUser && isVerifiedGoogleUser(auth.currentUser)) {
+        recordGoogleAccountConnection({
+          user: auth.currentUser,
+          isOwner: googleAuthState.isOwner,
+          ip: res.ip || clientIpRef.current || undefined,
+          countAsNewConnection: false,
+        }).catch(() => {});
+      }
     };
 
     ping();
@@ -665,13 +783,53 @@ export default function App() {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [currentTab, settings.username, googleAuthState.authorized, isAdmin]);
+  }, [currentTab, settings.username, googleAuthState.signedIn, googleAuthState.isOwner, isAdmin]);
 
-  // Periodic check for admin session validity & BroadcastChannel synchronization
+  // Periodic check for 5h max session validity, Global A2F Kill Switch Firestore/Express listener & BroadcastChannel sync
   useEffect(() => {
+    fetchGlobalA2fStatus()
+      .then(() => {
+        setA2fCooldownSeconds(getA2fCooldownRemainingSeconds());
+      })
+      .catch(() => {});
+
+    const unsubSecurityControl = subscribeSecurityControlFirestore(() => {
+      setA2fCooldownSeconds(getA2fCooldownRemainingSeconds());
+    });
+
+    const handleGlobalRevoked = () => {
+      setIsAdmin(false);
+      setPauseAdminOverride(false);
+      setSecurityModalOpen(false);
+      setNetworkModalOpen(false);
+      setFirebaseModalOpen(false);
+      setMobileCloudMenuOpen(false);
+      setA2fCooldownSeconds(getA2fCooldownRemainingSeconds() || 5);
+      setCurrentTab((prev) =>
+        prev === 'settings' || prev === 'tests' || prev === 'admin' ? 'dashboard' : prev
+      );
+    };
+
+    window.addEventListener('roadto2000:a2f-global-revoked', handleGlobalRevoked);
+
     const checkInterval = setInterval(() => {
-      const active = isAdminSessionActive();
-      setIsAdmin(active);
+      const adminOk = googleAuthState.isOwner && isAdminSessionActive();
+      setIsAdmin(adminOk);
+      if (!adminOk) {
+        setPauseAdminOverride(false);
+      }
+      const activeUserSess = getActiveUserSession();
+      setUserSession((prev) => {
+        if (!activeUserSess && prev) return null;
+        return prev ? activeUserSess : prev;
+      });
+      setA2fCooldownSeconds(getA2fCooldownRemainingSeconds());
+    }, 5000);
+
+    const statusPollInterval = setInterval(() => {
+      fetchGlobalA2fStatus()
+        .then(() => setA2fCooldownSeconds(getA2fCooldownRemainingSeconds()))
+        .catch(() => {});
     }, 15000);
 
     let bc: BroadcastChannel | null = null;
@@ -680,26 +838,47 @@ export default function App() {
         bc = new BroadcastChannel('roadto2000_auth_channel');
         bc.onmessage = (event) => {
           if (event.data?.type === 'AUTH_UNLOCKED' || event.data?.type === 'MOBILE_UNLOCKED') {
-            setIsAdmin(true);
-            setSecurityModalOpen(false);
+            if (googleAuthState.isOwner && isAdminSessionActive()) {
+              setIsAdmin(true);
+              setSecurityModalOpen(false);
+            }
           } else if (event.data?.type === 'AUTH_LOCKED') {
             setIsAdmin(false);
+          } else if (event.data?.type === 'AUTH_GLOBAL_REVOKED') {
+            handleGlobalRevoked();
           }
         };
       }
     } catch {}
 
     return () => {
+      unsubSecurityControl();
+      window.removeEventListener('roadto2000:a2f-global-revoked', handleGlobalRevoked);
       clearInterval(checkInterval);
+      clearInterval(statusPollInterval);
       if (bc) bc.close();
     };
-  }, []);
+  }, [googleAuthState.isOwner]);
+
+  // Fast 1s countdown ticker while 5s global A2F cooldown is active
+  useEffect(() => {
+    if (a2fCooldownSeconds <= 0) return;
+    const t = setInterval(() => {
+      setA2fCooldownSeconds(getA2fCooldownRemainingSeconds());
+    }, 400);
+    return () => clearInterval(t);
+  }, [a2fCooldownSeconds]);
 
   // First-visit & new-release pop-up trigger on active authenticated screens
   useEffect(() => {
+    const isRestricted =
+      !googleAuthState.isOwner &&
+      currentGoogleAccount &&
+      (currentGoogleAccount.status === 'suspended' || currentGoogleAccount.status === 'blocked');
     const canShowApp =
       !siteActivityEvaluation.isBlocked &&
-      (isExplicitReadOnlyEmbed() || (googleAuthState.ready && googleAuthState.authorized && Boolean(userSession)));
+      !isRestricted &&
+      (isExplicitReadOnlyEmbed() || (googleAuthState.ready && googleAuthState.signedIn && Boolean(userSession)));
     if (!canShowApp) return;
 
     const deviceState = getDeviceReleaseState();
@@ -726,7 +905,9 @@ export default function App() {
   }, [
     siteActivityEvaluation.isBlocked,
     googleAuthState.ready,
-    googleAuthState.authorized,
+    googleAuthState.signedIn,
+    googleAuthState.isOwner,
+    currentGoogleAccount,
     userSession,
     settings.siteVersion,
     settings.siteVersionUpdatedAt,
@@ -963,7 +1144,7 @@ export default function App() {
       settingsToSave: AppSettings,
       options?: { force?: boolean; replaceExact?: boolean; notifySuccess?: boolean }
     ) => {
-      if (userSession?.isSpectator) return null;
+      if (userSession?.isSpectator || !googleAuthState.isOwner || !isAdmin) return null;
       lastCloudSignatureRef.current = computeClientDataSignature(targetUser, historyToSave, settingsToSave);
       setJsonBinStatus(JSONBIN_TEMPORARILY_DISABLED ? 'disabled' : 'syncing');
       const result = await saveServerData(targetUser, historyToSave, settingsToSave, {
@@ -1018,7 +1199,7 @@ export default function App() {
 
       return result;
     },
-    [userSession?.isSpectator, showToast]
+    [userSession?.isSpectator, googleAuthState.isOwner, isAdmin, showToast]
   );
 
   const handleVerifyJsonBinSync = useCallback(async () => {
@@ -1052,8 +1233,9 @@ export default function App() {
     }
   }, [isVerifyingJsonBin, settings.username, syncHistory, showToast]);
 
-  // In spectator or iframe mode, ensure user cannot access restricted tabs
+  // In spectator, read-only Google viewer, or iframe mode, ensure user cannot access restricted tabs
   useEffect(() => {
+    const isReadOnly = !isExplicitReadOnlyEmbed() && googleAuthState.signedIn && !googleAuthState.isOwner;
     if (userSession?.isSpectator) {
       if (
         currentTab === 'history' ||
@@ -1069,15 +1251,24 @@ export default function App() {
           'Mode Spectateur'
         );
       }
+    } else if (
+      isReadOnly &&
+      (currentTab === 'iframe' || currentTab === 'settings' || currentTab === 'tests' || currentTab === 'admin')
+    ) {
+      setCurrentTab('dashboard');
     } else if (isIframe && (currentTab === 'settings' || currentTab === 'tests' || currentTab === 'admin')) {
       setCurrentTab('dashboard');
     }
-  }, [userSession?.isSpectator, isIframe, currentTab, showToast]);
+  }, [userSession?.isSpectator, googleAuthState.signedIn, googleAuthState.isOwner, isIframe, currentTab, showToast]);
 
-  // Open Security Modal with custom title and optional callback upon unlock
+  // Open Security Modal with custom title and optional callback upon unlock (Strictly Owner only)
   const handleOpenSecurityModal = useCallback((title: string = 'Accès Protégé', onGranted?: () => void) => {
     if (isExplicitReadOnlyEmbed()) {
       showToast('Cette action est désactivée en mode Iframe consultation.', 'warning');
+      return;
+    }
+    if (!googleAuthState.isOwner) {
+      showToast('Consultation en lecture seule : accès A2F réservé au propriétaire.', 'warning');
       return;
     }
     if (isAdmin && !siteActivityEvaluation.isBlocked) {
@@ -1087,9 +1278,10 @@ export default function App() {
     setSecurityModalTitle(title);
     setPendingAction(() => onGranted || null);
     setSecurityModalOpen(true);
-  }, [isAdmin, siteActivityEvaluation.isBlocked, showToast]);
+  }, [googleAuthState.isOwner, isAdmin, siteActivityEvaluation.isBlocked, showToast]);
 
   const handleSecuritySuccess = useCallback(() => {
+    if (!googleAuthState.isOwner) return;
     setIsAdmin(true);
     setHasAdminRole(true);
     setPauseAdminOverride(true);
@@ -1101,7 +1293,7 @@ export default function App() {
       pendingAction();
       setPendingAction(null);
     }
-  }, [pendingAction]);
+  }, [googleAuthState.isOwner, pendingAction]);
 
   const handleLockAdmin = useCallback(() => {
     revokeAdminSession();
@@ -1116,15 +1308,39 @@ export default function App() {
     showToast('Session administrateur verrouillée avec succès.', 'info');
   }, [currentTab, showToast]);
 
+  const handleGlobalDisconnectAllA2f = useCallback(async () => {
+    if (!googleAuthState.isOwner || !isAdmin) return;
+    const now = Date.now();
+    const cooldownUntil = now + A2F_REVOKE_COOLDOWN_MS;
+    await Promise.allSettled([
+      triggerGlobalA2fRevocationFirestore(now, cooldownUntil),
+      revokeAllA2fSessionsOnServer(),
+    ]);
+    setIsAdmin(false);
+    setPauseAdminOverride(false);
+    setSecurityModalOpen(false);
+    setNetworkModalOpen(false);
+    setFirebaseModalOpen(false);
+    setMobileCloudMenuOpen(false);
+    setA2fCooldownSeconds(Math.ceil(A2F_REVOKE_COOLDOWN_MS / 1000));
+    setCurrentTab('dashboard');
+    showToast(
+      'Toutes les sessions A2F ont été déconnectées simultanément. Reprise possible dans 5 secondes.',
+      'warning',
+      'Arrêt global A2F',
+      { bypassDnd: true }
+    );
+  }, [googleAuthState.isOwner, isAdmin, showToast]);
+
   // Perform Chess.com synchronization
   const performSync = useCallback(
     async (manual = false, overrideUsername?: string) => {
-      if (userSession?.isSpectator) {
+      if (userSession?.isSpectator || !googleAuthState.isOwner || userSession?.isReadOnlyViewer) {
         if (manual) {
           showToast(
-            'Synchronisation désactivée en mode Spectateur pour préserver le quota JSONBin.',
+            'Mode lecture seule : synchronisation et écriture réservées au propriétaire.',
             'warning',
-            'Mode Spectateur'
+            'Lecture seule'
           );
         }
         return;
@@ -1230,10 +1446,10 @@ export default function App() {
         setIsSyncing(false);
       }
     },
-    [settings, showToast, userSession?.isSpectator, persistToCloudAndNotify]
+    [settings, showToast, userSession?.isSpectator, userSession?.isReadOnlyViewer, googleAuthState.isOwner, persistToCloudAndNotify]
   );
 
-  // Cloud Reconciliation: Pull remote JSONBin records & settings FIRST, then run initial Chess.com sync
+  // Cloud Reconciliation: Pull remote Firebase/JSONBin records & settings FIRST, then run initial Chess.com sync for Owner
   useEffect(() => {
     const activeUser = settings.username.trim().toLowerCase();
     let cancelled = false;
@@ -1242,7 +1458,7 @@ export default function App() {
       try {
         const local = getStoredSyncHistory(activeUser);
         const res = await reconcileCloudSync(activeUser, local, settings, {
-          isSpectator: Boolean(userSession?.isSpectator),
+          isSpectator: !googleAuthState.isOwner || Boolean(userSession?.isSpectator),
           forcePull: isInitialMount,
         });
         if (cancelled) return;
@@ -1277,13 +1493,19 @@ export default function App() {
       } finally {
         const shouldManual = manualSyncAfterReconcileRef.current;
         manualSyncAfterReconcileRef.current = false;
-        if (isInitialMount && !cancelled && !userSession?.isSpectator && userSession) {
+        if (
+          isInitialMount &&
+          !cancelled &&
+          googleAuthState.isOwner &&
+          !userSession?.isSpectator &&
+          userSession
+        ) {
           performSync(shouldManual, activeUser);
         }
       }
     };
 
-    const canRunCloudSync = Boolean(userSession) && (isExplicitReadOnlyEmbed() || googleAuthState.authorized);
+    const canRunCloudSync = Boolean(userSession) && (isExplicitReadOnlyEmbed() || googleAuthState.signedIn);
 
     if (canRunCloudSync) {
       doReconciliation(true);
@@ -1303,17 +1525,25 @@ export default function App() {
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleFocus);
     };
-  }, [settings.username, Boolean(userSession), googleAuthState.authorized]);
+  }, [settings.username, Boolean(userSession), googleAuthState.signedIn, googleAuthState.isOwner]);
 
-  // Periodic auto-sync (Disabled in spectator mode)
+  // Periodic auto-sync (Disabled in read-only / spectator mode)
   useEffect(() => {
-    if (settings.autoSyncMinutes <= 0 || userSession?.isSpectator || !userSession) return;
+    if (
+      settings.autoSyncMinutes <= 0 ||
+      userSession?.isSpectator ||
+      !googleAuthState.isOwner ||
+      !isAdmin ||
+      !userSession
+    ) {
+      return;
+    }
     const intervalMs = settings.autoSyncMinutes * 60 * 1000;
     const timer = setInterval(() => {
       performSync(false);
     }, intervalMs);
     return () => clearInterval(timer);
-  }, [settings.autoSyncMinutes, performSync, userSession]);
+  }, [settings.autoSyncMinutes, performSync, userSession, googleAuthState.isOwner, isAdmin]);
 
   // Handle settings update: clean switch between accounts
   const handleSettingsUpdate = (updated: AppSettings) => {
@@ -1386,17 +1616,26 @@ export default function App() {
 
   // Single-account login handler (@alpharomeo1500)
   const handleLoginSuccess = useCallback(
-    (loggedUser: string, adminUnlocked: boolean, _isSpectator = false) => {
+    (
+      _loggedUser: string,
+      adminUnlocked: boolean,
+      _isSpectator = false,
+      readOnlyViewerArg?: boolean
+    ) => {
       const cleanUser = 'alpharomeo1500';
-      saveUserSession(cleanUser, false);
+      const effectiveReadOnly =
+        readOnlyViewerArg !== undefined ? readOnlyViewerArg : !googleAuthState.isOwner;
+      const allowAdminUnlock = googleAuthState.isOwner && adminUnlocked && !effectiveReadOnly;
+
+      saveUserSession(cleanUser, false, effectiveReadOnly);
       setUserSession(getActiveUserSession());
-      if (adminUnlocked) {
+      if (allowAdminUnlock) {
         setIsAdmin(true);
         setHasAdminRole(true);
       } else {
         revokeAdminSession();
         setIsAdmin(false);
-        setHasAdminRole(true);
+        setHasAdminRole(googleAuthState.isOwner);
       }
 
       setStats(null);
@@ -1420,16 +1659,20 @@ export default function App() {
       }
 
       showToast(
-        adminUnlocked
-          ? `Connecté sur @${cleanUser} avec permissions Admin (A2F).`
-          : `Connecté sur @${cleanUser} sans permissions.`,
+        allowAdminUnlock
+          ? `Connecté sur @${cleanUser} avec permissions Admin (A2F, 5h max).`
+          : effectiveReadOnly
+          ? `Connecté en consultation lecture seule (5h max).`
+          : `Connecté sur @${cleanUser} sans droits Admin (5h max).`,
         'success',
         'Session active'
       );
 
-      manualSyncAfterReconcileRef.current = true;
+      if (allowAdminUnlock) {
+        manualSyncAfterReconcileRef.current = true;
+      }
     },
-    [showToast]
+    [googleAuthState.isOwner, showToast]
   );
 
   // Blocked multi-account switch
@@ -1639,10 +1882,12 @@ export default function App() {
           config={siteActivityConfig}
           evaluation={siteActivityEvaluation}
           isIframe={isIframe}
+          canAccessAdminAuth={googleAuthState.isOwner}
           clientIp={clientIp}
           deviceType={deviceType}
           onOpenAdminUnlock={() => handleOpenSecurityModal('Déverrouillage Administrateur (Site en pause)')}
           onAdminUnlocked={() => {
+            if (!googleAuthState.isOwner) return;
             setIsAdmin(true);
             setHasAdminRole(true);
             setPauseAdminOverride(true);
@@ -1651,7 +1896,7 @@ export default function App() {
           onRefreshStatus={() => refreshSiteActivity(true)}
         />
         <NotificationToast toasts={toasts} onDismiss={dismissToast} />
-        {securityModalOpen && (
+        {securityModalOpen && googleAuthState.isOwner && (
           <SecurityModal
             isOpen={securityModalOpen}
             onClose={() => setSecurityModalOpen(false)}
@@ -1685,12 +1930,31 @@ export default function App() {
     );
   }
 
-  // Enforce mandatory authorized Google Sign-In + optional 2FA gate before entering app
-  if (!readOnlyEmbed && (!googleAuthState.authorized || !userSession)) {
+  const accountRestriction: AccountRestrictionInfo | null =
+    !googleAuthState.isOwner &&
+    currentGoogleAccount &&
+    (currentGoogleAccount.status === 'suspended' || currentGoogleAccount.status === 'blocked')
+      ? {
+          status: currentGoogleAccount.status,
+          reason: currentGoogleAccount.statusReason || undefined,
+          customName: currentGoogleAccount.customName || undefined,
+        }
+      : null;
+
+  // Enforce mandatory Google Sign-In, real-time account moderation status, and 5h session gate
+  if (!readOnlyEmbed && (!googleAuthState.signedIn || !userSession || Boolean(accountRestriction))) {
     return (
       <>
         <LoginPage
-          isGoogleAuthorized={googleAuthState.authorized}
+          googleAuth={{
+            signedIn: googleAuthState.signedIn,
+            isOwner: googleAuthState.isOwner,
+            uid: googleAuthState.uid,
+            email: googleAuthState.email,
+            displayName: googleAuthState.displayName,
+            photoUrl: googleAuthState.photoUrl,
+          }}
+          accountRestriction={accountRestriction}
           authError={googleAuthState.error}
           siteVersion={settings.siteVersion}
           onClearAuthError={() => setGoogleAuthState((prev) => ({ ...prev, error: null }))}
@@ -1703,8 +1967,18 @@ export default function App() {
 
   const isSpectator = false;
   const effectiveIsIframe = isIframe;
-  const hasAdminAccess = true;
-  const effectiveSessionExpiresAt = userSession?.expiresAt ?? Date.now() + 24 * 60 * 60 * 1000;
+  const isReadOnlyViewer = !readOnlyEmbed && googleAuthState.signedIn && !googleAuthState.isOwner;
+  const hasAdminAccess = !readOnlyEmbed && googleAuthState.isOwner;
+  const googleUserInfo = googleAuthState.signedIn
+    ? {
+        displayName: googleAuthState.displayName,
+        email: googleAuthState.email,
+        photoUrl: googleAuthState.photoUrl,
+        customName: currentGoogleAccount?.customName || undefined,
+        customTag: currentGoogleAccount?.customTag || undefined,
+      }
+    : null;
+  const effectiveSessionExpiresAt = userSession?.expiresAt ?? Date.now() + USER_SESSION_DURATION_MS;
 
   const firebaseIndicatorStatus = deriveFirebaseIndicatorStatus(
     syncDiagnostics,
@@ -1736,17 +2010,19 @@ export default function App() {
         isSyncing={isSyncing}
         lastSyncTime={lastSyncTime}
         lastJsonBinSyncTime={lastJsonBinSyncTime}
-        isAdmin={isAdmin}
+        isAdmin={isAdmin && googleAuthState.isOwner}
         isIframe={effectiveIsIframe}
         isSpectator={isSpectator}
+        isReadOnlyViewer={isReadOnlyViewer}
+        googleUserInfo={googleUserInfo}
         onOpenSecurityModal={handleOpenSecurityModal}
         onLockAdmin={handleLockAdmin}
         onOpenNetworkModal={() => {
-          if (isAdmin) setNetworkModalOpen(true);
+          if (isAdmin && googleAuthState.isOwner) setNetworkModalOpen(true);
         }}
         jsonBinStatus={jsonBinStatus}
         onOpenFirebaseModal={() => {
-          if (isAdmin) setFirebaseModalOpen(true);
+          if (isAdmin && googleAuthState.isOwner) setFirebaseModalOpen(true);
         }}
         firebaseStatus={firebaseIndicatorStatus}
         lastFirebaseSyncTime={lastFirebaseSyncTime}
@@ -1774,19 +2050,21 @@ export default function App() {
         profile={profile}
         stats={stats}
         username={settings.username}
-        isAdmin={isAdmin}
+        isAdmin={isAdmin && googleAuthState.isOwner}
         isIframe={effectiveIsIframe}
         isSpectator={isSpectator}
+        isReadOnlyViewer={isReadOnlyViewer}
+        googleUserInfo={googleUserInfo}
         onOpenSecurityModal={handleOpenSecurityModal}
         onLockAdmin={handleLockAdmin}
         onOpenNetworkModal={() => {
-          if (isAdmin) setNetworkModalOpen(true);
+          if (isAdmin && googleAuthState.isOwner) setNetworkModalOpen(true);
         }}
         jsonBinStatus={jsonBinStatus}
         onOpenFirebaseModal={() => {
-          if (isAdmin) setFirebaseModalOpen(true);
+          if (isAdmin && googleAuthState.isOwner) setFirebaseModalOpen(true);
         }}
-        onOpenMobileCloudMenu={isAdmin ? () => setMobileCloudMenuOpen(true) : undefined}
+        onOpenMobileCloudMenu={isAdmin && googleAuthState.isOwner ? () => setMobileCloudMenuOpen(true) : undefined}
         firebaseStatus={firebaseIndicatorStatus}
         lastFirebaseSyncTime={lastFirebaseSyncTime}
         firebaseIssuesCount={firebaseIssuesCount}
@@ -2021,6 +2299,7 @@ export default function App() {
           <SyncLog
             history={syncHistory}
             onHistoryUpdate={(updated) => {
+              if (!googleAuthState.isOwner || !isAdmin) return;
               setSyncHistory(updated);
               persistToCloudAndNotify(settings.username, updated, settings, {
                 force: true,
@@ -2031,21 +2310,22 @@ export default function App() {
             onShowMessage={showToast}
             username={settings.username}
             onPurgeAccountData={handlePurgeAccountData}
-            isAdmin={isAdmin}
+            isAdmin={isAdmin && googleAuthState.isOwner}
             isIframe={isIframe}
+            isReadOnlyViewer={isReadOnlyViewer}
             onOpenSecurityModal={handleOpenSecurityModal}
             startDateStr={settings.startDate}
             lastJsonBinSyncTime={lastJsonBinSyncTime}
             jsonBinStatus={jsonBinStatus}
             confirmedDayHashes={confirmedDayHashes}
-            onVerifyJsonBinSync={isAdmin ? handleVerifyJsonBinSync : undefined}
+            onVerifyJsonBinSync={isAdmin && googleAuthState.isOwner ? handleVerifyJsonBinSync : undefined}
             isVerifyingJsonBin={isVerifyingJsonBin}
-            onOpenNetworkModal={isAdmin ? () => setNetworkModalOpen(true) : undefined}
+            onOpenNetworkModal={isAdmin && googleAuthState.isOwner ? () => setNetworkModalOpen(true) : undefined}
           />
         )}
 
-        {/* TAB 5: TESTS (Protected by 2FA, hidden in iframe) */}
-        {currentTab === 'tests' && !isIframe && (
+        {/* TAB 5: TESTS (Protected by 2FA, hidden in iframe & read-only) */}
+        {currentTab === 'tests' && !isIframe && googleAuthState.isOwner && (
           <TestRunner
             isAdmin={isAdmin}
             isIframe={isIframe}
@@ -2054,10 +2334,10 @@ export default function App() {
         )}
 
         {/* TAB 6: IFRAME GUIDE */}
-        {currentTab === 'iframe' && <IframeEmbedGuide />}
+        {currentTab === 'iframe' && googleAuthState.isOwner && <IframeEmbedGuide />}
 
-        {/* TAB 7: SETTINGS (Protected by 2FA, hidden in iframe) */}
-        {currentTab === 'settings' && !isIframe && (
+        {/* TAB 7: SETTINGS (Protected by 2FA, hidden in iframe & read-only) */}
+        {currentTab === 'settings' && !isIframe && googleAuthState.isOwner && (
           <SettingsView
             settings={settings}
             syncHistory={syncHistory}
@@ -2094,14 +2374,14 @@ export default function App() {
             profile={profile}
             stats={stats}
             settings={settings}
-            isAdmin={isAdmin}
+            isAdmin={isAdmin && googleAuthState.isOwner}
             isSpectator={isSpectator}
             onBackToDashboard={() => setCurrentTab('dashboard')}
           />
         )}
 
-        {/* TAB 9: COMPREHENSIVE ADMIN PANEL (Sidebar dedicated tab) */}
-        {currentTab === 'admin' && !effectiveIsIframe && (
+        {/* TAB 9: COMPREHENSIVE ADMIN PANEL (Owner A2F Only) */}
+        {currentTab === 'admin' && !effectiveIsIframe && googleAuthState.isOwner && (
           <AdminPanelView
             currentUsername={settings.username}
             isAdmin={isAdmin}
@@ -2114,6 +2394,12 @@ export default function App() {
             siteActivityConfig={siteActivityConfig}
             clientIp={clientIp}
             onSiteActivityUpdated={(updated) => setSiteActivityConfig(updated)}
+            googleAccounts={adminGoogleAccounts}
+            currentGoogleUid={googleAuthState.uid}
+            a2fCooldownSeconds={a2fCooldownSeconds}
+            onGlobalDisconnectAllA2f={handleGlobalDisconnectAllA2f}
+            onUpdateGoogleAccountMeta={updateGoogleAccountAdminMeta}
+            onDeleteGoogleAccount={deleteGoogleAccountRecord}
           />
         )}
       </main>
@@ -2165,8 +2451,8 @@ export default function App() {
         }}
       />
 
-      {/* 2FA Security Modal with Smartphone QR Code Scan */}
-      {securityModalOpen && (
+      {/* 2FA Security Modal with Smartphone QR Code Scan (Strictly Owner Only) */}
+      {securityModalOpen && googleAuthState.isOwner && (
         <SecurityModal
           isOpen={securityModalOpen}
           onClose={() => setSecurityModalOpen(false)}
@@ -2177,7 +2463,7 @@ export default function App() {
       )}
 
       {/* Network & JSONBin Status and Configuration Modal (Strictly Admin A2F Only) */}
-      {isAdmin && networkModalOpen && (
+      {isAdmin && googleAuthState.isOwner && networkModalOpen && (
         <NetworkAndJsonBinModal
           isOpen={networkModalOpen}
           onClose={() => setNetworkModalOpen(false)}
@@ -2202,7 +2488,7 @@ export default function App() {
       )}
 
       {/* Firebase Live Sync & Reported Issues Diagnostics Modal (Strictly Admin A2F Only) */}
-      {isAdmin && firebaseModalOpen && (
+      {isAdmin && googleAuthState.isOwner && firebaseModalOpen && (
         <FirebaseSyncModal
           isOpen={firebaseModalOpen}
           onClose={() => setFirebaseModalOpen(false)}
@@ -2277,10 +2563,10 @@ export default function App() {
                 <span className="text-[#facc15] font-bold">[Iframe]</span>
               </>
             )}
-            {isSpectator && (
+            {isReadOnlyViewer && (
               <>
                 <span aria-hidden="true" className="text-neutral-600">·</span>
-                <span className="text-sky-400 font-bold">[Spectateur]</span>
+                <span className="text-sky-400 font-bold">[Lecture seule]</span>
               </>
             )}
           </div>
@@ -2322,9 +2608,11 @@ export default function App() {
         profile={profile}
         stats={stats}
         username={settings.username}
-        isAdmin={isAdmin}
+        isAdmin={isAdmin && googleAuthState.isOwner}
         isIframe={isIframe}
         isSpectator={isSpectator}
+        isReadOnlyViewer={isReadOnlyViewer}
+        googleUserInfo={googleUserInfo}
         sessionExpiresAt={effectiveSessionExpiresAt}
         onSelectTab={setCurrentTab}
         onOpenSecurityModal={handleOpenSecurityModal}
@@ -2333,7 +2621,7 @@ export default function App() {
       />
 
       {/* Unified Mobile Cloud Menu Modal (Firebase + JSONBin — Strictly Admin A2F Only) */}
-      {isAdmin && mobileCloudMenuOpen && (
+      {isAdmin && googleAuthState.isOwner && mobileCloudMenuOpen && (
         <MobileCloudMenuModal
           isOpen={mobileCloudMenuOpen}
           onClose={() => setMobileCloudMenuOpen(false)}
@@ -2397,9 +2685,10 @@ export default function App() {
         currentTab={currentTab}
         onSelectTab={setCurrentTab}
         username={settings.username}
-        isAdmin={isAdmin}
+        isAdmin={isAdmin && googleAuthState.isOwner}
         isIframe={isIframe}
         isSpectator={isSpectator}
+        isReadOnlyViewer={isReadOnlyViewer}
         hasAdminAccess={hasAdminAccess}
         isSyncing={isSyncing}
         unreadNotificationsCount={totalUnreadNotifications}
@@ -2411,10 +2700,10 @@ export default function App() {
         onSync={() => performSync(true)}
         onOpenNotificationCenter={() => setNotificationCenterOpen(true)}
         onOpenNetworkModal={() => {
-          if (isAdmin) setNetworkModalOpen(true);
+          if (isAdmin && googleAuthState.isOwner) setNetworkModalOpen(true);
         }}
         onOpenFirebaseModal={() => {
-          if (isAdmin) setFirebaseModalOpen(true);
+          if (isAdmin && googleAuthState.isOwner) setFirebaseModalOpen(true);
         }}
       />
 

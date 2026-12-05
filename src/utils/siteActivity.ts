@@ -103,8 +103,8 @@ export const SITE_PAUSE_MODE_META: Record<
     defaultTitle: 'Maintenance technique en cours',
     defaultMessage:
       'Une opération de maintenance est en cours pour sécuriser et optimiser vos données.',
-    accentHex: '#f59e0b',
-    badgeClasses: 'border-amber-500/40 bg-amber-500/15 text-amber-400',
+    accentHex: '#818cf8',
+    badgeClasses: 'border-indigo-400/40 bg-indigo-500/15 text-indigo-300',
   },
   administration: {
     id: 'administration',
@@ -113,8 +113,8 @@ export const SITE_PAUSE_MODE_META: Record<
     defaultTitle: 'Intervention Administrative',
     defaultMessage:
       'L’accès public est momentanément suspendu pendant une opération d’administration.',
-    accentHex: '#facc15',
-    badgeClasses: 'border-[#facc15]/40 bg-[#facc15]/15 text-[#facc15]',
+    accentHex: '#38bdf8',
+    badgeClasses: 'border-sky-400/40 bg-sky-500/15 text-sky-300',
   },
   moderation: {
     id: 'moderation',

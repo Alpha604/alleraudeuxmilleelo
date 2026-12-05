@@ -319,11 +319,60 @@ async function startServer() {
     adminHmacSecret = crypto.randomBytes(32).toString('hex');
   }
 
-  function issueAdminToken(ttlMs = 24 * 60 * 60 * 1000): string {
+  const MAX_ADMIN_SESSION_MS = 5 * 60 * 60 * 1000; // Strictly 5 hours max
+  const A2F_REVOKE_COOLDOWN_MS = 5000; // 5-second mandatory lockout after global A2F kill switch
+  const A2F_GLOBAL_STATE_FILE = path.resolve(storageDir, 'roadto2000_a2f_global_state.json');
+
+  interface ServerGlobalA2fState {
+    revokedAtMs: number;
+    cooldownUntilMs: number;
+    revocationCount: number;
+    updatedBy?: string;
+  }
+
+  function loadGlobalA2fState(): ServerGlobalA2fState {
+    try {
+      if (fs.existsSync(A2F_GLOBAL_STATE_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(A2F_GLOBAL_STATE_FILE, 'utf-8'));
+        return {
+          revokedAtMs: typeof parsed?.revokedAtMs === 'number' ? parsed.revokedAtMs : 0,
+          cooldownUntilMs: typeof parsed?.cooldownUntilMs === 'number' ? parsed.cooldownUntilMs : 0,
+          revocationCount: typeof parsed?.revocationCount === 'number' ? parsed.revocationCount : 0,
+          ...(typeof parsed?.updatedBy === 'string' ? { updatedBy: parsed.updatedBy } : {}),
+        };
+      }
+    } catch {}
+    return { revokedAtMs: 0, cooldownUntilMs: 0, revocationCount: 0 };
+  }
+
+  let globalA2fState: ServerGlobalA2fState = loadGlobalA2fState();
+
+  function saveGlobalA2fState() {
+    try {
+      fs.writeFileSync(A2F_GLOBAL_STATE_FILE, JSON.stringify(globalA2fState, null, 2), 'utf-8');
+    } catch (err) {
+      console.warn('[RoadTo2000] Failed to save A2F global state:', err);
+    }
+  }
+
+  function getA2fGlobalCooldownStatus(): { active: boolean; remainingSeconds: number } {
+    const now = Date.now();
+    if (globalA2fState.cooldownUntilMs > now) {
+      return {
+        active: true,
+        remainingSeconds: Math.max(1, Math.ceil((globalA2fState.cooldownUntilMs - now) / 1000)),
+      };
+    }
+    return { active: false, remainingSeconds: 0 };
+  }
+
+  function issueAdminToken(ttlMs = MAX_ADMIN_SESSION_MS): string {
+    const effectiveTtl = Math.min(Math.max(60 * 1000, ttlMs), MAX_ADMIN_SESSION_MS);
+    const now = Date.now();
     const payload = {
       scope: 'admin',
-      iat: Date.now(),
-      exp: Date.now() + ttlMs,
+      iat: now,
+      exp: now + effectiveTtl,
       nonce: crypto.randomBytes(8).toString('hex'),
     };
     const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf-8').toString('base64url');
@@ -353,6 +402,9 @@ async function startServer() {
 
       const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf-8'));
       if (!payload || payload.scope !== 'admin' || typeof payload.exp !== 'number') return false;
+      const iat = typeof payload.iat === 'number' ? payload.iat : 0;
+      if (payload.exp - iat > MAX_ADMIN_SESSION_MS + 5000) return false;
+      if (globalA2fState.revokedAtMs > 0 && iat <= globalA2fState.revokedAtMs) return false;
       return payload.exp > Date.now();
     } catch {
       return false;
@@ -512,6 +564,18 @@ function generateSessionValidationCode(sessionId: string): string {
 
   // 6. Smartphone unlocks remote session (after typing password or trusted IP)
   app.post('/api/auth/session/unlock', (req: Request, res: Response) => {
+    const globalCooldown = getA2fGlobalCooldownStatus();
+    if (globalCooldown.active) {
+      res.status(429).json({
+        success: false,
+        locked: true,
+        cooldown: true,
+        remainingSeconds: globalCooldown.remainingSeconds,
+        error: `Déconnexion globale A2F en cours. Reprise possible dans ${globalCooldown.remainingSeconds}s.`,
+      });
+      return;
+    }
+
     const { sessionId, reason } = req.body || {};
     if (!sessionId || typeof sessionId !== 'string') {
       res.status(400).json({ error: 'sessionId required' });
@@ -813,7 +877,81 @@ function verifyServerTotpCode(candidate: string, secret?: string): boolean {
     totpAttemptTracker.delete(getTotpRateLimitKey(req));
   }
 
+  // 6a-bis Global A2F Revocation & 5s Cooldown Endpoints
+  app.get('/api/auth/a2f/status', (_req: Request, res: Response) => {
+    const cooldown = getA2fGlobalCooldownStatus();
+    res.json({
+      success: true,
+      revokedAtMs: globalA2fState.revokedAtMs,
+      cooldownUntilMs: globalA2fState.cooldownUntilMs,
+      revocationCount: globalA2fState.revocationCount,
+      cooldownActive: cooldown.active,
+      remainingSeconds: cooldown.remainingSeconds,
+      maxSessionHours: 5,
+      serverTime: Date.now(),
+    });
+  });
+
+  app.post('/api/auth/a2f/revoke-all', (req: Request, res: Response) => {
+    if (!verifyAdminToken(req)) {
+      res.status(401).json({ error: 'Authentification Administrateur A2F requise' });
+      return;
+    }
+
+    const now = Date.now();
+    globalA2fState = {
+      revokedAtMs: now,
+      cooldownUntilMs: now + A2F_REVOKE_COOLDOWN_MS,
+      revocationCount: (globalA2fState.revocationCount || 0) + 1,
+      updatedBy: 'admin_a2f',
+    };
+    saveGlobalA2fState();
+
+    // Disconnect any active remote QR/A2F pairing sessions simultaneously
+    for (const [id, sess] of sessions.entries()) {
+      const revokedSession: AuthSession = {
+        ...sess,
+        unlocked: false,
+        unlockReason: 'global_revoked',
+        updatedAt: now,
+      };
+      sessions.set(id, revokedSession);
+      broadcastSessionUpdate(revokedSession);
+    }
+    sessions.clear();
+
+    // Also reflect revoked Admin status on live express visitors
+    for (const key of Object.keys(visitorStore.visitors)) {
+      if (visitorStore.visitors[key]?.isAdminActive) {
+        visitorStore.visitors[key].isAdminActive = false;
+      }
+    }
+    saveVisitorStore(true);
+
+    res.json({
+      success: true,
+      revokedAtMs: globalA2fState.revokedAtMs,
+      cooldownUntilMs: globalA2fState.cooldownUntilMs,
+      revocationCount: globalA2fState.revocationCount,
+      remainingSeconds: Math.ceil(A2F_REVOKE_COOLDOWN_MS / 1000),
+      serverTime: now,
+    });
+  });
+
   app.post('/api/auth/totp/verify', async (req: Request, res: Response) => {
+    const globalCooldown = getA2fGlobalCooldownStatus();
+    if (globalCooldown.active) {
+      res.status(429).json({
+        valid: false,
+        locked: true,
+        cooldown: true,
+        remainingSeconds: globalCooldown.remainingSeconds,
+        error: `Déconnexion globale A2F en cours. Reprise possible dans ${globalCooldown.remainingSeconds}s.`,
+        serverTime: Date.now(),
+      });
+      return;
+    }
+
     const limit = checkTotpRateLimit(req);
     if (limit.locked) {
       res.status(429).json({
@@ -872,6 +1010,18 @@ function verifyServerTotpCode(candidate: string, secret?: string): boolean {
 
   // Exchange a freshly validated TOTP code (or verified local secret check) for a signed Admin token
   app.post('/api/auth/admin-session/issue', async (req: Request, res: Response) => {
+    const globalCooldown = getA2fGlobalCooldownStatus();
+    if (globalCooldown.active) {
+      res.status(429).json({
+        success: false,
+        locked: true,
+        cooldown: true,
+        remainingSeconds: globalCooldown.remainingSeconds,
+        error: `Déconnexion globale A2F en cours. Reprise possible dans ${globalCooldown.remainingSeconds}s.`,
+      });
+      return;
+    }
+
     const limit = checkTotpRateLimit(req);
     if (limit.locked) {
       res.status(429).json({ success: false, locked: true, remainingSeconds: limit.remainingSeconds });
@@ -891,6 +1041,18 @@ function verifyServerTotpCode(candidate: string, secret?: string): boolean {
 
   // 6b. Verify 6-digit activation code or TOTP code submitted from desktop or phone
   app.post('/api/auth/session/verify-code', (req: Request, res: Response) => {
+    const globalCooldown = getA2fGlobalCooldownStatus();
+    if (globalCooldown.active) {
+      res.status(429).json({
+        success: false,
+        locked: true,
+        cooldown: true,
+        remainingSeconds: globalCooldown.remainingSeconds,
+        error: `Déconnexion globale A2F en cours. Reprise possible dans ${globalCooldown.remainingSeconds}s.`,
+      });
+      return;
+    }
+
     const limit = checkTotpRateLimit(req);
     if (limit.locked) {
       res.status(429).json({
@@ -975,16 +1137,22 @@ function verifyServerTotpCode(candidate: string, secret?: string): boolean {
       return;
     }
 
+    const revokedAfterSession =
+      globalA2fState.revokedAtMs > 0 && session.updatedAt <= globalA2fState.revokedAtMs;
+    const cooldown = getA2fGlobalCooldownStatus();
+
     res.json({
       sessionId: session.sessionId,
       scanning: session.scanning,
       ipPrefix: session.ipPrefix,
       detectedIp: session.detectedIp,
-      unlocked: session.unlocked,
+      unlocked: !revokedAfterSession && session.unlocked,
       isTrusted: session.isTrusted,
       unlockReason: session.unlockReason,
       updatedAt: session.updatedAt,
-      ...(session.unlocked ? { adminToken: issueAdminToken() } : {}),
+      ...(session.unlocked && !revokedAfterSession && !cooldown.active
+        ? { adminToken: issueAdminToken() }
+        : {}),
     });
   });
 
@@ -2512,6 +2680,10 @@ function verifyServerTotpCode(candidate: string, secret?: string): boolean {
     currentTab: string;
     username: string;
     isGoogleAuth: boolean;
+    googleUid?: string;
+    googleEmail?: string;
+    googleDisplayName?: string;
+    googlePhotoUrl?: string;
     isAdminActive: boolean;
     firstSeen: number;
     lastSeen: number;
@@ -2594,6 +2766,10 @@ function verifyServerTotpCode(candidate: string, secret?: string): boolean {
     const currentTab = sanitizeVisitorText(body.currentTab, 32) || 'dashboard';
     const username = sanitizeVisitorText(body.username, 40).toLowerCase() || 'visiteur';
     const isGoogleAuth = Boolean(body.isGoogleAuth);
+    const googleUid = sanitizeVisitorText(body.googleUid, 128);
+    const googleEmail = sanitizeVisitorText(body.googleEmail, 160);
+    const googleDisplayName = sanitizeVisitorText(body.googleDisplayName, 80);
+    const googlePhotoUrl = sanitizeVisitorText(body.googlePhotoUrl, 300);
     const userAgent = sanitizeVisitorText(req.headers['user-agent'], 200);
 
     const existing = visitorStore.visitors[rawId];
@@ -2610,6 +2786,10 @@ function verifyServerTotpCode(candidate: string, secret?: string): boolean {
         currentTab,
         username,
         isGoogleAuth,
+        ...(googleUid ? { googleUid } : {}),
+        ...(googleEmail ? { googleEmail } : {}),
+        ...(googleDisplayName ? { googleDisplayName } : {}),
+        ...(googlePhotoUrl ? { googlePhotoUrl } : {}),
         isAdminActive: isVerifiedAdmin,
         firstSeen: now,
         lastSeen: now,
@@ -2636,6 +2816,10 @@ function verifyServerTotpCode(candidate: string, secret?: string): boolean {
         currentTab,
         username,
         isGoogleAuth,
+        ...(googleUid ? { googleUid } : {}),
+        ...(googleEmail ? { googleEmail } : {}),
+        ...(googleDisplayName ? { googleDisplayName } : {}),
+        ...(googlePhotoUrl ? { googlePhotoUrl } : {}),
         isAdminActive: isVerifiedAdmin,
         lastSeen: now,
         connectionCount: existing.connectionCount + (returnedAfterOffline ? 1 : 0),

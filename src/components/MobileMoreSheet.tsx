@@ -33,6 +33,7 @@ interface MobileMoreSheetProps {
   isAdmin: boolean;
   isIframe: boolean;
   isSpectator: boolean;
+  isReadOnlyViewer?: boolean;
   hasAdminAccess: boolean;
   isSyncing: boolean;
   unreadNotificationsCount: number;
@@ -56,6 +57,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   isAdmin,
   isIframe,
   isSpectator,
+  isReadOnlyViewer = false,
   hasAdminAccess,
   isSyncing,
   unreadNotificationsCount,
@@ -305,6 +307,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   const handleNavigate = (tab: NavTab, protectedTab = false, modalTitle?: string) => {
     requestAnimatedClose();
     if (protectedTab && !isAdmin) {
+      if (!hasAdminAccess || isReadOnlyViewer) return;
       window.setTimeout(() => {
         onOpenSecurityModal(modalTitle || 'Accès Protégé', () => onSelectTab(tab));
       }, 110);
@@ -319,6 +322,8 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   const sheetTransform = !entered
     ? 'translate3d(0, 100%, 0)'
     : `translate3d(0, ${dragY}px, 0)`;
+
+  const canUseAdminActions = !isIframe && !isSpectator && !isReadOnlyViewer && hasAdminAccess;
 
   const menuDestinations: {
     key: NavTab;
@@ -335,16 +340,16 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
       subtitle: 'Objectifs, trajectoire Elo, notifications & export',
       icon: <Settings className="h-4.5 w-4.5" />,
       protectedTab: true,
-      visible: !isIframe && !isSpectator,
+      visible: canUseAdminActions,
       accent: 'text-[#facc15] bg-[#facc15]/15 border-[#facc15]/30',
     },
     {
       key: 'admin',
       label: 'Panel Administrateur',
-      subtitle: 'Pause du site, sécurité A2F & accès multi-appareils',
+      subtitle: 'Pause du site, sécurité A2F & comptes Google',
       icon: <ShieldAlert className="h-4.5 w-4.5" />,
       protectedTab: true,
-      visible: !isIframe && !isSpectator && hasAdminAccess,
+      visible: canUseAdminActions,
       accent: 'text-amber-300 bg-amber-500/15 border-amber-500/30',
     },
     {
@@ -361,7 +366,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
       subtitle: 'Vérification du moteur Elo et des calculs',
       icon: <CheckCircle2 className="h-4.5 w-4.5" />,
       protectedTab: true,
-      visible: !isIframe && !isSpectator,
+      visible: canUseAdminActions,
       accent: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30',
     },
     {
@@ -369,7 +374,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
       label: 'Intégration Iframe',
       subtitle: "Code d'intégration lecture seule externe",
       icon: <Code2 className="h-4.5 w-4.5" />,
-      visible: !isSpectator,
+      visible: !isSpectator && !isReadOnlyViewer,
       accent: 'text-purple-300 bg-purple-500/15 border-purple-500/30',
     },
   ];
@@ -415,6 +420,8 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                 @{username} ·{' '}
                 {isAdmin ? (
                   <span className="text-[#10b981] font-semibold">Admin 2FA actif</span>
+                ) : isReadOnlyViewer ? (
+                  <span className="text-sky-300 font-semibold">Lecture seule</span>
                 ) : (
                   <span>Session standard</span>
                 )}
@@ -448,7 +455,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         >
           {/* Quick Actions Pills Grid */}
           <div className="grid grid-cols-2 gap-2.5">
-            {!isIframe && !isSpectator && (
+            {!isIframe && !isSpectator && !isReadOnlyViewer && (
               <button
                 type="button"
                 onClick={() => {
@@ -496,7 +503,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
               </div>
             </button>
 
-            {isAdmin && !isSpectator && (
+            {isAdmin && !isSpectator && !isReadOnlyViewer && (
               <button
                 type="button"
                 onClick={() => {
@@ -533,7 +540,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
               </button>
             )}
 
-            {isAdmin && !isSpectator && onOpenFirebaseModal && (
+            {isAdmin && !isSpectator && !isReadOnlyViewer && onOpenFirebaseModal && (
               <button
                 type="button"
                 onClick={() => {
@@ -573,7 +580,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
               </button>
             )}
 
-            {!isIframe && !isSpectator && (
+            {canUseAdminActions && (
               <button
                 type="button"
                 onClick={() => {

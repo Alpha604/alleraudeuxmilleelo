@@ -182,3 +182,43 @@ export interface NotificationItem {
   timestamp: string;
   read: boolean;
 }
+
+export type GoogleAccountStatus = 'active' | 'suspended' | 'blocked';
+export type GoogleAccountRole = 'owner' | 'viewer';
+export type GoogleAccountTagColor = 'gold' | 'emerald' | 'sky' | 'purple' | 'rose' | 'neutral';
+
+export interface GoogleAccountRecord {
+  uid: string;
+  email: string;
+  googleDisplayName: string;
+  photoUrl: string;
+  role: GoogleAccountRole;
+  status: GoogleAccountStatus;
+  statusReason: string;
+  customName: string;
+  customTag: string;
+  tagColor: GoogleAccountTagColor;
+  adminNote: string;
+  firstSeenAt: number;
+  lastSeenAt: number;
+  connectionCount: number;
+  lastIp: string;
+  ipHistory: string[];
+  lastDeviceType: 'desktop' | 'mobile' | 'tablet';
+  lastBrowser: string;
+  lastOs: string;
+  lastVisitorId: string;
+  lastOrigin: string;
+  isOnline?: boolean;
+}
+
+export interface SecurityControlState {
+  configId: 'global';
+  revokedAtMs: number;
+  cooldownUntilMs: number;
+  revocationCount: number;
+  updatedAtMs: number;
+  updatedBy: string;
+  updatedByUid: string;
+}
+

@@ -47,6 +47,10 @@ export interface VisitorRecord {
   currentTab: string;
   username: string;
   isGoogleAuth: boolean;
+  googleUid?: string;
+  googleEmail?: string;
+  googleDisplayName?: string;
+  googlePhotoUrl?: string;
   isAdminActive: boolean;
   firstSeen: number;
   lastSeen: number;
@@ -228,6 +232,14 @@ function mapFirestoreVisitorDoc(id: string, data: Record<string, any>): VisitorR
     currentTab: typeof data.currentTab === 'string' && data.currentTab ? data.currentTab : 'dashboard',
     username: typeof data.username === 'string' && data.username ? data.username : 'visiteur',
     isGoogleAuth: Boolean(data.isGoogleAuth),
+    ...(typeof data.googleUid === 'string' && data.googleUid ? { googleUid: data.googleUid } : {}),
+    ...(typeof data.googleEmail === 'string' && data.googleEmail ? { googleEmail: data.googleEmail } : {}),
+    ...(typeof data.googleDisplayName === 'string' && data.googleDisplayName
+      ? { googleDisplayName: data.googleDisplayName }
+      : {}),
+    ...(typeof data.googlePhotoUrl === 'string' && data.googlePhotoUrl
+      ? { googlePhotoUrl: data.googlePhotoUrl }
+      : {}),
     isAdminActive: Boolean(data.isAdminActive),
     firstSeen,
     lastSeen,
@@ -283,6 +295,10 @@ export function mergeVisitorLists(
       blockedAt: fv.blockedAt ?? ev.blockedAt ?? null,
       blockReason: fv.blockReason || ev.blockReason || null,
       isAdminActive: Boolean(ev.isAdminActive || fv.isAdminActive),
+      googleUid: fv.googleUid || ev.googleUid,
+      googleEmail: ev.googleEmail || fv.googleEmail,
+      googleDisplayName: ev.googleDisplayName || fv.googleDisplayName,
+      googlePhotoUrl: ev.googlePhotoUrl || fv.googlePhotoUrl,
       sourceOrigin: fv.sourceOrigin || ev.sourceOrigin,
       syncChannel: 'hybrid',
     });
@@ -311,6 +327,8 @@ async function syncVisitorPresenceToFirestore(params: {
 
   await waitForFirebaseAuthReady();
   const isFirestoreAdmin = await isAuthorizedOwnerUser(auth.currentUser);
+  const currentGoogleUid =
+    auth.currentUser?.uid && auth.currentUser.emailVerified ? auth.currentUser.uid.slice(0, 128) : '';
   const now = Date.now();
   const cleanIp = (params.ip || 'Inconnue').trim().slice(0, 64) || 'Inconnue';
   const ipPrefix = formatIpPrefixClient(cleanIp).slice(0, 48);
@@ -340,6 +358,7 @@ async function syncVisitorPresenceToFirestore(params: {
         currentTab: (params.currentTab || 'dashboard').slice(0, 32),
         username: cleanUsername,
         isGoogleAuth: Boolean(params.isGoogleAuth),
+        googleUid: currentGoogleUid,
         isAdminActive: isFirestoreAdmin,
         firstSeen: now,
         lastSeen: now,
@@ -383,6 +402,7 @@ async function syncVisitorPresenceToFirestore(params: {
         currentTab: (params.currentTab || 'dashboard').slice(0, 32),
         username: cleanUsername,
         isGoogleAuth: Boolean(params.isGoogleAuth),
+        googleUid: currentGoogleUid,
         isAdminActive: isFirestoreAdmin,
         lastSeen: now,
         connectionCount: Math.min(1000000, prevCount + (returnedAfterOffline ? 1 : 0)),
@@ -428,6 +448,12 @@ export async function sendVisitorHeartbeat(params: {
   const deviceType = detectDeviceCategory();
   const { browser, os, screen } = detectBrowserAndOs();
 
+  const currentUser = auth.currentUser;
+  const googleUid = currentUser?.uid && currentUser.emailVerified ? currentUser.uid : '';
+  const googleEmail = currentUser?.email && currentUser.emailVerified ? currentUser.email : '';
+  const googleDisplayName = currentUser?.displayName || '';
+  const googlePhotoUrl = currentUser?.photoURL || '';
+
   let expressResData: VisitorHeartbeatResponse | null = null;
   try {
     const res = await safeApiFetch('/api/visitors/heartbeat', {
@@ -445,6 +471,10 @@ export async function sendVisitorHeartbeat(params: {
         currentTab: params.currentTab,
         username: params.username,
         isGoogleAuth: params.isGoogleAuth,
+        googleUid,
+        googleEmail,
+        googleDisplayName,
+        googlePhotoUrl,
       }),
       timeoutMs: 3500,
     });

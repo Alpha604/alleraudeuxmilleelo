@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
+  AlertTriangle,
   Ban,
   Check,
   CheckCircle2,
@@ -13,6 +14,7 @@ import {
   Copy,
   Database,
   Download,
+  Edit3,
   Eye,
   EyeOff,
   FileJson,
@@ -21,8 +23,10 @@ import {
   Lock,
   Mail,
   Monitor,
+  PauseCircle,
   Plus,
   Power,
+  PowerOff,
   QrCode,
   RefreshCw,
   Search,
@@ -32,10 +36,13 @@ import {
   Sliders,
   Smartphone,
   Tablet,
+  Tag,
   Terminal,
   Trash2,
   Unlock,
+  UserCheck,
   Users,
+  UserX,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -74,7 +81,15 @@ import {
   scheduleAccountsRegistryPush,
 } from '../utils/accountsRegistryCloud';
 import { getStoredSyncHistory, saveStoredSyncHistory } from '../utils/storage';
-import { AppSettings, BroadcastMessageRecord, GameMode, TrajectoryModel } from '../types/chess';
+import {
+  AppSettings,
+  BroadcastMessageRecord,
+  GameMode,
+  GoogleAccountRecord,
+  GoogleAccountStatus,
+  GoogleAccountTagColor,
+  TrajectoryModel,
+} from '../types/chess';
 import { getLocalSiteActivityConfig, SiteActivityConfig } from '../utils/siteActivity';
 import {
   deleteBroadcastMessageFromFirestore,
@@ -110,6 +125,22 @@ interface AdminPanelViewProps {
   siteActivityConfig?: SiteActivityConfig;
   clientIp?: string;
   onSiteActivityUpdated?: (updated: SiteActivityConfig) => void;
+  googleAccounts?: GoogleAccountRecord[];
+  currentGoogleUid?: string | null;
+  a2fCooldownSeconds?: number;
+  onGlobalDisconnectAllA2f?: () => Promise<void> | void;
+  onUpdateGoogleAccountMeta?: (
+    uid: string,
+    patch: {
+      customName?: string;
+      customTag?: string;
+      tagColor?: GoogleAccountTagColor;
+      adminNote?: string;
+      status?: GoogleAccountStatus;
+      statusReason?: string;
+    }
+  ) => Promise<{ success: boolean; error?: string }>;
+  onDeleteGoogleAccount?: (uid: string) => Promise<{ success: boolean; error?: string }>;
 }
 
 type AdminWorkspaceTab = 'activity' | 'visitors' | 'messages' | 'errors' | 'players' | 'jsonbin' | 'security';
@@ -142,6 +173,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   siteActivityConfig,
   clientIp = '',
   onSiteActivityUpdated,
+  googleAccounts = [],
+  currentGoogleUid = null,
+  a2fCooldownSeconds = 0,
+  onGlobalDisconnectAllA2f,
+  onUpdateGoogleAccountMeta,
+  onDeleteGoogleAccount,
 }) => {
   const [workspace, setWorkspace] = useState<AdminWorkspaceTab>('activity');
   const [accounts, setAccounts] = useState<{ username: string; status: AccountStatus; isMaster: boolean }[]>([]);
@@ -223,6 +260,23 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [consoleErrorsCount, setConsoleErrorsCount] = useState<number>(() =>
     getUnresolvedConsoleErrorsCount()
   );
+
+  // Global A2F Kill Switch confirmation & busy state
+  const [confirmGlobalRevoke, setConfirmGlobalRevoke] = useState(false);
+  const [isGlobalRevoking, setIsGlobalRevoking] = useState(false);
+
+  // Google Accounts Directory & Moderation state
+  const [googleSearch, setGoogleSearch] = useState('');
+  const [googleFilter, setGoogleFilter] = useState<'all' | 'online' | 'active' | 'restricted'>('all');
+  const [editingGoogleUid, setEditingGoogleUid] = useState<string | null>(null);
+  const [draftCustomName, setDraftCustomName] = useState('');
+  const [draftCustomTag, setDraftCustomTag] = useState('');
+  const [draftTagColor, setDraftTagColor] = useState<GoogleAccountTagColor>('neutral');
+  const [draftAdminNote, setDraftAdminNote] = useState('');
+  const [draftStatusReason, setDraftStatusReason] = useState<Record<string, string>>({});
+  const [busyGoogleUid, setBusyGoogleUid] = useState<string | null>(null);
+  const [copiedGoogleUid, setCopiedGoogleUid] = useState<string | null>(null);
+  const [confirmDeleteGoogleUid, setConfirmDeleteGoogleUid] = useState<string | null>(null);
 
   useEffect(() => {
     const syncCount = () => setConsoleErrorsCount(getUnresolvedConsoleErrorsCount());
@@ -364,22 +418,158 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     }
   };
 
+  const googleAccountsByUid = useMemo(() => {
+    const map = new Map<string, GoogleAccountRecord>();
+    for (const acc of googleAccounts) {
+      map.set(acc.uid, acc);
+    }
+    return map;
+  }, [googleAccounts]);
+
+  const googleAccountsByEmail = useMemo(() => {
+    const map = new Map<string, GoogleAccountRecord>();
+    for (const acc of googleAccounts) {
+      if (acc.email) map.set(acc.email.toLowerCase(), acc);
+    }
+    return map;
+  }, [googleAccounts]);
+
+  const googleSummary = useMemo(() => {
+    const online = googleAccounts.filter((a) => a.isOnline).length;
+    const active = googleAccounts.filter((a) => a.status === 'active').length;
+    const restricted = googleAccounts.filter((a) => a.status !== 'active').length;
+    return { total: googleAccounts.length, online, active, restricted };
+  }, [googleAccounts]);
+
+  const filteredGoogleAccounts = useMemo(() => {
+    const q = googleSearch.trim().toLowerCase();
+    return googleAccounts.filter((acc) => {
+      if (googleFilter === 'online' && !acc.isOnline) return false;
+      if (googleFilter === 'active' && acc.status !== 'active') return false;
+      if (googleFilter === 'restricted' && acc.status === 'active') return false;
+      if (!q) return true;
+      return (
+        (acc.email || '').toLowerCase().includes(q) ||
+        (acc.googleDisplayName || '').toLowerCase().includes(q) ||
+        (acc.customName || '').toLowerCase().includes(q) ||
+        (acc.customTag || '').toLowerCase().includes(q) ||
+        (acc.lastIp || '').toLowerCase().includes(q) ||
+        (acc.uid || '').toLowerCase().includes(q) ||
+        (acc.lastOs || '').toLowerCase().includes(q) ||
+        (acc.lastBrowser || '').toLowerCase().includes(q)
+      );
+    });
+  }, [googleAccounts, googleFilter, googleSearch]);
+
+  const handleOpenGoogleEditor = (acc: GoogleAccountRecord) => {
+    setEditingGoogleUid(acc.uid);
+    setDraftCustomName(acc.customName || '');
+    setDraftCustomTag(acc.customTag || '');
+    setDraftTagColor(acc.tagColor || 'neutral');
+    setDraftAdminNote(acc.adminNote || '');
+  };
+
+  const handleSaveGoogleMeta = async (uid: string) => {
+    if (!onUpdateGoogleAccountMeta) return;
+    setBusyGoogleUid(uid);
+    try {
+      const res = await onUpdateGoogleAccountMeta(uid, {
+        customName: draftCustomName,
+        customTag: draftCustomTag,
+        tagColor: draftTagColor,
+        adminNote: draftAdminNote,
+      });
+      if (res.success) {
+        setEditingGoogleUid(null);
+        onShowMessage('Personnalisation du compte Google enregistrée.', 'success', 'Comptes Google');
+      } else {
+        onShowMessage(res.error || 'Échec de mise à jour.', 'warning');
+      }
+    } finally {
+      setBusyGoogleUid(null);
+    }
+  };
+
+  const handleSetGoogleStatus = async (acc: GoogleAccountRecord, status: GoogleAccountStatus) => {
+    if (!onUpdateGoogleAccountMeta) return;
+    setBusyGoogleUid(acc.uid);
+    try {
+      const reason =
+        status === 'active'
+          ? ''
+          : (draftStatusReason[acc.uid] ?? acc.statusReason ?? '').trim();
+      const res = await onUpdateGoogleAccountMeta(acc.uid, {
+        status,
+        statusReason: reason,
+      });
+      if (res.success) {
+        onShowMessage(
+          status === 'active'
+            ? `Compte ${acc.customName || acc.email} réactivé.`
+            : status === 'suspended'
+            ? `Compte ${acc.customName || acc.email} suspendu en direct.`
+            : `Compte ${acc.customName || acc.email} bloqué en direct.`,
+          status === 'active' ? 'success' : 'warning',
+          'Modération Google'
+        );
+      } else {
+        onShowMessage(res.error || 'Échec de modération.', 'warning');
+      }
+    } finally {
+      setBusyGoogleUid(null);
+    }
+  };
+
+  const handleConfirmDeleteGoogle = async (uid: string) => {
+    if (!onDeleteGoogleAccount) return;
+    setBusyGoogleUid(uid);
+    try {
+      const res = await onDeleteGoogleAccount(uid);
+      if (res.success) {
+        setConfirmDeleteGoogleUid(null);
+        onShowMessage('Fiche du compte Google supprimée.', 'info', 'Comptes Google');
+      } else {
+        onShowMessage(res.error || 'Échec de suppression.', 'warning');
+      }
+    } finally {
+      setBusyGoogleUid(null);
+    }
+  };
+
+  const handleTriggerGlobalA2fDisconnect = async () => {
+    if (!onGlobalDisconnectAllA2f || isGlobalRevoking) return;
+    setIsGlobalRevoking(true);
+    try {
+      await onGlobalDisconnectAllA2f();
+      setConfirmGlobalRevoke(false);
+    } finally {
+      setIsGlobalRevoking(false);
+    }
+  };
+
   const filteredVisitors = useMemo(() => {
     const q = visitorSearch.trim().toLowerCase();
     return visitors.filter((v) => {
       if (visitorFilter === 'online' && !v.isOnline) return false;
       if (visitorFilter === 'blocked' && !v.blocked) return false;
       if (!q) return true;
+      const linked =
+        (v.googleUid ? googleAccountsByUid.get(v.googleUid) : undefined) ||
+        (v.googleEmail ? googleAccountsByEmail.get(v.googleEmail.toLowerCase()) : undefined);
       return (
         (v.ip || '').toLowerCase().includes(q) ||
         (v.username || '').toLowerCase().includes(q) ||
         (v.browser || '').toLowerCase().includes(q) ||
         (v.os || '').toLowerCase().includes(q) ||
         (v.visitorId || '').toLowerCase().includes(q) ||
-        (v.sourceOrigin || '').toLowerCase().includes(q)
+        (v.sourceOrigin || '').toLowerCase().includes(q) ||
+        (v.googleEmail || '').toLowerCase().includes(q) ||
+        (v.googleDisplayName || '').toLowerCase().includes(q) ||
+        (linked?.customName || '').toLowerCase().includes(q) ||
+        (linked?.customTag || '').toLowerCase().includes(q)
       );
     });
-  }, [visitors, visitorFilter, visitorSearch]);
+  }, [visitors, visitorFilter, visitorSearch, googleAccountsByUid, googleAccountsByEmail]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -843,15 +1033,41 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             <span>Verrouiller</span>
           </button>
 
-          <button
-            type="button"
-            disabled
-            title="Création de nouveaux comptes temporairement bloquée"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-neutral-800 bg-neutral-900/70 text-neutral-500 text-xs font-bold cursor-not-allowed whitespace-nowrap shrink-0"
-          >
-            <Lock className="h-3.5 w-3.5" />
-            <span>Gestion comptes bloquée</span>
-          </button>
+          {!confirmGlobalRevoke ? (
+            <button
+              type="button"
+              onClick={() => setConfirmGlobalRevoke(true)}
+              disabled={a2fCooldownSeconds > 0 || !onGlobalDisconnectAllA2f}
+              title="Déconnecter simultanément toutes les sessions A2F (y compris la vôtre) avec délai de 5 secondes"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#ef4444]/40 bg-[#ef4444]/15 hover:bg-[#ef4444]/25 text-[#ef4444] text-xs font-bold transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+            >
+              <PowerOff className="h-3.5 w-3.5" />
+              <span>
+                {a2fCooldownSeconds > 0
+                  ? `Pause A2F (${a2fCooldownSeconds}s)`
+                  : 'Déconnecter tous les A2F (5s)'}
+              </span>
+            </button>
+          ) : (
+            <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#ef4444]/50 bg-[#ef4444]/15 px-2.5 py-1.5">
+              <button
+                type="button"
+                onClick={handleTriggerGlobalA2fDisconnect}
+                disabled={isGlobalRevoking}
+                className="px-2.5 py-1 rounded-lg bg-[#ef4444] hover:bg-red-600 text-white text-xs font-bold whitespace-nowrap"
+              >
+                {isGlobalRevoking ? 'Arrêt...' : 'Confirmer arrêt global A2F'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmGlobalRevoke(false)}
+                disabled={isGlobalRevoking}
+                className="px-2 py-1 rounded-lg border border-neutral-700 bg-neutral-900 text-neutral-300 hover:text-white text-xs font-semibold"
+              >
+                Annuler
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
@@ -998,12 +1214,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             onClick={() => setWorkspace('players')}
             className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               workspace === 'players'
-                ? 'bg-neutral-800 text-neutral-200 font-bold'
-                : 'text-neutral-500 hover:text-neutral-300'
+                ? 'bg-[#facc15] text-black font-bold'
+                : 'text-neutral-400 hover:text-white'
             }`}
           >
-            <Lock className="h-3 w-3 text-amber-400" />
-            <span>Comptes (Bloqué)</span>
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>Comptes Google ({googleAccounts.length})</span>
           </button>
 
           <button
@@ -1215,6 +1431,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     {filteredVisitors.map((v) => {
                       const isSelf = v.visitorId === currentAdminVisitorId;
                       const isBusy = visitorActionBusyId === v.visitorId;
+                      const linkedAccount =
+                        (v.googleUid ? googleAccountsByUid.get(v.googleUid) : undefined) ||
+                        (v.googleEmail ? googleAccountsByEmail.get(v.googleEmail.toLowerCase()) : undefined);
                       const DeviceIcon =
                         v.deviceType === 'mobile'
                           ? Smartphone
@@ -1256,6 +1475,35 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                                 <span className="font-mono text-xs text-neutral-200 bg-black/60 px-2 py-0.5 rounded border border-neutral-800 select-all">
                                   IP : {v.ip || 'IP inconnue'}
                                 </span>
+
+                                {(linkedAccount || v.googleEmail || v.googleDisplayName) && (
+                                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/15 text-[11px] font-semibold text-white">
+                                    {(linkedAccount?.photoUrl || v.googlePhotoUrl) && (
+                                      <img
+                                        src={linkedAccount?.photoUrl || v.googlePhotoUrl}
+                                        alt=""
+                                        className="h-3.5 w-3.5 rounded-full object-cover"
+                                        referrerPolicy="no-referrer"
+                                      />
+                                    )}
+                                    <span>
+                                      {linkedAccount?.customName ||
+                                        linkedAccount?.googleDisplayName ||
+                                        v.googleDisplayName ||
+                                        v.googleEmail}
+                                    </span>
+                                    {v.googleEmail && (
+                                      <span className="text-[10px] font-mono text-neutral-400">
+                                        ({v.googleEmail})
+                                      </span>
+                                    )}
+                                    {linkedAccount?.customTag && (
+                                      <span className="px-1.5 py-0.2 rounded bg-[#facc15]/15 text-[#facc15] text-[9px] font-bold uppercase">
+                                        {linkedAccount.customTag}
+                                      </span>
+                                    )}
+                                  </span>
+                                )}
 
                                 {isSelf && (
                                   <span className="px-2 py-0.5 rounded-md bg-[#facc15]/15 border border-[#facc15]/35 text-[#facc15] text-[10px] font-bold">
@@ -1549,29 +1797,490 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       )}
 
       {/* ===================================================================== */}
-      {/* WORKSPACE 1: ACCOUNT MANAGEMENT TEMPORARILY LOCKED                    */}
+      {/* WORKSPACE 1: GOOGLE ACCOUNTS DIRECTORY, PERSONALIZATION & MODERATION   */}
       {/* ===================================================================== */}
       {workspace === 'players' && (
-        <div className="rounded-2xl border border-amber-500/30 bg-[#0b0e14] p-8 sm:p-12 text-center space-y-5">
-          <div className="mx-auto h-14 w-14 rounded-2xl border border-amber-500/30 bg-amber-500/10 flex items-center justify-center text-amber-400">
-            <Lock className="h-6 w-6" />
-          </div>
-          <div className="space-y-2 max-w-lg mx-auto">
-            <h2 className="text-lg sm:text-xl font-bold text-white font-display">
-              Gestion des comptes temporairement bloquée
-            </h2>
-            <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">
-              La création, le basculement et la gestion multi-comptes sont actuellement verrouillés. La plateforme fonctionne exclusivement sur votre compte personnel <span className="font-mono text-[#facc15] font-bold">@alpharomeo1500</span>.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setWorkspace('activity')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs font-bold transition-colors"
-          >
-            <Power className="h-4 w-4" />
-            <span>Ouvrir la Gestion d'Activité du Site</span>
-          </button>
+        <div className="space-y-5">
+          <section className="rounded-2xl border border-neutral-800/90 bg-[#0b0e14] p-5 sm:p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-800/80">
+              <div>
+                <h2 className="text-base font-bold text-white flex items-center gap-2 flex-wrap">
+                  <ShieldCheck className="h-4 w-4 text-[#facc15]" />
+                  <span>Comptes Google Connectés &amp; Modération</span>
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-bold text-[#10b981]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#10b981] animate-pulse" />
+                    <span>Firestore Temps Réel</span>
+                  </span>
+                </h2>
+                <p className="text-xs text-neutral-400 mt-1">
+                  Tous les comptes Google connectés consultent le site strictement en lecture seule (aucune modification ni accès A2F). Personnalisez leur nom/badge, suivez leurs connexions IP ou suspendez/bloquez leur accès en direct.
+                </p>
+              </div>
+            </div>
+
+            {/* Summary KPIs */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-xl border border-neutral-800 bg-neutral-950/70 p-3.5 flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] font-semibold text-neutral-400 block">Total comptes</span>
+                  <span className="text-2xl font-bold font-mono tabular-nums text-white">
+                    {googleSummary.total}
+                  </span>
+                </div>
+                <Users className="h-5 w-5 text-[#facc15]" />
+              </div>
+
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] p-3.5 flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] font-semibold text-neutral-400 block">En ligne maintenant</span>
+                  <span className="text-2xl font-bold font-mono tabular-nums text-[#10b981]">
+                    {googleSummary.online}
+                  </span>
+                </div>
+                <Wifi className="h-5 w-5 text-[#10b981]" />
+              </div>
+
+              <div className="rounded-xl border border-sky-500/25 bg-sky-500/[0.05] p-3.5 flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] font-semibold text-neutral-400 block">Actifs</span>
+                  <span className="text-2xl font-bold font-mono tabular-nums text-sky-400">
+                    {googleSummary.active}
+                  </span>
+                </div>
+                <UserCheck className="h-5 w-5 text-sky-400" />
+              </div>
+
+              <div className="rounded-xl border border-[#ef4444]/30 bg-[#ef4444]/[0.06] p-3.5 flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] font-semibold text-neutral-400 block">Suspendus / Bloqués</span>
+                  <span className="text-2xl font-bold font-mono tabular-nums text-[#ef4444]">
+                    {googleSummary.restricted}
+                  </span>
+                </div>
+                <Ban className="h-5 w-5 text-[#ef4444]" />
+              </div>
+            </div>
+
+            {/* Filter & Search Bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border border-neutral-800 bg-neutral-950">
+                {(
+                  [
+                    { id: 'all', label: `Tous (${googleSummary.total})` },
+                    { id: 'online', label: `En ligne (${googleSummary.online})` },
+                    { id: 'active', label: `Actifs (${googleSummary.active})` },
+                    { id: 'restricted', label: `Restreints (${googleSummary.restricted})` },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setGoogleFilter(tab.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                      googleFilter === tab.id
+                        ? 'bg-[#facc15] text-black'
+                        : 'text-neutral-400 hover:text-white'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative flex-1 max-w-sm">
+                <Search className="h-3.5 w-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={googleSearch}
+                  onChange={(e) => setGoogleSearch(e.target.value)}
+                  placeholder="Rechercher email, nom, badge, IP, UID..."
+                  className="w-full rounded-xl border border-neutral-800 bg-neutral-950 pl-8 pr-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-[#facc15] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Accounts List */}
+            {filteredGoogleAccounts.length === 0 ? (
+              <div className="py-10 text-center text-xs text-neutral-400 space-y-2 border border-dashed border-neutral-800 rounded-xl">
+                <Users className="h-7 w-7 mx-auto text-neutral-600" />
+                <p>Aucun compte Google enregistré pour ce filtre.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filteredGoogleAccounts.map((acc) => {
+                  const isOwnerAccount = acc.role === 'owner' || acc.uid === currentGoogleUid;
+                  const isBusy = busyGoogleUid === acc.uid;
+                  const isEditing = editingGoogleUid === acc.uid;
+                  const DeviceIcon =
+                    acc.lastDeviceType === 'mobile'
+                      ? Smartphone
+                      : acc.lastDeviceType === 'tablet'
+                      ? Tablet
+                      : Monitor;
+                  const displayTitle = acc.customName || acc.googleDisplayName || acc.email || acc.uid;
+
+                  const tagColorClass =
+                    acc.tagColor === 'gold'
+                      ? 'bg-[#facc15]/15 border-[#facc15]/40 text-[#facc15]'
+                      : acc.tagColor === 'emerald'
+                      ? 'bg-emerald-500/15 border-emerald-500/40 text-[#10b981]'
+                      : acc.tagColor === 'sky'
+                      ? 'bg-sky-500/15 border-sky-500/40 text-sky-300'
+                      : acc.tagColor === 'purple'
+                      ? 'bg-purple-500/15 border-purple-500/40 text-purple-300'
+                      : acc.tagColor === 'rose'
+                      ? 'bg-[#ef4444]/15 border-[#ef4444]/40 text-[#ef4444]'
+                      : 'bg-neutral-800/80 border-neutral-700 text-neutral-300';
+
+                  return (
+                    <div
+                      key={acc.uid}
+                      className={`rounded-xl border p-4 space-y-3 ${
+                        acc.status === 'blocked'
+                          ? 'border-[#ef4444]/45 bg-[#ef4444]/[0.06]'
+                          : acc.status === 'suspended'
+                          ? 'border-amber-500/45 bg-amber-500/[0.06]'
+                          : acc.isOnline
+                          ? 'border-emerald-500/35 bg-emerald-500/[0.04]'
+                          : 'border-neutral-800 bg-neutral-950/75'
+                      }`}
+                    >
+                      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
+                        {/* Identity & Telemetry */}
+                        <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                          {acc.photoUrl ? (
+                            <img
+                              src={acc.photoUrl}
+                              alt=""
+                              className="h-11 w-11 rounded-xl border border-neutral-700 object-cover shrink-0"
+                              referrerPolicy="no-referrer"
+                            />
+                          ) : (
+                            <div className="h-11 w-11 rounded-xl border border-neutral-800 bg-neutral-900 flex items-center justify-center text-sm font-bold text-[#facc15] shrink-0 uppercase">
+                              {displayTitle.slice(0, 2)}
+                            </div>
+                          )}
+
+                          <div className="space-y-1.5 min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-bold text-white truncate">
+                                {displayTitle}
+                              </span>
+
+                              {acc.customName && acc.googleDisplayName && acc.customName !== acc.googleDisplayName && (
+                                <span className="text-xs text-neutral-400">
+                                  ({acc.googleDisplayName})
+                                </span>
+                              )}
+
+                              {acc.customTag && (
+                                <span
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-bold ${tagColorClass}`}
+                                >
+                                  <Tag className="h-2.5 w-2.5" />
+                                  <span>{acc.customTag}</span>
+                                </span>
+                              )}
+
+                              {isOwnerAccount ? (
+                                <span className="px-2 py-0.5 rounded-md bg-[#facc15]/15 border border-[#facc15]/40 text-[#facc15] text-[10px] font-bold">
+                                  Propriétaire Admin
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-md bg-neutral-900 border border-neutral-700 text-neutral-300 text-[10px] font-semibold">
+                                  Lecture seule
+                                </span>
+                              )}
+
+                              {acc.isOnline ? (
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-[10px] font-bold text-[#10b981]">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-[#10b981] animate-pulse" />
+                                  <span>En ligne</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-neutral-900 border border-neutral-700 text-[10px] font-semibold text-neutral-400">
+                                  <WifiOff className="h-3 w-3" />
+                                  <span>Hors ligne</span>
+                                </span>
+                              )}
+
+                              {acc.status === 'suspended' && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/45 text-amber-300 text-[10px] font-bold">
+                                  <PauseCircle className="h-3 w-3" />
+                                  <span>Suspendu</span>
+                                </span>
+                              )}
+
+                              {acc.status === 'blocked' && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#ef4444]/20 border border-[#ef4444]/45 text-[#ef4444] text-[10px] font-bold">
+                                  <Ban className="h-3 w-3" />
+                                  <span>Bloqué</span>
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-neutral-400">
+                              <span className="text-neutral-200 select-all">{acc.email}</span>
+                              <span className="inline-flex items-center gap-1">
+                                <span>UID :</span>
+                                <code className="text-[#facc15] bg-black/50 px-1.5 py-0.5 rounded border border-neutral-800">
+                                  {acc.uid.slice(0, 12)}...
+                                </code>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator?.clipboard?.writeText(acc.uid).catch(() => {});
+                                    setCopiedGoogleUid(acc.uid);
+                                    window.setTimeout(() => setCopiedGoogleUid(null), 1500);
+                                  }}
+                                  className="px-1.5 py-0.5 rounded border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-[10px] text-neutral-300"
+                                  title="Copier l'UID Google complet"
+                                >
+                                  {copiedGoogleUid === acc.uid ? (
+                                    <Check className="h-3 w-3 text-[#10b981]" />
+                                  ) : (
+                                    <Copy className="h-3 w-3" />
+                                  )}
+                                </button>
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-neutral-400">
+                              <span className="inline-flex items-center gap-1 text-neutral-200">
+                                <DeviceIcon className="h-3.5 w-3.5 text-[#facc15]" />
+                                <span>{acc.lastOs} · {acc.lastBrowser}</span>
+                              </span>
+                              <span className="text-neutral-200 bg-black/60 px-2 py-0.5 rounded border border-neutral-800 select-all">
+                                IP : {acc.lastIp || 'Inconnue'}
+                              </span>
+                              <span>Connexions : {acc.connectionCount}</span>
+                              {acc.lastOrigin && <span>Hôte : {acc.lastOrigin}</span>}
+                              {acc.lastVisitorId && (
+                                <span className="text-neutral-500">ID appareil : {acc.lastVisitorId.slice(0, 14)}</span>
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-neutral-400">
+                              <span className="inline-flex items-center gap-1">
+                                <Clock className="h-3 w-3" />
+                                Dernière connexion : {formatJsonBinTimestamp(acc.lastSeenAt)}
+                              </span>
+                              <span>1re connexion : {formatJsonBinTimestamp(acc.firstSeenAt)}</span>
+                            </div>
+
+                            {Array.isArray(acc.ipHistory) && acc.ipHistory.length > 1 && (
+                              <div className="text-[11px] font-mono text-neutral-400">
+                                Historique IP : {acc.ipHistory.join(' · ')}
+                              </div>
+                            )}
+
+                            {acc.adminNote && (
+                              <div className="text-xs text-neutral-300 bg-black/40 border border-neutral-800 rounded-lg px-2.5 py-1.5">
+                                Note admin : {acc.adminNote}
+                              </div>
+                            )}
+
+                            {acc.status !== 'active' && acc.statusReason && (
+                              <div className="text-xs text-rose-300">
+                                Motif restriction : {acc.statusReason}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Actions Column */}
+                        <div className="flex flex-col items-stretch sm:items-end gap-2 shrink-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                isEditing ? setEditingGoogleUid(null) : handleOpenGoogleEditor(acc)
+                              }
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-xs font-semibold text-white"
+                            >
+                              <Edit3 className="h-3.5 w-3.5 text-[#facc15]" />
+                              <span>{isEditing ? 'Fermer' : 'Personnaliser'}</span>
+                            </button>
+
+                            {!isOwnerAccount && (
+                              <>
+                                {acc.status !== 'active' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSetGoogleStatus(acc, 'active')}
+                                    disabled={isBusy}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-[#10b981] text-xs font-bold disabled:opacity-45"
+                                  >
+                                    <UserCheck className="h-3.5 w-3.5" />
+                                    <span>Réactiver</span>
+                                  </button>
+                                )}
+
+                                {acc.status !== 'suspended' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSetGoogleStatus(acc, 'suspended')}
+                                    disabled={isBusy}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold disabled:opacity-45"
+                                  >
+                                    <PauseCircle className="h-3.5 w-3.5" />
+                                    <span>Suspendre</span>
+                                  </button>
+                                )}
+
+                                {acc.status !== 'blocked' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSetGoogleStatus(acc, 'blocked')}
+                                    disabled={isBusy}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/15 hover:bg-[#ef4444]/25 text-[#ef4444] text-xs font-bold disabled:opacity-45"
+                                  >
+                                    <UserX className="h-3.5 w-3.5" />
+                                    <span>Bloquer</span>
+                                  </button>
+                                )}
+
+                                {confirmDeleteGoogleUid !== acc.uid ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteGoogleUid(acc.uid)}
+                                    disabled={isBusy}
+                                    title="Supprimer cette fiche Google"
+                                    className="h-8 w-8 rounded-lg border border-neutral-800 bg-neutral-900 hover:border-[#ef4444]/40 text-neutral-400 hover:text-[#ef4444] flex items-center justify-center"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                ) : (
+                                  <div className="inline-flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleConfirmDeleteGoogle(acc.uid)}
+                                      disabled={isBusy}
+                                      className="px-2.5 py-1 rounded-lg bg-[#ef4444] text-white text-xs font-bold"
+                                    >
+                                      Confirmer
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteGoogleUid(null)}
+                                      className="px-2 py-1 rounded-lg border border-neutral-700 text-neutral-300 text-xs"
+                                    >
+                                      Annuler
+                                    </button>
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </div>
+
+                          {!isOwnerAccount && (
+                            <input
+                              type="text"
+                              value={draftStatusReason[acc.uid] ?? acc.statusReason ?? ''}
+                              onChange={(e) =>
+                                setDraftStatusReason((prev) => ({
+                                  ...prev,
+                                  [acc.uid]: e.target.value,
+                                }))
+                              }
+                              placeholder="Motif de suspension / blocage (optionnel)"
+                              className="w-full sm:w-64 rounded-lg border border-neutral-800 bg-black px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-600 focus:border-[#facc15] focus:outline-none"
+                            />
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Inline Personalization Form */}
+                      {isEditing && (
+                        <div className="pt-3 border-t border-neutral-800/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                          <div>
+                            <label className="block font-semibold text-neutral-300 mb-1">
+                              Nom personnalisé
+                            </label>
+                            <input
+                              type="text"
+                              value={draftCustomName}
+                              onChange={(e) => setDraftCustomName(e.target.value)}
+                              maxLength={80}
+                              placeholder={acc.googleDisplayName || 'Ex : Coach Club'}
+                              className="w-full rounded-xl border border-neutral-800 bg-black px-3 py-2 text-white focus:border-[#facc15] focus:outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block font-semibold text-neutral-300 mb-1">
+                              Badge / Étiquette
+                            </label>
+                            <input
+                              type="text"
+                              value={draftCustomTag}
+                              onChange={(e) => setDraftCustomTag(e.target.value)}
+                              maxLength={40}
+                              placeholder="Ex : Ami, VIP, Élève..."
+                              className="w-full rounded-xl border border-neutral-800 bg-black px-3 py-2 text-white focus:border-[#facc15] focus:outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block font-semibold text-neutral-300 mb-1">
+                              Couleur du badge
+                            </label>
+                            <select
+                              value={draftTagColor}
+                              onChange={(e) =>
+                                setDraftTagColor(e.target.value as GoogleAccountTagColor)
+                              }
+                              className="w-full rounded-xl border border-neutral-800 bg-black px-3 py-2 text-white focus:border-[#facc15] focus:outline-none"
+                            >
+                              <option value="neutral">Neutre</option>
+                              <option value="gold">Or</option>
+                              <option value="emerald">Émeraude</option>
+                              <option value="sky">Bleu ciel</option>
+                              <option value="purple">Violet</option>
+                              <option value="rose">Rouge</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block font-semibold text-neutral-300 mb-1">
+                              Note privée admin
+                            </label>
+                            <input
+                              type="text"
+                              value={draftAdminNote}
+                              onChange={(e) => setDraftAdminNote(e.target.value)}
+                              maxLength={400}
+                              placeholder="Note interne visible par vous uniquement"
+                              className="w-full rounded-xl border border-neutral-800 bg-black px-3 py-2 text-white focus:border-[#facc15] focus:outline-none"
+                            />
+                          </div>
+
+                          <div className="sm:col-span-2 lg:col-span-4 flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setEditingGoogleUid(null)}
+                              className="px-3.5 py-2 rounded-xl border border-neutral-800 bg-neutral-900 text-neutral-300 hover:text-white font-semibold"
+                            >
+                              Annuler
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSaveGoogleMeta(acc.uid)}
+                              disabled={isBusy}
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black font-bold disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              <span>{isBusy ? 'Enregistrement...' : 'Enregistrer'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
       )}
 
@@ -1853,6 +2562,75 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       {/* ===================================================================== */}
       {workspace === 'security' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          {/* Global Simultaneous A2F Disconnect + 5h Session Policy */}
+          <section className="lg:col-span-2 rounded-2xl border border-[#ef4444]/35 bg-[#0b0e14] p-5 sm:p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-neutral-800/80">
+              <div className="space-y-1">
+                <h2 className="text-base font-bold text-white flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-[#ef4444]" />
+                  <span>Arrêt d&apos;urgence A2F global &amp; Durée de session (5h max)</span>
+                </h2>
+                <p className="text-xs text-neutral-400 leading-relaxed">
+                  Déconnecte immédiatement <strong>toutes</strong> les sessions A2F actives sur tous les appareils (y compris la vôtre) et bloque toute nouvelle saisie A2F pendant <strong>5 secondes</strong> avant de pouvoir récupérer les droits administrateur.
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg border border-neutral-800 bg-neutral-950 text-[11px] font-mono text-neutral-300 shrink-0">
+                Session max : 5 heures
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-neutral-400">
+                {a2fCooldownSeconds > 0 ? (
+                  <span className="text-[#ef4444] font-bold">
+                    Blocage global A2F actif : reprise possible dans {a2fCooldownSeconds}s.
+                  </span>
+                ) : (
+                  <span>
+                    Aucune coupure en cours. Utilisez ce bouton si un code ou appareil A2F reste ouvert sans surveillance.
+                  </span>
+                )}
+              </div>
+
+              {!confirmGlobalRevoke ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmGlobalRevoke(true)}
+                  disabled={a2fCooldownSeconds > 0 || !onGlobalDisconnectAllA2f}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#ef4444]/45 bg-[#ef4444]/15 hover:bg-[#ef4444]/25 text-[#ef4444] text-xs font-bold transition-colors disabled:opacity-50"
+                >
+                  <PowerOff className="h-4 w-4" />
+                  <span>
+                    {a2fCooldownSeconds > 0
+                      ? `Reprise dans ${a2fCooldownSeconds}s`
+                      : 'Déconnecter tous les A2F (5s)'}
+                  </span>
+                </button>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-[#ef4444]">
+                    Confirmer la déconnexion de toutes les A2F ?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleTriggerGlobalA2fDisconnect}
+                    disabled={isGlobalRevoking}
+                    className="px-3.5 py-1.5 rounded-xl bg-[#ef4444] hover:bg-red-600 text-white text-xs font-bold"
+                  >
+                    {isGlobalRevoking ? 'Déconnexion...' : 'Oui, tout déconnecter'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmGlobalRevoke(false)}
+                    disabled={isGlobalRevoking}
+                    className="px-3 py-1.5 rounded-xl border border-neutral-700 text-neutral-300 text-xs font-semibold"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              )}
+            </div>
+          </section>
           {/* Principal 2FA Card */}
           <section className="rounded-2xl border border-neutral-800/90 bg-[#0b0e14] p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-neutral-800/80">

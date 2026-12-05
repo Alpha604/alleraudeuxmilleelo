@@ -35,6 +35,12 @@ service cloud.firestore {
       );
     }
 
+    function isGoogleAccountRestricted() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/googleAccounts/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/googleAccounts/$(request.auth.uid)).data.status != 'active';
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -251,7 +257,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'visitorId', 'ip', 'ipPrefix', 'ipHistory', 'deviceType', 'browser',
-          'os', 'screen', 'currentTab', 'username', 'isGoogleAuth', 'isAdminActive',
+          'os', 'screen', 'currentTab', 'username', 'isGoogleAuth', 'googleUid', 'isAdminActive',
           'firstSeen', 'lastSeen', 'connectionCount', 'blocked', 'blockedByIp',
           'blockedAt', 'blockReason', 'sourceOrigin', 'createdAt', 'updatedAt'
         ]) &&
@@ -268,6 +274,7 @@ service cloud.firestore {
         data.currentTab is string && data.currentTab.size() >= 1 && data.currentTab.size() <= 32 &&
         data.username is string && data.username.size() >= 1 && data.username.size() <= 40 &&
         data.isGoogleAuth is bool &&
+        (!('googleUid' in data) || (data.googleUid is string && data.googleUid.size() <= 128)) &&
         data.isAdminActive is bool &&
         (data.firstSeen is int || data.firstSeen is float) && data.firstSeen >= 0 &&
         (data.lastSeen is int || data.lastSeen is float) && data.lastSeen >= 0 &&
@@ -301,13 +308,82 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
+    function isValidGoogleAccount(data, accountId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'googleDisplayName', 'photoUrl', 'role', 'status', 'statusReason',
+          'customName', 'customTag', 'tagColor', 'adminNote', 'firstSeenAt', 'lastSeenAt',
+          'connectionCount', 'lastIp', 'ipHistory', 'lastDeviceType', 'lastBrowser', 'lastOs',
+          'lastVisitorId', 'lastOrigin', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'googleDisplayName', 'photoUrl', 'role', 'status', 'statusReason',
+          'customName', 'customTag', 'tagColor', 'adminNote', 'firstSeenAt', 'lastSeenAt',
+          'connectionCount', 'lastIp', 'ipHistory', 'lastDeviceType', 'lastBrowser', 'lastOs',
+          'lastVisitorId', 'lastOrigin', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == accountId &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.googleDisplayName is string && data.googleDisplayName.size() <= 80 &&
+        data.photoUrl is string && data.photoUrl.size() <= 320 &&
+        data.role in ['owner', 'viewer'] &&
+        data.status in ['active', 'suspended', 'blocked'] &&
+        data.statusReason is string && data.statusReason.size() <= 200 &&
+        data.customName is string && data.customName.size() <= 80 &&
+        data.customTag is string && data.customTag.size() <= 40 &&
+        data.tagColor in ['gold', 'emerald', 'sky', 'purple', 'rose', 'neutral'] &&
+        data.adminNote is string && data.adminNote.size() <= 400 &&
+        (data.firstSeenAt is int || data.firstSeenAt is float) && data.firstSeenAt >= 0 &&
+        (data.lastSeenAt is int || data.lastSeenAt is float) && data.lastSeenAt >= 0 &&
+        (data.connectionCount is int || data.connectionCount is float) && data.connectionCount >= 1 && data.connectionCount <= 1000000 &&
+        data.lastIp is string && data.lastIp.size() <= 64 &&
+        data.ipHistory is list && data.ipHistory.size() <= 10 &&
+        (data.ipHistory.size() == 0 || (data.ipHistory[0] is string && data.ipHistory[0].size() <= 64)) &&
+        data.lastDeviceType in ['desktop', 'mobile', 'tablet'] &&
+        data.lastBrowser is string && data.lastBrowser.size() >= 1 && data.lastBrowser.size() <= 40 &&
+        data.lastOs is string && data.lastOs.size() >= 1 && data.lastOs.size() <= 40 &&
+        data.lastVisitorId is string && data.lastVisitorId.size() <= 64 &&
+        data.lastOrigin is string && data.lastOrigin.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidSecurityControl(data, configId) {
+      return configId == 'global' &&
+        data.keys().hasAll([
+          'configId', 'revokedAtMs', 'cooldownUntilMs', 'revocationCount',
+          'updatedAtMs', 'updatedBy', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'configId', 'revokedAtMs', 'cooldownUntilMs', 'revocationCount',
+          'updatedAtMs', 'updatedBy', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.configId == 'global' &&
+        (data.revokedAtMs is int || data.revokedAtMs is float) && data.revokedAtMs >= 0 &&
+        (data.cooldownUntilMs is int || data.cooldownUntilMs is float) && data.cooldownUntilMs >= 0 &&
+        (data.revocationCount is int || data.revocationCount is float) && data.revocationCount >= 0 &&
+        (data.updatedAtMs is int || data.updatedAtMs is float) && data.updatedAtMs >= 0 &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 80 &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
     // 4. Collection Rules
     match /players/{playerId} {
       allow get: if isValidPlayerId(playerId) && isVerifiedUser() && (
-        isAdmin() || resource == null || resource.data.ownerUid == request.auth.uid
+        isAdmin() ||
+        resource == null ||
+        resource.data.ownerUid == request.auth.uid ||
+        (playerId == 'alpharomeo1500' && !isGoogleAccountRestricted())
       );
       allow list: if isVerifiedUser() && (
-        isAdmin() || resource.data.ownerUid == request.auth.uid
+        isAdmin() ||
+        resource.data.ownerUid == request.auth.uid ||
+        (resource.data.username == 'alpharomeo1500' && !isGoogleAccountRestricted())
       );
       allow create: if isValidPlayerId(playerId) &&
         isVerifiedUser() &&
@@ -337,10 +413,15 @@ service cloud.firestore {
         allow get: if isValidPlayerId(playerId) &&
           isValidDayKey(dayKey) &&
           isVerifiedUser() && (
-            isAdmin() || resource == null || resource.data.ownerUid == request.auth.uid
+            isAdmin() ||
+            resource == null ||
+            resource.data.ownerUid == request.auth.uid ||
+            (playerId == 'alpharomeo1500' && !isGoogleAccountRestricted())
           );
         allow list: if isVerifiedUser() && (
-          isAdmin() || resource.data.ownerUid == request.auth.uid
+          isAdmin() ||
+          resource.data.ownerUid == request.auth.uid ||
+          (playerId == 'alpharomeo1500' && !isGoogleAccountRestricted())
         );
         allow create: if isValidPlayerId(playerId) &&
           isValidDayKey(dayKey) &&
@@ -465,7 +546,7 @@ service cloud.firestore {
             isAdmin() &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'ip', 'ipPrefix', 'ipHistory', 'deviceType', 'browser', 'os', 'screen',
-              'currentTab', 'username', 'isGoogleAuth', 'isAdminActive', 'lastSeen',
+              'currentTab', 'username', 'isGoogleAuth', 'googleUid', 'isAdminActive', 'lastSeen',
               'connectionCount', 'blocked', 'blockedByIp', 'blockedAt', 'blockReason',
               'sourceOrigin', 'updatedAt'
             ])
@@ -474,7 +555,7 @@ service cloud.firestore {
             incoming().isAdminActive == false &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'ip', 'ipPrefix', 'ipHistory', 'deviceType', 'browser', 'os', 'screen',
-              'currentTab', 'username', 'isGoogleAuth', 'isAdminActive', 'lastSeen',
+              'currentTab', 'username', 'isGoogleAuth', 'googleUid', 'isAdminActive', 'lastSeen',
               'connectionCount', 'sourceOrigin', 'updatedAt'
             ])
           )
@@ -499,6 +580,81 @@ service cloud.firestore {
           'active', 'reason', 'blockedAt', 'updatedByUid', 'updatedAt'
         ]);
       allow delete: if isValidSha256Id(ipHash) && isAdmin();
+    }
+
+    // PII-Isolated Google Accounts Registry (Admin moderation, personalization & IP telemetry)
+    match /googleAccounts/{accountId} {
+      allow get: if isValidId(accountId) && isVerifiedUser() && (
+        accountId == request.auth.uid || isAdmin()
+      );
+      allow list: if isAdmin();
+      allow create: if isValidId(accountId) &&
+        isVerifiedUser() &&
+        isValidGoogleAccount(incoming(), accountId) &&
+        incoming().createdAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            accountId == request.auth.uid &&
+            incoming().role == 'viewer' &&
+            incoming().status == 'active' &&
+            incoming().statusReason == '' &&
+            incoming().customName == '' &&
+            incoming().customTag == '' &&
+            incoming().tagColor == 'neutral' &&
+            incoming().adminNote == ''
+          )
+        );
+      allow update: if isValidId(accountId) &&
+        isVerifiedUser() &&
+        isValidGoogleAccount(incoming(), accountId) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().firstSeenAt == existing().firstSeenAt &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'googleDisplayName', 'photoUrl', 'role', 'status', 'statusReason',
+              'customName', 'customTag', 'tagColor', 'adminNote', 'lastSeenAt',
+              'connectionCount', 'lastIp', 'ipHistory', 'lastDeviceType',
+              'lastBrowser', 'lastOs', 'lastVisitorId', 'lastOrigin', 'updatedAt'
+            ])
+          ) ||
+          (
+            accountId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'googleDisplayName', 'photoUrl', 'lastSeenAt', 'connectionCount',
+              'lastIp', 'ipHistory', 'lastDeviceType', 'lastBrowser', 'lastOs',
+              'lastVisitorId', 'lastOrigin', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(accountId) &&
+        isAdmin() &&
+        accountId != request.auth.uid &&
+        existing().role != 'owner';
+    }
+
+    // Non-PII Global A2F Panic Revocation Control
+    match /securityControl/{configId} {
+      allow get: if configId == 'global';
+      allow list: if false;
+      allow create: if configId == 'global' &&
+        isAdmin() &&
+        isValidSecurityControl(incoming(), configId) &&
+        incoming().createdAt == request.time;
+      allow update: if configId == 'global' &&
+        isAdmin() &&
+        isValidSecurityControl(incoming(), configId) &&
+        incoming().configId == existing().configId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'revokedAtMs', 'cooldownUntilMs', 'revocationCount',
+          'updatedAtMs', 'updatedBy', 'updatedByUid', 'updatedAt'
+        ]);
+      allow delete: if configId == 'global' && isAdmin();
     }
 
     // Read-only admins lookup collection (no client writes allowed)

@@ -34,6 +34,14 @@ import { UserDropdown } from './UserDropdown';
 
 export type NavTab = 'dashboard' | 'charts' | 'calendar' | 'history' | 'tests' | 'iframe' | 'settings' | 'profile' | 'admin';
 
+interface NavbarGoogleUserInfo {
+  displayName?: string | null;
+  email?: string | null;
+  photoUrl?: string | null;
+  customName?: string;
+  customTag?: string;
+}
+
 interface NavbarProps {
   currentTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
@@ -49,6 +57,8 @@ interface NavbarProps {
   isAdmin: boolean;
   isIframe: boolean;
   isSpectator?: boolean;
+  isReadOnlyViewer?: boolean;
+  googleUserInfo?: NavbarGoogleUserInfo | null;
   onOpenSecurityModal: (title?: string, onGranted?: () => void) => void;
   onLockAdmin: () => void;
   onOpenNetworkModal?: () => void;
@@ -80,6 +90,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   isAdmin,
   isIframe,
   isSpectator = false,
+  isReadOnlyViewer = false,
+  googleUserInfo = null,
   onOpenSecurityModal,
   onLockAdmin,
   onOpenNetworkModal,
@@ -103,10 +115,14 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (isSpectator && (tab === 'history' || tab === 'iframe' || tab === 'settings' || tab === 'tests' || tab === 'admin')) {
       return;
     }
+    if (isReadOnlyViewer && (tab === 'iframe' || tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+      return;
+    }
     if (isIframe && (tab === 'settings' || tab === 'tests' || tab === 'admin')) {
       return;
     }
     if (!isAdmin && (tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+      if (!hasAdminAccess) return;
       onOpenSecurityModal(
         tab === 'settings'
           ? 'Paramètres du projet'
@@ -121,19 +137,21 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   const handleSyncClick = () => {
-    if (isIframe || isSpectator) return;
+    if (isIframe || isSpectator || isReadOnlyViewer) return;
     onSync();
   };
+
+  const canAccessAdminTabs = !isIframe && !isSpectator && !isReadOnlyViewer && hasAdminAccess;
 
   const navItems: { key: NavTab; label: string; icon: React.ReactNode; protected?: boolean }[] = [
     { key: 'dashboard', label: 'Tableau de bord', icon: <Activity className="h-4 w-4" /> },
     { key: 'charts', label: 'Graphique', icon: <BarChart2 className="h-4 w-4" /> },
     { key: 'calendar', label: 'Calendrier', icon: <Calendar className="h-4 w-4" /> },
     ...(!isSpectator ? [{ key: 'history' as NavTab, label: 'Journal Syncs', icon: <RefreshCw className="h-4 w-4" /> }] : []),
-    ...(!isIframe && !isSpectator ? [{ key: 'tests' as NavTab, label: 'Tests', icon: <CheckCircle2 className="h-4 w-4" />, protected: true }] : []),
-    ...(!isSpectator ? [{ key: 'iframe' as NavTab, label: 'Iframe', icon: <Code2 className="h-4 w-4" /> }] : []),
-    ...(!isIframe && !isSpectator ? [{ key: 'settings' as NavTab, label: 'Paramètres', icon: <Settings className="h-4 w-4" />, protected: true }] : []),
-    ...(!isIframe && !isSpectator && hasAdminAccess
+    ...(canAccessAdminTabs ? [{ key: 'tests' as NavTab, label: 'Tests', icon: <CheckCircle2 className="h-4 w-4" />, protected: true }] : []),
+    ...(!isSpectator && !isReadOnlyViewer ? [{ key: 'iframe' as NavTab, label: 'Iframe', icon: <Code2 className="h-4 w-4" /> }] : []),
+    ...(canAccessAdminTabs ? [{ key: 'settings' as NavTab, label: 'Paramètres', icon: <Settings className="h-4 w-4" />, protected: true }] : []),
+    ...(canAccessAdminTabs
       ? [{ key: 'admin' as NavTab, label: 'Panel Admin', icon: <ShieldAlert className="h-4 w-4" />, protected: true }]
       : []),
   ];
@@ -163,8 +181,19 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           )}
 
-          {/* Classic Sync Button (Blocked in spectator mode to preserve quota) */}
-          {!isIframe && !isSpectator && (
+          {/* Read-Only Google Viewer Indicator */}
+          {!isSpectator && isReadOnlyViewer && (
+            <div
+              className="flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl border border-sky-500/35 bg-sky-500/10 px-2 sm:px-3 text-xs font-bold text-sky-300 whitespace-nowrap"
+              title="Compte Google connecté en lecture seule — Aucune modification possible"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Lecture seule</span>
+            </div>
+          )}
+
+          {/* Classic Sync Button (Owner only) */}
+          {!isIframe && !isSpectator && !isReadOnlyViewer && (
             <button
               onClick={handleSyncClick}
               disabled={isSyncing}
@@ -343,8 +372,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           )}
 
-          {/* Admin 2FA Badge: Green if active, Yellow if locked (Hidden in spectator mode) */}
-          {!isIframe && !isSpectator && (
+          {/* Admin 2FA Badge: Strictly Owner Only (NEVER shown to non-owner read-only Google accounts) */}
+          {!isIframe && !isSpectator && !isReadOnlyViewer && hasAdminAccess && (
             <div>
               {isAdmin ? (
                 <button
@@ -382,10 +411,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="flex items-center pl-1 border-l border-neutral-800 hover:opacity-80 transition-opacity active:scale-95"
               title={`Menu du compte : @${username}`}
             >
-              {profile?.avatar ? (
+              {(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar ? (
                 <img
-                  src={profile.avatar}
-                  alt={profile.name || username}
+                  src={(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar}
+                  alt={profile?.name || username}
                   referrerPolicy="no-referrer"
                   className="h-8 w-8 sm:h-9 sm:w-9 rounded-full border border-[#facc15] object-cover shadow-[0_0_10px_rgba(250,204,21,0.25)] shrink-0"
                 />
@@ -407,6 +436,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 username={username}
                 isAdmin={isAdmin}
                 isSpectator={isSpectator}
+                isReadOnlyViewer={isReadOnlyViewer}
+                googleUserInfo={googleUserInfo}
                 onSelectTab={handleTabClick}
                 onLogout={onLogout}
                 onOpenSecurityModal={onOpenSecurityModal}
