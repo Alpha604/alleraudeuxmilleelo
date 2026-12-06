@@ -116,6 +116,7 @@ export interface AppSettings {
   selectedMode: 'auto' | GameMode;
   trajectoryModel: TrajectoryModel;
   autoSyncMinutes: number; // 0 for manual only
+  milestoneStep?: number; // Configurable Elo step for milestones (e.g. 50, 100)
   theme: AppTheme;
   siteVersion?: string;
   siteVersionUpdatedAt?: string;
@@ -254,6 +255,7 @@ export interface PersonalEloAccount {
   targetDate: string;
   trajectoryModel: TrajectoryModel;
   autoSyncMinutes: number;
+  milestoneStep?: number;
   bullet?: number;
   blitz?: number;
   rapid?: number;

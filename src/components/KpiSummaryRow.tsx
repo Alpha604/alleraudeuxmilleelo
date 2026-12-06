@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { Award, Flame, Milestone, TrendingDown, TrendingUp } from 'lucide-react';
+import { DEFAULT_MILESTONE_STEP, sanitizeMilestoneStep } from '../utils/eloEngine';
 
 interface KpiSummaryRowProps {
   peakElo: number;
@@ -13,6 +14,7 @@ interface KpiSummaryRowProps {
   recentDelta: number | null;
   nextMilestone: number;
   pointsToNextMilestone: number;
+  milestoneStep?: number;
 }
 
 export const KpiSummaryRow: React.FC<KpiSummaryRowProps> = ({
@@ -22,7 +24,9 @@ export const KpiSummaryRow: React.FC<KpiSummaryRowProps> = ({
   recentDelta,
   nextMilestone,
   pointsToNextMilestone,
+  milestoneStep = DEFAULT_MILESTONE_STEP,
 }) => {
+  const safeMilestoneStep = sanitizeMilestoneStep(milestoneStep);
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
       {/* 1. Peak Elo */}
@@ -122,7 +126,9 @@ export const KpiSummaryRow: React.FC<KpiSummaryRowProps> = ({
             ({pointsToNextMilestone} pts)
           </span>
         </div>
-        <div className="mt-1 text-[11px] sm:text-xs text-slate-400 hidden sm:block">Tranche de 50 Elo</div>
+        <div className="mt-1 text-[11px] sm:text-xs text-slate-400 hidden sm:block">
+          Tranche de {safeMilestoneStep} Elo
+        </div>
       </div>
     </div>
   );

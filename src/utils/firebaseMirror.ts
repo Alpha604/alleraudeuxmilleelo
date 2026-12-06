@@ -48,6 +48,7 @@ import {
   resolveSyncIssuesByKeyPrefix,
   updateFirebaseDiagnostics,
 } from './syncDiagnostics';
+import { sanitizeMilestoneStep } from './eloEngine';
 
 export interface FirebaseMirrorStatus {
   status: 'idle' | 'syncing' | 'synced' | 'auth_required' | 'error';
@@ -71,6 +72,7 @@ export interface FirestorePlayerDoc {
   selectedMode: string;
   trajectoryModel: string;
   autoSyncMinutes: number;
+  milestoneStep?: number;
   theme: string;
   bestRating: number;
   bestMode: GameMode;
@@ -322,6 +324,7 @@ export async function mirrorDataToFirestore(params: {
       selectedMode,
       trajectoryModel,
       autoSyncMinutes,
+      milestoneStep: sanitizeMilestoneStep(params.settings?.milestoneStep),
       theme,
       bestRating: sanitizeRating(latest?.bestRating) ?? startElo,
       bestMode: isValidMode(latest?.bestMode),
@@ -549,6 +552,7 @@ export function subscribePlayerFirestoreExplorer(
         selectedMode: d.selectedMode,
         trajectoryModel: d.trajectoryModel,
         autoSyncMinutes: d.autoSyncMinutes,
+        milestoneStep: typeof d.milestoneStep === 'number' ? d.milestoneStep : undefined,
         theme: d.theme,
         bestRating: d.bestRating,
         bestMode: d.bestMode,
@@ -739,6 +743,9 @@ export async function fetchPlayerDataFromFirestore(username: string): Promise<{
       ...(typeof pData.autoSyncMinutes === 'number'
         ? { autoSyncMinutes: pData.autoSyncMinutes }
         : {}),
+      ...(typeof pData.milestoneStep === 'number'
+        ? { milestoneStep: sanitizeMilestoneStep(pData.milestoneStep) }
+        : {}),
       ...(typeof pData.siteVersion === 'string' && pData.siteVersion.trim()
         ? { siteVersion: pData.siteVersion.trim() }
         : {}),
@@ -860,6 +867,9 @@ export function subscribePlayerDataRealtime(
           : {}),
         ...(typeof pData.autoSyncMinutes === 'number'
           ? { autoSyncMinutes: pData.autoSyncMinutes }
+          : {}),
+        ...(typeof pData.milestoneStep === 'number'
+          ? { milestoneStep: sanitizeMilestoneStep(pData.milestoneStep) }
           : {}),
         ...(typeof pData.siteVersion === 'string' && pData.siteVersion.trim()
           ? { siteVersion: pData.siteVersion.trim() }

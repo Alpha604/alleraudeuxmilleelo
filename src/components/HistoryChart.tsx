@@ -46,9 +46,12 @@ import { GameMode, SyncRecord } from '../types/chess';
 import {
   calculateAdvanceMetrics,
   calculateLinearElo,
+  DEFAULT_MILESTONE_STEP,
   DEFAULT_START_DATE,
   DEFAULT_TARGET_DATE,
+  generateEloStepMilestones,
   parseDateInput,
+  sanitizeMilestoneStep,
 } from '../utils/eloEngine';
 
 interface HistoryChartProps {
@@ -60,6 +63,7 @@ interface HistoryChartProps {
   username?: string;
   defaultMode?: ModeFilter;
   livePuzzlesRating?: number | null;
+  milestoneStep?: number;
 }
 
 type ModeFilter = 'auto' | 'blitz' | 'rapid' | 'bullet';
@@ -121,7 +125,9 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
   username,
   defaultMode = 'auto',
   livePuzzlesRating = null,
+  milestoneStep = DEFAULT_MILESTONE_STEP,
 }) => {
+  const safeMilestoneStep = sanitizeMilestoneStep(milestoneStep);
   // 1. Controls & Filter States
   const [selectedMode, setSelectedMode] = useState<ModeFilter>(defaultMode);
   const [activePreset, setActivePreset] = useState<QuickPreset>('progress');
@@ -1577,9 +1583,14 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                 }}
               />
 
-              {/* Intermediate Milestones (1600, 1700, 1800, 1900) */}
+              {/* Intermediate Milestones (configurable step) */}
               {showMilestonesLines &&
-                [1600, 1700, 1800, 1900].map((m) => (
+                generateEloStepMilestones(
+                  effectiveStartElo,
+                  targetElo,
+                  safeMilestoneStep,
+                  12
+                ).map((m) => (
                   <ReferenceLine
                     key={m}
                     y={m}
@@ -1828,12 +1839,12 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
           </div>
         )}
 
-        {/* 5. STEPPER PALIERS (1600 to 2000 Elo) */}
+        {/* 5. STEPPER PALIERS (Dynamic tranches) */}
         <div className="pt-5 border-t border-white/[0.06]">
           <div className="flex items-center justify-between text-xs text-slate-400 mb-3">
             <span className="font-semibold text-white flex items-center gap-1.5">
               <Milestone className="h-4 w-4 text-sky-400" />
-              <span>Paliers Du Projet Échiquéen (Tranches de 100 Elo)</span>
+              <span>Paliers Du Projet Échiquéen (Tranches de {safeMilestoneStep} Elo)</span>
             </span>
             <span className="font-mono text-slate-400 text-[11px] tabular-nums">
               Échéance :{' '}
@@ -1845,48 +1856,80 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            {[
-              { elo: 1600, label: 'Club', pct: '20%' },
-              { elo: 1700, label: 'Intermédiaire', pct: '40%' },
-              { elo: 1800, label: 'Avancé', pct: '60%' },
-              { elo: 1900, label: 'Expert', pct: '80%' },
-              { elo: 2000, label: 'Candidat Maître', pct: '100%' },
-            ].map((m) => {
-              const isPassed = currentRealElo >= m.elo;
-              const isCurrentTarget = !isPassed && currentRealElo >= m.elo - 100;
+          {(() => {
+            const intermediateList = generateEloStepMilestones(
+              effectiveStartElo,
+              targetElo,
+              safeMilestoneStep,
+              9
+            );
+            const rawStepperElos = Array.from(new Set([...intermediateList, targetElo]))
+              .filter((e) => e > effectiveStartElo && e <= targetElo)
+              .sort((a, b) => a - b);
+            const stepperElos = rawStepperElos.length > 0 ? rawStepperElos : [targetElo];
+            const firstUnpassedElo = stepperElos.find((e) => currentRealElo < e) ?? null;
+            const totalSpan = Math.max(1, targetElo - effectiveStartElo);
+            const gridColsClass =
+              stepperElos.length <= 2
+                ? 'grid-cols-2'
+                : stepperElos.length === 3
+                  ? 'grid-cols-2 sm:grid-cols-3'
+                  : stepperElos.length === 4
+                    ? 'grid-cols-2 sm:grid-cols-4'
+                    : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5';
 
-              return (
-                <div
-                  key={m.elo}
-                  className={`rounded-xl p-3.5 border transition-all tabular-nums ${
-                    isPassed
-                      ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-400'
-                      : isCurrentTarget
-                      ? 'bg-sky-400/12 border-sky-400/40 text-sky-300 ring-1 ring-sky-400/25'
-                      : 'bg-[#080b11] border-white/[0.08] text-slate-400'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-semibold font-mono text-white">{m.elo} Elo</span>
-                    {isPassed ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                    ) : (
-                      <span className="font-mono text-[10px] text-slate-400">{m.pct}</span>
-                    )}
-                  </div>
-                  <div className="mt-1 text-xs font-semibold">{m.label}</div>
-                  <div className="mt-0.5 text-[10px] text-slate-400">
-                    {isPassed ? (
-                      <span className="text-emerald-400 font-semibold">Validé ✓</span>
-                    ) : (
-                      <span>{m.elo - currentRealElo} pts restants</span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+            const getPalierTitle = (elo: number) => {
+              if (elo === targetElo) return targetElo >= 2000 ? 'Candidat Maître' : 'Objectif Final';
+              if (elo === 1600) return 'Club';
+              if (elo === 1700) return 'Intermédiaire';
+              if (elo === 1800) return 'Avancé';
+              if (elo === 1900) return 'Expert';
+              return `Palier ${elo}`;
+            };
+
+            return (
+              <div className={`grid ${gridColsClass} gap-3`}>
+                {stepperElos.map((elo) => {
+                  const pct = Math.min(
+                    100,
+                    Math.max(0, Math.round(((elo - effectiveStartElo) / totalSpan) * 100))
+                  );
+                  const isPassed = currentRealElo >= elo;
+                  const isCurrentTarget = !isPassed && elo === firstUnpassedElo;
+
+                  return (
+                    <div
+                      key={elo}
+                      className={`rounded-xl p-3.5 border transition-all tabular-nums ${
+                        isPassed
+                          ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-400'
+                          : isCurrentTarget
+                          ? 'bg-sky-400/12 border-sky-400/40 text-sky-300 ring-1 ring-sky-400/25'
+                          : 'bg-[#080b11] border-white/[0.08] text-slate-400'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-semibold font-mono text-white">{elo} Elo</span>
+                        {isPassed ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                        ) : (
+                          <span className="font-mono text-[10px] text-slate-400">{pct}%</span>
+                        )}
+                      </div>
+                      <div className="mt-1 text-xs font-semibold">{getPalierTitle(elo)}</div>
+                      <div className="mt-0.5 text-[10px] text-slate-400">
+                        {isPassed ? (
+                          <span className="text-emerald-400 font-semibold">Validé ✓</span>
+                        ) : (
+                          <span>{elo - currentRealElo} pts restants</span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
       </div>
 

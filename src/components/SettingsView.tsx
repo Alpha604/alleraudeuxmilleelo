@@ -22,6 +22,7 @@ import {
   KeyRound,
   Layers,
   Lock,
+  Milestone,
   Moon,
   Palette,
   PauseCircle,
@@ -86,6 +87,7 @@ import { MobileNotificationPrefs } from '../utils/notifications';
 import { LiquidGlassDurationSlider } from './LiquidGlassDurationSlider';
 import { isAccountCreationCurrentlyBlocked, PlatformConfigPatch } from '../utils/personalAccounts';
 import { formatParisTimestamp, formatSuspensionRemaining } from '../utils/avatarPresets';
+import { DEFAULT_MILESTONE_STEP, sanitizeMilestoneStep } from '../utils/eloEngine';
 
 type SettingsSection = 'preferences' | 'project' | 'updates' | 'security' | 'cloud' | 'firebase';
 
@@ -319,6 +321,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     const isNewUser = form.username.trim().toLowerCase() !== settings.username.trim().toLowerCase();
     const enforcedSettings: AppSettings = {
       ...form,
+      milestoneStep: sanitizeMilestoneStep(form.milestoneStep),
       theme: 'dark',
     };
     setForm(enforcedSettings);
@@ -1185,6 +1188,61 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <option value="30">Toutes les 30 minutes</option>
                   <option value="60">Toutes les heures</option>
                 </select>
+              </div>
+            </div>
+
+            {/* Nombre de palier Elo (Jalons) */}
+            <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="text-xs font-semibold text-white flex items-center gap-1.5">
+                    <Milestone className="h-4 w-4 text-sky-400" />
+                    <span>Nombre de palier Elo (ex : 50 en 50, 100 en 100)</span>
+                  </label>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Définit l&apos;écart entre chaque palier sur les graphiques, la barre de progression et le prochain jalon.
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-lg bg-sky-400/15 border border-sky-400/35 text-sky-300 text-xs font-mono font-bold tabular-nums">
+                  Tous les {sanitizeMilestoneStep(form.milestoneStep)} Elo
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {[25, 50, 100, 150, 200, 250].map((preset) => {
+                  const active = (form.milestoneStep ?? DEFAULT_MILESTONE_STEP) === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setForm({ ...form, milestoneStep: preset })}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-colors ${
+                        active
+                          ? 'bg-sky-400 text-[#080b11]'
+                          : 'border border-white/[0.08] bg-[#0e131d] text-slate-300 hover:border-sky-400/40'
+                      }`}
+                    >
+                      {preset} Elo
+                    </button>
+                  );
+                })}
+                <div className="flex items-center gap-2 ml-auto">
+                  <span className="text-[11px] text-slate-400">Personnalisé :</span>
+                  <input
+                    type="number"
+                    min={10}
+                    max={1000}
+                    step={5}
+                    value={form.milestoneStep ?? DEFAULT_MILESTONE_STEP}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        milestoneStep: Math.max(10, Math.min(1000, Number(e.target.value) || 100)),
+                      })
+                    }
+                    className="w-24 rounded-xl border border-white/[0.1] bg-[#0e131d] px-3 py-1.5 text-xs font-mono text-white tabular-nums focus:border-sky-400 focus:outline-none"
+                  />
+                </div>
               </div>
             </div>
           </div>

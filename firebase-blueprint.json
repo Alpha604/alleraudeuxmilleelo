@@ -69,6 +69,10 @@
           "type": "number",
           "description": "Auto-sync interval in minutes."
         },
+        "milestoneStep": {
+          "type": "number",
+          "description": "Configurable Elo step increment for milestones (e.g. 50 or 100)."
+        },
         "theme": {
           "type": "string",
           "description": "Active application visual theme.",
@@ -902,6 +906,7 @@
           "enum": ["linear", "milestones", "custom"]
         },
         "autoSyncMinutes": { "type": "number" },
+        "milestoneStep": { "type": "number" },
         "bullet": { "type": "number" },
         "blitz": { "type": "number" },
         "rapid": { "type": "number" },

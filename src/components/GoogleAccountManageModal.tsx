@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  ArrowLeftRight,
   Ban,
   CalendarClock,
   Check,
@@ -22,6 +23,7 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Milestone,
   Monitor,
   PauseCircle,
   RefreshCw,
@@ -46,11 +48,13 @@ import {
   X,
 } from 'lucide-react';
 import {
+  ChessPlatform,
   GameMode,
   GoogleAccountRecord,
   GoogleAccountTagColor,
   PersonalEloAccount,
   SyncRecord,
+  TrajectoryModel,
 } from '../types/chess';
 import { GoogleAccountAdminPatch } from '../utils/googleAccounts';
 import {
@@ -71,6 +75,7 @@ import {
   VisitorRecord,
 } from '../utils/visitors';
 import {
+  adminSwitchPersonalChessAccount,
   checkChessUsernameAvailability,
   createPersonalAccountWithInitialSync,
   resetPersonalAccountFirestore,
@@ -82,6 +87,7 @@ import {
   unlinkChessUsernameFromAccount,
   updatePersonalAccountSettings,
 } from '../utils/personalAccounts';
+import { DEFAULT_MILESTONE_STEP, sanitizeMilestoneStep } from '../utils/eloEngine';
 import { fetchChessComData } from '../utils/chessApi';
 import { SyncLog } from './SyncLog';
 
@@ -184,12 +190,20 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
   const [personalAcc, setPersonalAcc] = useState<PersonalEloAccount | null>(null);
   const [personalAccLoaded, setPersonalAccLoaded] = useState(false);
   const [personalHistory, setPersonalHistory] = useState<SyncRecord[]>([]);
+  const [draftPlatform, setDraftPlatform] = useState<ChessPlatform>('chesscom');
   const [draftGoalMode, setDraftGoalMode] = useState<'auto' | GameMode>('rapid');
   const [draftStartElo, setDraftStartElo] = useState<number>(800);
   const [draftTargetElo, setDraftTargetElo] = useState<number>(2000);
   const [draftStartDate, setDraftStartDate] = useState<string>('');
   const [draftTargetDate, setDraftTargetDate] = useState<string>('');
+  const [draftMilestoneStep, setDraftMilestoneStep] = useState<number>(DEFAULT_MILESTONE_STEP);
+  const [draftTrajectoryModel, setDraftTrajectoryModel] = useState<TrajectoryModel>('linear');
+  const [draftAutoSyncMinutes, setDraftAutoSyncMinutes] = useState<number>(10);
+  const [draftOnboardingCompleted, setDraftOnboardingCompleted] = useState<boolean>(true);
   const [initChessInput, setInitChessInput] = useState('');
+  const [isEditingChessLink, setIsEditingChessLink] = useState(false);
+  const [newChessLinkInput, setNewChessLinkInput] = useState('');
+  const [syncStartEloOnSwitch, setSyncStartEloOnSwitch] = useState(true);
   const [confirmResetPersonal, setConfirmResetPersonal] = useState(false);
   const [confirmUnlinkChess, setConfirmUnlinkChess] = useState(false);
 
@@ -206,6 +220,9 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
     setConfirmDelete(false);
     setConfirmResetPersonal(false);
     setConfirmUnlinkChess(false);
+    setIsEditingChessLink(false);
+    setNewChessLinkInput('');
+    setSyncStartEloOnSwitch(true);
     setInitChessInput('');
     setSuspendUntilInput(
       account.suspendedUntil && account.suspendedUntil > Date.now()
@@ -227,11 +244,18 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
       setPersonalAcc(acc);
       setPersonalAccLoaded(loaded);
       if (acc) {
+        setDraftPlatform(acc.platform || 'chesscom');
         setDraftGoalMode(acc.selectedMode);
         setDraftStartElo(acc.startElo);
         setDraftTargetElo(acc.targetElo);
         setDraftStartDate(acc.startDate);
         setDraftTargetDate(acc.targetDate.slice(0, 10));
+        setDraftMilestoneStep(sanitizeMilestoneStep(acc.milestoneStep));
+        setDraftTrajectoryModel(acc.trajectoryModel || 'linear');
+        setDraftAutoSyncMinutes(
+          typeof acc.autoSyncMinutes === 'number' ? acc.autoSyncMinutes : 10
+        );
+        setDraftOnboardingCompleted(Boolean(acc.onboardingCompleted));
       }
     });
     const unsubHist = subscribePersonalDailyRecordsFirestore(account.uid, (recs) => {
@@ -444,7 +468,7 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
       ? [
           {
             id: 'synclog' as ManageModalTab,
-            label: 'Journal Sync & Objectif',
+            label: 'Espace Elo & Paramètres',
             icon: <History className="h-4 w-4" />,
             badge: personalAcc?.chessUsername
               ? `@${personalAcc.chessUsername}`
@@ -480,7 +504,7 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-4xl max-h-[94vh] sm:max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-2xl border border-neutral-800 bg-[#0b0e14] shadow-2xl overflow-hidden">
+      <div className="w-full sm:max-w-6xl xl:max-w-7xl h-[95vh] sm:h-[92vh] flex flex-col rounded-t-3xl sm:rounded-2xl border border-neutral-800 bg-[#0b0e14] shadow-2xl overflow-hidden">
         {/* TOP HEADER */}
         <header className="flex items-start justify-between gap-3 px-4 sm:px-6 py-4 border-b border-neutral-800/90 bg-[#07090e] shrink-0">
           <div className="flex items-center gap-3.5 min-w-0">
@@ -572,7 +596,7 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
         {/* BODY: SIDEBAR (MD+) OR HORIZONTAL TABS (MOBILE) + SCROLLABLE CONTENT */}
         <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
           {/* Navigation Menu */}
-          <aside className="md:w-56 shrink-0 border-b md:border-b-0 md:border-r border-neutral-800/90 bg-[#080b11] p-2.5 md:p-3 overflow-x-auto md:overflow-y-auto scrollbar-thin">
+          <aside className="md:w-64 shrink-0 border-b md:border-b-0 md:border-r border-neutral-800/90 bg-[#080b11] p-2.5 md:p-3.5 overflow-x-auto md:overflow-y-auto scrollbar-thin">
             <nav className="flex md:flex-col gap-1.5 min-w-max md:min-w-0">
               {navItems.map((item) => {
                 const active = activeTab === item.id;
@@ -1771,205 +1795,338 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
                   </div>
                 ) : (
                   <>
-                    {/* Personal Account Identity + Quick Chess.com Sync + Unlink */}
-                    <div className="rounded-2xl border border-neutral-800 bg-[#101622] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <UserAvatar
-                          photoUrl={personalAcc.chessAvatarUrl || effectiveAvatar}
-                          name={personalAcc.chessUsername}
-                          size="md"
-                          rounded="xl"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-bold text-white">
-                              @{personalAcc.chessUsername}
-                            </span>
-                            <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">
-                              Chess.com · Liaison 1:1
-                            </span>
-                            <span className="px-2 py-0.5 rounded bg-[#facc15]/15 border border-[#facc15]/30 text-[#facc15] text-[10px] font-bold tabular-nums">
-                              {personalAcc.bestRating} Elo ({personalAcc.bestMode})
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-neutral-400 mt-0.5 tabular-nums">
-                            {personalHistory.length} journée(s) enregistrée(s) · Objectif{' '}
-                            {personalAcc.targetElo} Elo
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={busyAction === 'sync_personal'}
-                          onClick={async () => {
-                            setBusyAction('sync_personal');
-                            try {
-                              const res = await syncPersonalAccountFromChessCom(
-                                personalAcc,
-                                personalHistory
-                              );
-                              if (res.success) {
-                                onShowMessage(
-                                  `Profil @${personalAcc.chessUsername} synchronisé en direct.`,
-                                  'success'
-                                );
-                              } else {
-                                onShowMessage(res.error || 'Échec synchronisation.', 'warning');
-                              }
-                            } finally {
-                              setBusyAction(null);
-                            }
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sky-400/40 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 font-bold disabled:opacity-50 whitespace-nowrap"
-                        >
-                          <RefreshCw
-                            className={`h-3.5 w-3.5 ${
-                              busyAction === 'sync_personal' ? 'animate-spin' : ''
-                            }`}
+                    {/* Personal Account Identity + Quick Chess.com Sync + Switch + Unlink */}
+                    <div className="rounded-2xl border border-neutral-800 bg-[#101622] p-4 space-y-4">
+                      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <UserAvatar
+                            photoUrl={personalAcc.chessAvatarUrl || effectiveAvatar}
+                            name={personalAcc.chessUsername}
+                            size="md"
+                            rounded="xl"
                           />
-                          <span>Sync Chess.com</span>
-                        </button>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-bold text-white">
+                                @{personalAcc.chessUsername}
+                              </span>
+                              <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">
+                                Chess.com · Liaison 1:1
+                              </span>
+                              <span className="px-2 py-0.5 rounded bg-[#facc15]/15 border border-[#facc15]/30 text-[#facc15] text-[10px] font-bold tabular-nums">
+                                {personalAcc.bestRating} Elo ({personalAcc.bestMode})
+                              </span>
+                              <span className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[10px] font-bold tabular-nums">
+                                Paliers de {sanitizeMilestoneStep(personalAcc.milestoneStep)} Elo
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-neutral-400 mt-0.5 tabular-nums">
+                              {personalHistory.length} journée(s) enregistrée(s) · Départ{' '}
+                              {personalAcc.startElo} → Objectif {personalAcc.targetElo} Elo
+                            </p>
+                          </div>
+                        </div>
 
-                        {!confirmUnlinkChess ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={busyAction === 'sync_personal'}
+                            onClick={async () => {
+                              setBusyAction('sync_personal');
+                              try {
+                                const res = await syncPersonalAccountFromChessCom(
+                                  personalAcc,
+                                  personalHistory
+                                );
+                                if (res.success) {
+                                  onShowMessage(
+                                    `Profil @${personalAcc.chessUsername} synchronisé en direct.`,
+                                    'success'
+                                  );
+                                } else {
+                                  onShowMessage(res.error || 'Échec synchronisation.', 'warning');
+                                }
+                              } finally {
+                                setBusyAction(null);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sky-400/40 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 font-bold disabled:opacity-50 whitespace-nowrap"
+                          >
+                            <RefreshCw
+                              className={`h-3.5 w-3.5 ${
+                                busyAction === 'sync_personal' ? 'animate-spin' : ''
+                              }`}
+                            />
+                            <span>Sync Chess.com</span>
+                          </button>
+
                           <button
                             type="button"
                             onClick={() => {
+                              setConfirmUnlinkChess(false);
                               setConfirmResetPersonal(false);
-                              setConfirmUnlinkChess(true);
+                              setIsEditingChessLink((v) => !v);
+                              setNewChessLinkInput(personalAcc.chessUsername || '');
                             }}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-bold whitespace-nowrap"
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border font-bold whitespace-nowrap transition-colors ${
+                              isEditingChessLink
+                                ? 'border-[#facc15] bg-[#facc15]/15 text-[#facc15]'
+                                : 'border-neutral-700 bg-[#07090e] hover:bg-neutral-900 text-neutral-200'
+                            }`}
                           >
-                            <Unlink className="h-3.5 w-3.5" />
-                            <span>Délier Chess.com</span>
+                            <ArrowLeftRight className="h-3.5 w-3.5" />
+                            <span>Changer de compte</span>
                           </button>
-                        ) : (
-                          <div className="flex items-center gap-1.5">
+
+                          {!confirmUnlinkChess ? (
                             <button
                               type="button"
-                              disabled={busyAction === 'unlink_chess'}
+                              onClick={() => {
+                                setConfirmResetPersonal(false);
+                                setIsEditingChessLink(false);
+                                setConfirmUnlinkChess(true);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-bold whitespace-nowrap"
+                            >
+                              <Unlink className="h-3.5 w-3.5" />
+                              <span>Délier Chess.com</span>
+                            </button>
+                          ) : (
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={busyAction === 'unlink_chess'}
+                                onClick={async () => {
+                                  const prevUsername = personalAcc.chessUsername;
+                                  setBusyAction('unlink_chess');
+                                  try {
+                                    await unlinkChessUsernameFromAccount(account.uid, personalAcc);
+                                    setConfirmUnlinkChess(false);
+                                    onShowMessage(
+                                      `@${prevUsername} délié : ce compte Chess.com peut maintenant être utilisé par un autre compte.`,
+                                      'info'
+                                    );
+                                  } catch (err: any) {
+                                    onShowMessage(
+                                      err?.message || 'Erreur lors du déliage.',
+                                      'warning'
+                                    );
+                                  } finally {
+                                    setBusyAction(null);
+                                  }
+                                }}
+                                className="px-3 py-2 rounded-xl bg-amber-500 text-black font-bold disabled:opacity-50"
+                              >
+                                {busyAction === 'unlink_chess' ? 'Déliage...' : 'Confirmer délier'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmUnlinkChess(false)}
+                                className="px-2.5 py-2 rounded-xl border border-neutral-700 text-neutral-300"
+                              >
+                                Annuler
+                              </button>
+                            </div>
+                          )}
+
+                          {!confirmResetPersonal ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmUnlinkChess(false);
+                                setIsEditingChessLink(false);
+                                setConfirmResetPersonal(true);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-bold whitespace-nowrap"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              <span>Réinitialiser</span>
+                            </button>
+                          ) : (
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={busyAction === 'reset_personal'}
+                                onClick={async () => {
+                                  setBusyAction('reset_personal');
+                                  try {
+                                    await resetPersonalAccountFirestore(account.uid);
+                                    setConfirmResetPersonal(false);
+                                    onShowMessage(
+                                      'Espace personnel réinitialisé : l’utilisateur repassera par l’assistant.',
+                                      'info'
+                                    );
+                                  } finally {
+                                    setBusyAction(null);
+                                  }
+                                }}
+                                className="px-3 py-2 rounded-xl bg-rose-500 text-white font-bold"
+                              >
+                                Confirmer
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmResetPersonal(false)}
+                                className="px-2.5 py-2 rounded-xl border border-neutral-700 text-neutral-300"
+                              >
+                                Annuler
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Inline Switch Chess.com Account Panel */}
+                      {isEditingChessLink && (
+                        <div className="rounded-xl border border-[#facc15]/35 bg-[#07090e] p-3.5 space-y-3 animate-in fade-in duration-150">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-[#facc15] flex items-center gap-1.5">
+                              <ArrowLeftRight className="h-3.5 w-3.5" />
+                              <span>Remplacer le compte Chess.com lié (libère @{personalAcc.chessUsername})</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setIsEditingChessLink(false)}
+                              className="text-[11px] text-neutral-400 hover:text-white"
+                            >
+                              Fermer
+                            </button>
+                          </div>
+                          <div className="flex flex-col sm:flex-row gap-2.5">
+                            <input
+                              type="text"
+                              value={newChessLinkInput}
+                              onChange={(e) => setNewChessLinkInput(e.target.value)}
+                              placeholder="Nouveau pseudo Chess.com disponible..."
+                              className="flex-1 rounded-xl border border-neutral-700 bg-[#0b0e14] px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 focus:border-[#facc15] focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              disabled={
+                                busyAction === 'switch_chess_account' ||
+                                !newChessLinkInput.trim() ||
+                                sanitizeChessUsername(newChessLinkInput) === personalAcc.chessUsername
+                              }
                               onClick={async () => {
-                                const prevUsername = personalAcc.chessUsername;
-                                setBusyAction('unlink_chess');
+                                setBusyAction('switch_chess_account');
                                 try {
-                                  await unlinkChessUsernameFromAccount(account.uid, personalAcc);
-                                  setConfirmUnlinkChess(false);
+                                  const switched = await adminSwitchPersonalChessAccount({
+                                    targetUid: account.uid,
+                                    currentAccount: personalAcc,
+                                    newChessUsername: newChessLinkInput,
+                                    syncRatingsToGoals: syncStartEloOnSwitch,
+                                  });
+                                  setIsEditingChessLink(false);
+                                  setNewChessLinkInput('');
                                   onShowMessage(
-                                    `@${prevUsername} délié : ce compte Chess.com peut maintenant être utilisé par un autre compte.`,
-                                    'info'
+                                    `Compte Chess.com remplacé par @${switched.account.chessUsername} (${switched.account.bestRating} Elo).`,
+                                    'success'
                                   );
                                 } catch (err: any) {
                                   onShowMessage(
-                                    err?.message || 'Erreur lors du déliage.',
+                                    err?.message || 'Impossible de remplacer le compte Chess.com.',
                                     'warning'
                                   );
                                 } finally {
                                   setBusyAction(null);
                                 }
                               }}
-                              className="px-3 py-2 rounded-xl bg-amber-500 text-black font-bold disabled:opacity-50"
+                              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black font-extrabold disabled:opacity-50 whitespace-nowrap"
                             >
-                              {busyAction === 'unlink_chess' ? 'Déliage...' : 'Confirmer délier'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmUnlinkChess(false)}
-                              className="px-2.5 py-2 rounded-xl border border-neutral-700 text-neutral-300"
-                            >
-                              Annuler
+                              <Search className="h-3.5 w-3.5" />
+                              <span>
+                                {busyAction === 'switch_chess_account'
+                                  ? 'Vérification...'
+                                  : 'Vérifier & Remplacer'}
+                              </span>
                             </button>
                           </div>
-                        )}
-
-                        {!confirmResetPersonal ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setConfirmUnlinkChess(false);
-                              setConfirmResetPersonal(true);
-                            }}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-bold whitespace-nowrap"
-                          >
-                            <RotateCcw className="h-3.5 w-3.5" />
-                            <span>Réinitialiser</span>
-                          </button>
-                        ) : (
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              disabled={busyAction === 'reset_personal'}
-                              onClick={async () => {
-                                setBusyAction('reset_personal');
-                                try {
-                                  await resetPersonalAccountFirestore(account.uid);
-                                  setConfirmResetPersonal(false);
-                                  onShowMessage(
-                                    'Espace personnel réinitialisé : l’utilisateur repassera par l’assistant.',
-                                    'info'
-                                  );
-                                } finally {
-                                  setBusyAction(null);
-                                }
-                              }}
-                              className="px-3 py-2 rounded-xl bg-rose-500 text-white font-bold"
-                            >
-                              Confirmer
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmResetPersonal(false)}
-                              className="px-2.5 py-2 rounded-xl border border-neutral-700 text-neutral-300"
-                            >
-                              Annuler
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                          <label className="inline-flex items-center gap-2 text-[11px] text-neutral-300 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={syncStartEloOnSwitch}
+                              onChange={(e) => setSyncStartEloOnSwitch(e.target.checked)}
+                              className="rounded border-neutral-700 bg-[#0b0e14] accent-[#facc15]"
+                            />
+                            <span>
+                              Mettre aussi à jour l&apos;Elo de départ selon la cote actuelle du nouveau compte
+                            </span>
+                          </label>
+                        </div>
+                      )}
                     </div>
 
-                    {/* Editable Goals Card */}
+                    {/* Editable Full User Parameters Card */}
                     <form
                       onSubmit={async (e) => {
                         e.preventDefault();
                         setBusyAction('save_personal_goals');
                         try {
                           await updatePersonalAccountSettings(account.uid, personalAcc, {
+                            platform: draftPlatform,
                             selectedMode: draftGoalMode,
                             startElo: Math.max(0, Math.min(4000, Number(draftStartElo) || 0)),
                             targetElo: Math.max(100, Math.min(4000, Number(draftTargetElo) || 2000)),
                             startDate: draftStartDate || personalAcc.startDate,
                             targetDate: `${draftTargetDate || personalAcc.targetDate.slice(0, 10)}T23:59:59`,
+                            milestoneStep: sanitizeMilestoneStep(draftMilestoneStep),
+                            trajectoryModel: draftTrajectoryModel,
+                            autoSyncMinutes: Math.max(0, Math.min(1440, Number(draftAutoSyncMinutes) || 0)),
+                            onboardingCompleted: draftOnboardingCompleted,
                           });
                           onShowMessage(
-                            `Objectifs Elo mis à jour pour @${personalAcc.chessUsername}.`,
+                            `Tous les paramètres Elo ont été mis à jour pour @${personalAcc.chessUsername}.`,
                             'success'
                           );
                         } finally {
                           setBusyAction(null);
                         }
                       }}
-                      className="rounded-2xl border border-neutral-800 bg-[#101622] p-4 space-y-3"
+                      className="rounded-2xl border border-neutral-800 bg-[#101622] p-4 sm:p-5 space-y-4"
                     >
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                          <Target className="h-4 w-4 text-[#facc15]" />
-                          <span>Objectifs Elo de l&apos;utilisateur</span>
-                        </h3>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-neutral-800/80">
+                        <div>
+                          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                            <Target className="h-4 w-4 text-[#facc15]" />
+                            <span>Paramètres complets de l&apos;utilisateur</span>
+                          </h3>
+                          <p className="text-[11px] text-neutral-400 mt-0.5">
+                            L&apos;administrateur peut modifier tous les réglages Elo, paliers, trajectoire et fréquence de synchro.
+                          </p>
+                        </div>
                         <button
                           type="submit"
                           disabled={busyAction === 'save_personal_goals'}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black font-bold disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black font-extrabold disabled:opacity-50"
                         >
                           <Save className="h-3.5 w-3.5" />
-                          <span>Enregistrer objectifs</span>
+                          <span>
+                            {busyAction === 'save_personal_goals'
+                              ? 'Enregistrement...'
+                              : 'Enregistrer tous les paramètres'}
+                          </span>
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div>
                           <label className="block text-[11px] text-neutral-400 mb-1">
-                            Cadence
+                            Plateforme liée
+                          </label>
+                          <select
+                            value={draftPlatform}
+                            onChange={(e) => setDraftPlatform(e.target.value as ChessPlatform)}
+                            className="w-full rounded-xl border border-neutral-800 bg-[#07090e] px-2.5 py-2 text-xs text-white focus:border-[#facc15] focus:outline-none"
+                          >
+                            <option value="chesscom">Chess.com</option>
+                            <option value="lichess" disabled>
+                              Lichess (bientôt)
+                            </option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-neutral-400 mb-1">
+                            Cadence prioritaire
                           </label>
                           <select
                             value={draftGoalMode}
@@ -1981,12 +2138,12 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
                             <option value="rapid">Rapide</option>
                             <option value="blitz">Blitz</option>
                             <option value="bullet">Bullet</option>
-                            <option value="auto">Tous</option>
+                            <option value="auto">Tous (Meilleur Elo)</option>
                           </select>
                         </div>
                         <div>
                           <label className="block text-[11px] text-neutral-400 mb-1">
-                            Départ
+                            Elo de départ
                           </label>
                           <input
                             type="number"
@@ -1999,7 +2156,7 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
                         </div>
                         <div>
                           <label className="block text-[11px] text-neutral-400 mb-1">
-                            Objectif
+                            Objectif Elo final
                           </label>
                           <input
                             type="number"
@@ -2010,9 +2167,12 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
                             className="w-full rounded-xl border border-neutral-800 bg-[#07090e] px-2.5 py-2 text-xs text-white tabular-nums focus:border-[#facc15] focus:outline-none"
                           />
                         </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <div>
                           <label className="block text-[11px] text-neutral-400 mb-1">
-                            Début
+                            Date de début
                           </label>
                           <input
                             type="date"
@@ -2023,7 +2183,7 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
                         </div>
                         <div>
                           <label className="block text-[11px] text-neutral-400 mb-1">
-                            Échéance
+                            Date d&apos;échéance
                           </label>
                           <input
                             type="date"
@@ -2031,6 +2191,101 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
                             onChange={(e) => setDraftTargetDate(e.target.value)}
                             className="w-full rounded-xl border border-neutral-800 bg-[#07090e] px-2.5 py-2 text-xs text-white focus:border-[#facc15] focus:outline-none"
                           />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-neutral-400 mb-1">
+                            Modèle de trajectoire
+                          </label>
+                          <select
+                            value={draftTrajectoryModel}
+                            onChange={(e) =>
+                              setDraftTrajectoryModel(e.target.value as TrajectoryModel)
+                            }
+                            className="w-full rounded-xl border border-neutral-800 bg-[#07090e] px-2.5 py-2 text-xs text-white focus:border-[#facc15] focus:outline-none"
+                          >
+                            <option value="linear">Linéaire (Recommandé)</option>
+                            <option value="milestones">Paliers Mensuels</option>
+                            <option value="custom">Personnalisé</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-neutral-400 mb-1">
+                            Synchronisation auto
+                          </label>
+                          <select
+                            value={draftAutoSyncMinutes}
+                            onChange={(e) => setDraftAutoSyncMinutes(Number(e.target.value))}
+                            className="w-full rounded-xl border border-neutral-800 bg-[#07090e] px-2.5 py-2 text-xs text-white focus:border-[#facc15] focus:outline-none"
+                          >
+                            <option value={0}>Manuelle uniquement</option>
+                            <option value={5}>Toutes les 5 min</option>
+                            <option value={10}>Toutes les 10 min</option>
+                            <option value={15}>Toutes les 15 min</option>
+                            <option value={30}>Toutes les 30 min</option>
+                            <option value={60}>Toutes les heures</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Milestone Step (Palier Elo) + Onboarding status */}
+                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 pt-1">
+                        <div className="lg:col-span-2 rounded-xl border border-neutral-800 bg-[#07090e] p-3 space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <label className="text-[11px] font-bold text-neutral-200 flex items-center gap-1.5">
+                              <Milestone className="h-3.5 w-3.5 text-sky-400" />
+                              <span>Nombre de palier Elo (ex: 50 en 50, 100 en 100)</span>
+                            </label>
+                            <span className="text-[11px] font-mono text-sky-300 font-bold">
+                              Tous les {sanitizeMilestoneStep(draftMilestoneStep)} Elo
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {[25, 50, 100, 150, 200, 250].map((stepPreset) => (
+                              <button
+                                key={stepPreset}
+                                type="button"
+                                onClick={() => setDraftMilestoneStep(stepPreset)}
+                                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-bold transition-colors ${
+                                  draftMilestoneStep === stepPreset
+                                    ? 'bg-[#facc15] text-black'
+                                    : 'border border-neutral-800 bg-[#101622] text-neutral-300 hover:border-neutral-700'
+                                }`}
+                              >
+                                {stepPreset}
+                              </button>
+                            ))}
+                            <div className="flex items-center gap-1.5 ml-auto">
+                              <span className="text-[11px] text-neutral-400">Libre :</span>
+                              <input
+                                type="number"
+                                min={10}
+                                max={1000}
+                                step={5}
+                                value={draftMilestoneStep}
+                                onChange={(e) => setDraftMilestoneStep(Number(e.target.value) || 100)}
+                                className="w-20 rounded-lg border border-neutral-700 bg-[#0b0e14] px-2.5 py-1 text-xs font-mono text-white tabular-nums focus:border-[#facc15] focus:outline-none"
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="rounded-xl border border-neutral-800 bg-[#07090e] p-3 flex flex-col justify-between gap-2">
+                          <span className="text-[11px] font-bold text-neutral-200">
+                            Statut Assistant Bienvenue
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setDraftOnboardingCompleted((v) => !v)}
+                            className={`w-full px-3 py-2 rounded-lg border text-xs font-bold transition-colors ${
+                              draftOnboardingCompleted
+                                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                                : 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                            }`}
+                          >
+                            {draftOnboardingCompleted
+                              ? 'Assistant terminé (Accès direct)'
+                              : 'Relancer l’assistant à la connexion'}
+                          </button>
                         </div>
                       </div>
                     </form>

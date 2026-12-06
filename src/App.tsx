@@ -42,6 +42,7 @@ import {
   PersonalEloAccount,
   PlatformFeatureConfig,
   SyncRecord,
+  TrajectoryModel,
 } from './types/chess';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, isAuthorizedOwnerUser, isVerifiedGoogleUser, signOutFirebase } from './firebase';
@@ -105,6 +106,7 @@ import {
   DEFAULT_START_ELO,
   DEFAULT_TARGET_ELO,
   getBestGameMode,
+  getNextEloMilestone,
   getProjectTimeMetrics,
   MODE_START_ELOS,
 } from './utils/eloEngine';
@@ -1627,7 +1629,11 @@ export default function App() {
       selectedMode: 'auto' | GameMode;
       startElo: number;
       targetElo: number;
+      startDate?: string;
       targetDate: string;
+      milestoneStep?: number;
+      trajectoryModel?: TrajectoryModel;
+      autoSyncMinutes?: number;
     }) => {
       if (!personalAccount || !googleAuthState.uid) return;
       try {
@@ -2204,10 +2210,11 @@ export default function App() {
       recentDelta = effectiveHistory[0].bestRating - effectiveHistory[1].bestRating;
     }
 
-    // Next intermediate milestone (steps of 50 Elo)
-    const nextMilestone = Math.min(
+    // Next intermediate milestone (configurable steps, default 100 Elo)
+    const nextMilestone = getNextEloMilestone(
+      currentElo,
       effectiveSettings.targetElo,
-      Math.floor(currentElo / 50) * 50 + 50
+      effectiveSettings.milestoneStep
     );
     const pointsToNextMilestone = Math.max(0, nextMilestone - currentElo);
 
@@ -2219,7 +2226,14 @@ export default function App() {
       nextMilestone,
       pointsToNextMilestone,
     };
-  }, [effectiveHistory, currentElo, effectiveStartElo, effectiveSettings.targetElo, activeBestMode]);
+  }, [
+    effectiveHistory,
+    currentElo,
+    effectiveStartElo,
+    effectiveSettings.targetElo,
+    effectiveSettings.milestoneStep,
+    activeBestMode,
+  ]);
 
   // Render Visitor Block Screen if this visitor/IP has been blocked by Admin (non-bypassable unless A2F unlocked)
   if (!isAdmin && visitorBlockState.blocked) {
@@ -2692,6 +2706,7 @@ export default function App() {
               lastSyncTime={effectiveLastSyncTime}
               targetDateStr={effectiveSettings.targetDate}
               isGoalReached={currentElo >= effectiveSettings.targetElo}
+              milestoneStep={effectiveSettings.milestoneStep}
             />
 
             {/* 2. Today's Objective & Month's Objective Grid */}
@@ -2708,6 +2723,7 @@ export default function App() {
               recentDelta={kpiData.recentDelta}
               nextMilestone={kpiData.nextMilestone}
               pointsToNextMilestone={kpiData.pointsToNextMilestone}
+              milestoneStep={effectiveSettings.milestoneStep}
             />
 
             {/* 4. Three Game Modes Breakdown (Blitz, Rapid, Bullet) */}
@@ -2725,6 +2741,7 @@ export default function App() {
             targetDateStr={effectiveSettings.targetDate}
             username={effectiveSettings.username}
             defaultMode={effectiveSettings.selectedMode}
+            milestoneStep={effectiveSettings.milestoneStep}
           />
         )}
 

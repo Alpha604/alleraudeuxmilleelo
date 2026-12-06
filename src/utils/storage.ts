@@ -12,11 +12,13 @@ import {
   SyncRecord,
 } from '../types/chess';
 import {
+  DEFAULT_MILESTONE_STEP,
   DEFAULT_START_DATE,
   DEFAULT_START_ELO,
   DEFAULT_TARGET_DATE,
   DEFAULT_TARGET_ELO,
   generateDefaultMilestones,
+  sanitizeMilestoneStep,
 } from './eloEngine';
 
 const SETTINGS_KEY = 'roadto2000_settings_v2';
@@ -301,6 +303,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   selectedMode: 'auto',
   trajectoryModel: 'linear',
   autoSyncMinutes: 15,
+  milestoneStep: DEFAULT_MILESTONE_STEP,
   theme: 'dark',
   siteVersion: '1.0.0',
   siteVersionUpdatedAt: '',
@@ -345,6 +348,7 @@ export function getStoredSettings(username?: string): AppSettings {
       ...parsed,
       theme: 'dark',
       username: sanitizedUser,
+      milestoneStep: sanitizeMilestoneStep(parsed.milestoneStep),
       siteVersion: normalizeSiteVersion(parsed.siteVersion),
       siteVersionCategory: normalizeReleaseCategory(parsed.siteVersionCategory),
       siteVersionChanges: Array.isArray(parsed.siteVersionChanges)

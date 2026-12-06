@@ -17,6 +17,50 @@ export const DEFAULT_START_DATE = '2026-10-31T00:00:00';
 export const DEFAULT_TARGET_DATE = '2027-12-31T23:59:59';
 export const DEFAULT_START_ELO = 1500;
 export const DEFAULT_TARGET_ELO = 2000;
+export const DEFAULT_MILESTONE_STEP = 100;
+
+export function sanitizeMilestoneStep(val?: unknown): number {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return DEFAULT_MILESTONE_STEP;
+  const rounded = Math.round(val);
+  if (rounded < 10) return 10;
+  if (rounded > 1000) return 1000;
+  return rounded;
+}
+
+export function getNextEloMilestone(
+  currentElo: number,
+  targetElo: number,
+  step: number = DEFAULT_MILESTONE_STEP
+): number {
+  const safeStep = sanitizeMilestoneStep(step);
+  if (currentElo >= targetElo) return targetElo;
+  const next = Math.floor(currentElo / safeStep) * safeStep + safeStep;
+  return Math.min(targetElo, Math.max(next, Math.ceil((currentElo + 1) / safeStep) * safeStep));
+}
+
+export function generateEloStepMilestones(
+  startElo: number,
+  targetElo: number,
+  step: number = DEFAULT_MILESTONE_STEP,
+  maxIntermediate: number = 14
+): number[] {
+  const safeStep = sanitizeMilestoneStep(step);
+  if (targetElo <= startElo) return [targetElo];
+
+  const firstMultiple = Math.floor(startElo / safeStep) * safeStep + safeStep;
+  const points: number[] = [];
+  for (let val = firstMultiple; val < targetElo; val += safeStep) {
+    points.push(val);
+    if (points.length >= 120) break;
+  }
+
+  if (points.length > maxIntermediate) {
+    const stride = Math.ceil(points.length / maxIntermediate);
+    const sampled = points.filter((_, idx) => idx % stride === 0);
+    return sampled;
+  }
+  return points;
+}
 
 export const MODE_START_ELOS: Record<string, number> = {
   blitz: 1458,

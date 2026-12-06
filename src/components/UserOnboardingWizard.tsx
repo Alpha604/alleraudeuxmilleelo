@@ -16,7 +16,9 @@ import {
   Flame,
   Loader2,
   Lock,
+  Milestone,
   PauseCircle,
+  RotateCcw,
   Search,
   Sparkles,
   Target,
@@ -31,6 +33,7 @@ import {
   GameMode,
   PersonalEloAccount,
   SyncRecord,
+  TrajectoryModel,
 } from '../types/chess';
 import { fetchChessComData } from '../utils/chessApi';
 import {
@@ -39,6 +42,7 @@ import {
   resolveBestFromRatings,
   sanitizeChessUsername,
 } from '../utils/personalAccounts';
+import { DEFAULT_MILESTONE_STEP, sanitizeMilestoneStep } from '../utils/eloEngine';
 import { formatParisTimestamp, formatSuspensionRemaining } from '../utils/avatarPresets';
 import { BrandLogo } from './BrandLogo';
 
@@ -77,6 +81,14 @@ function getDefaultTargetDateInput(): string {
 function getTodayDateInput(): string {
   const d = new Date();
   d.setDate(d.getDate() + 1);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function getTodayStartDateInput(): string {
+  const d = new Date();
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
@@ -146,7 +158,10 @@ export const UserOnboardingWizard: React.FC<UserOnboardingWizardProps> = ({
   const [selectedMode, setSelectedMode] = useState<'auto' | GameMode>('rapid');
   const [startElo, setStartElo] = useState<number>(800);
   const [targetElo, setTargetElo] = useState<number>(2000);
+  const [startDateInput, setStartDateInput] = useState<string>(getTodayStartDateInput());
   const [targetDateInput, setTargetDateInput] = useState<string>(getDefaultTargetDateInput());
+  const [milestoneStep, setMilestoneStep] = useState<number>(DEFAULT_MILESTONE_STEP);
+  const [trajectoryModel, setTrajectoryModel] = useState<TrajectoryModel>('linear');
   const [goalsError, setGoalsError] = useState<string | null>(null);
   const [savingAccount, setSavingAccount] = useState(false);
 
@@ -293,7 +308,10 @@ export const UserOnboardingWizard: React.FC<UserOnboardingWizardProps> = ({
         selectedMode,
         startElo,
         targetElo,
+        startDate: startDateInput,
         targetDate: `${targetDateInput}T23:59:59`,
+        milestoneStep: sanitizeMilestoneStep(milestoneStep),
+        trajectoryModel,
       });
       setCreatedResult({
         account: created.account,
@@ -866,12 +884,24 @@ export const UserOnboardingWizard: React.FC<UserOnboardingWizardProps> = ({
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="onboard-start-elo"
-                    className="block text-xs font-medium text-slate-300 mb-1.5"
-                  >
-                    Elo de départ (actuel sur Chess.com)
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label
+                      htmlFor="onboard-start-elo"
+                      className="block text-xs font-medium text-slate-300"
+                    >
+                      Elo de départ (personnalisable)
+                    </label>
+                    {verifiedStats && (
+                      <button
+                        type="button"
+                        onClick={() => setStartElo(getModeEloFromStats(verifiedStats, selectedMode))}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-300 hover:text-sky-200 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Cote Chess.com</span>
+                      </button>
+                    )}
+                  </div>
                   <input
                     id="onboard-start-elo"
                     type="number"
@@ -882,32 +912,115 @@ export const UserOnboardingWizard: React.FC<UserOnboardingWizardProps> = ({
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#090b0f] border border-white/15 focus:border-yellow-400/70 focus:outline-none text-sm font-semibold text-white tabular-nums"
                   />
                   <p className="text-[11px] text-slate-500 mt-1.5">
-                    Initialisé automatiquement depuis votre cote {cadenceLabel}.
+                    Pré-rempli selon {cadenceLabel}, vous pouvez saisir librement votre Elo de départ.
                   </p>
                 </div>
               </div>
 
-              {/* Deadline */}
-              <div className="mb-5">
-                <label
-                  htmlFor="onboard-target-date"
-                  className="block text-xs font-medium text-slate-300 mb-1.5"
-                >
-                  Date d'échéance de votre objectif
-                </label>
-                <div className="relative">
-                  <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    id="onboard-target-date"
-                    type="date"
-                    min={getTodayDateInput()}
-                    value={targetDateInput}
-                    onChange={(e) => {
-                      setGoalsError(null);
-                      setTargetDateInput(e.target.value);
-                    }}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#090b0f] border border-white/15 focus:border-yellow-400/70 focus:outline-none text-sm text-white"
-                  />
+              {/* Start Date, Deadline & Trajectory */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+                <div>
+                  <label
+                    htmlFor="onboard-start-date"
+                    className="block text-xs font-medium text-slate-300 mb-1.5"
+                  >
+                    Date de départ
+                  </label>
+                  <div className="relative">
+                    <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="onboard-start-date"
+                      type="date"
+                      value={startDateInput}
+                      onChange={(e) => setStartDateInput(e.target.value)}
+                      className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-[#090b0f] border border-white/15 focus:border-yellow-400/70 focus:outline-none text-sm text-white"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="onboard-target-date"
+                    className="block text-xs font-medium text-slate-300 mb-1.5"
+                  >
+                    Date d&apos;échéance finale
+                  </label>
+                  <div className="relative">
+                    <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="onboard-target-date"
+                      type="date"
+                      min={getTodayDateInput()}
+                      value={targetDateInput}
+                      onChange={(e) => {
+                        setGoalsError(null);
+                        setTargetDateInput(e.target.value);
+                      }}
+                      className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-[#090b0f] border border-white/15 focus:border-yellow-400/70 focus:outline-none text-sm text-white"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="onboard-trajectory-model"
+                    className="block text-xs font-medium text-slate-300 mb-1.5"
+                  >
+                    Modèle de progression
+                  </label>
+                  <select
+                    id="onboard-trajectory-model"
+                    value={trajectoryModel}
+                    onChange={(e) => setTrajectoryModel(e.target.value as TrajectoryModel)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090b0f] border border-white/15 focus:border-yellow-400/70 focus:outline-none text-sm text-white"
+                  >
+                    <option value="linear">Linéaire (Recommandé)</option>
+                    <option value="milestones">Paliers Mensuels</option>
+                    <option value="custom">Personnalisé</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Configurable Milestone Step */}
+              <div className="mb-5 rounded-2xl border border-white/10 bg-[#090b0f] p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-medium text-slate-200 flex items-center gap-1.5">
+                    <Milestone className="w-4 h-4 text-sky-400" />
+                    <span>Nombre de palier Elo (ex : 50 en 50, 100 en 100)</span>
+                  </label>
+                  <span className="text-xs font-mono font-bold text-sky-300 tabular-nums">
+                    Tous les {sanitizeMilestoneStep(milestoneStep)} Elo
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[25, 50, 100, 150, 200, 250].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setMilestoneStep(preset)}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
+                        milestoneStep === preset
+                          ? 'bg-yellow-400 text-slate-950'
+                          : 'bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                  <div className="flex items-center gap-1.5 ml-auto">
+                    <span className="text-[11px] text-slate-400">Libre :</span>
+                    <input
+                      type="number"
+                      min={10}
+                      max={1000}
+                      step={5}
+                      value={milestoneStep}
+                      onChange={(e) =>
+                        setMilestoneStep(Math.max(10, Math.min(1000, Number(e.target.value) || 100)))
+                      }
+                      className="w-20 px-2.5 py-1.5 rounded-lg bg-[#11151d] border border-white/15 text-xs font-mono text-white tabular-nums focus:border-yellow-400/70 focus:outline-none"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -918,7 +1031,7 @@ export const UserOnboardingWizard: React.FC<UserOnboardingWizardProps> = ({
                     Projection : {startElo} → {targetElo} Elo ({cadenceLabel})
                   </p>
                   <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
-                    +{goalSummary.pointsNeeded} Elo à gagner sur {goalSummary.diffDays} jours
+                    +{goalSummary.pointsNeeded} Elo à gagner sur {goalSummary.diffDays} jours · Paliers de {sanitizeMilestoneStep(milestoneStep)} Elo
                   </p>
                 </div>
                 <div className="text-left sm:text-right">

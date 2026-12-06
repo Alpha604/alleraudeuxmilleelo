@@ -98,7 +98,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'ownerUid', 'username', 'project', 'sourceEngine', 'recordsCount',
           'startElo', 'targetElo', 'startDate', 'targetDate', 'selectedMode',
-          'trajectoryModel', 'autoSyncMinutes', 'theme', 'bestRating', 'bestMode',
+          'trajectoryModel', 'autoSyncMinutes', 'milestoneStep', 'theme', 'bestRating', 'bestMode',
           'bullet', 'blitz', 'rapid', 'puzzles', 'jsonBinSyncedAt',
           'siteVersion', 'siteVersionNote', 'siteVersionTitle',
           'siteVersionCategory', 'siteVersionHistoryJson', 'siteVersionUpdatedAt',
@@ -118,6 +118,7 @@ service cloud.firestore {
         data.selectedMode in ['auto', 'bullet', 'blitz', 'rapid'] &&
         data.trajectoryModel in ['linear', 'milestones', 'custom'] &&
         (data.autoSyncMinutes is int || data.autoSyncMinutes is float) && data.autoSyncMinutes >= 0 && data.autoSyncMinutes <= 1440 &&
+        (!('milestoneStep' in data) || ((data.milestoneStep is int || data.milestoneStep is float) && data.milestoneStep >= 10 && data.milestoneStep <= 1000)) &&
         data.theme in ['dark', 'light', 'ocean', 'colors', 'system'] &&
         isValidRatingField(data.bestRating) &&
         data.bestMode in ['bullet', 'blitz', 'rapid'] &&
@@ -481,7 +482,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'uid', 'email', 'platform', 'chessUsername', 'chessAvatarUrl',
           'selectedMode', 'startElo', 'targetElo', 'startDate', 'targetDate',
-          'trajectoryModel', 'autoSyncMinutes', 'bullet', 'blitz', 'rapid',
+          'trajectoryModel', 'autoSyncMinutes', 'milestoneStep', 'bullet', 'blitz', 'rapid',
           'puzzles', 'bestRating', 'bestMode', 'recordsCount',
           'onboardingCompleted', 'onboardingCompletedAt', 'lastSyncedAt',
           'createdAt', 'updatedAt'
@@ -503,6 +504,7 @@ service cloud.firestore {
         data.targetDate is string && data.targetDate.size() >= 10 && data.targetDate.size() <= 40 &&
         data.trajectoryModel in ['linear', 'milestones', 'custom'] &&
         (data.autoSyncMinutes is int || data.autoSyncMinutes is float) && data.autoSyncMinutes >= 0 && data.autoSyncMinutes <= 1440 &&
+        (!('milestoneStep' in data) || ((data.milestoneStep is int || data.milestoneStep is float) && data.milestoneStep >= 10 && data.milestoneStep <= 1000)) &&
         (!('bullet' in data) || isValidRatingField(data.bullet)) &&
         (!('blitz' in data) || isValidRatingField(data.blitz)) &&
         (!('rapid' in data) || isValidRatingField(data.rapid)) &&
@@ -578,7 +580,7 @@ service cloud.firestore {
         (isOwner(existing().ownerUid) || isAdmin()) &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'recordsCount', 'startElo', 'targetElo', 'startDate', 'targetDate',
-          'selectedMode', 'trajectoryModel', 'autoSyncMinutes', 'theme',
+          'selectedMode', 'trajectoryModel', 'autoSyncMinutes', 'milestoneStep', 'theme',
           'bestRating', 'bestMode', 'bullet', 'blitz', 'rapid', 'puzzles',
           'jsonBinSyncedAt', 'siteVersion', 'siteVersionNote', 'siteVersionTitle',
           'siteVersionCategory', 'siteVersionHistoryJson', 'siteVersionUpdatedAt',
@@ -968,7 +970,7 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly([
           'platform', 'chessUsername', 'chessAvatarUrl', 'selectedMode',
           'startElo', 'targetElo', 'startDate', 'targetDate',
-          'trajectoryModel', 'autoSyncMinutes', 'bullet', 'blitz', 'rapid',
+          'trajectoryModel', 'autoSyncMinutes', 'milestoneStep', 'bullet', 'blitz', 'rapid',
           'puzzles', 'bestRating', 'bestMode', 'recordsCount',
           'onboardingCompleted', 'onboardingCompletedAt', 'lastSyncedAt',
           'updatedAt'

@@ -24,12 +24,15 @@ import {
   AppTheme,
   ChessComProfileResponse,
   ChessComStatsResponse,
+  ChessPlatform,
   GameMode,
   PersonalEloAccount,
   PlatformFeatureConfig,
   SyncRecord,
+  TrajectoryModel,
 } from '../types/chess';
 import { fetchChessComData } from './chessApi';
+import { sanitizeMilestoneStep } from './eloEngine';
 import { normalizeParisDayKey } from './storage';
 
 const PLATFORM_CONFIG_CACHE_KEY = 'roadto2000_platform_config_v1';
@@ -194,6 +197,7 @@ function normalizePersonalAccountDoc(data: Record<string, any>): PersonalEloAcco
     targetElo: Number(data.targetElo) || 2000,
     startDate: String(data.startDate || resolveParisDayKey()),
     targetDate: String(data.targetDate || `${new Date().getFullYear() + 1}-12-31T23:59:59`),
+    milestoneStep: sanitizeMilestoneStep(data.milestoneStep),
     trajectoryModel:
       data.trajectoryModel === 'milestones' || data.trajectoryModel === 'custom'
         ? data.trajectoryModel
@@ -248,6 +252,7 @@ export function personalAccountToAppSettings(
     targetElo: account.targetElo,
     startDate: account.startDate,
     targetDate: account.targetDate,
+    milestoneStep: sanitizeMilestoneStep(account.milestoneStep),
     timezone: 'Europe/Paris',
     selectedMode: account.selectedMode,
     trajectoryModel: account.trajectoryModel,
@@ -516,13 +521,18 @@ export function subscribePersonalDailyRecordsFirestore(
 export async function createPersonalAccountWithInitialSync(params: {
   uid: string;
   email: string;
+  platform?: ChessPlatform;
   chessUsername: string;
   chessAvatarUrl?: string;
   stats?: ChessComStatsResponse | null;
   selectedMode: 'auto' | GameMode;
   startElo: number;
   targetElo: number;
+  startDate?: string;
   targetDate: string;
+  milestoneStep?: number;
+  trajectoryModel?: TrajectoryModel;
+  autoSyncMinutes?: number;
   isAdminOverride?: boolean;
 }): Promise<{ account: PersonalEloAccount; initialHistory: SyncRecord[] }> {
   const cleanUsername = sanitizeChessUsername(params.chessUsername);
@@ -584,9 +594,29 @@ export async function createPersonalAccountWithInitialSync(params: {
 
   const existingRecordsCount = Number(existingData?.recordsCount) || 0;
   const effectiveStartDate =
-    existingData?.startDate && typeof existingData.startDate === 'string' && existingData.startDate.length === 10
-      ? existingData.startDate
-      : todayKey;
+    params.startDate && /^\d{4}-\d{2}-\d{2}$/.test(params.startDate)
+      ? params.startDate
+      : existingData?.startDate && typeof existingData.startDate === 'string' && existingData.startDate.length === 10
+        ? existingData.startDate
+        : todayKey;
+
+  const effectiveMilestoneStep = sanitizeMilestoneStep(
+    params.milestoneStep ?? existingData?.milestoneStep
+  );
+  const effectiveTrajectoryModel: TrajectoryModel =
+    params.trajectoryModel === 'milestones' || params.trajectoryModel === 'custom'
+      ? params.trajectoryModel
+      : params.trajectoryModel === 'linear'
+        ? 'linear'
+        : existingData?.trajectoryModel === 'milestones' || existingData?.trajectoryModel === 'custom'
+          ? existingData.trajectoryModel
+          : 'linear';
+  const effectiveAutoSyncMinutes =
+    typeof params.autoSyncMinutes === 'number' && params.autoSyncMinutes >= 0
+      ? Math.min(1440, Math.round(params.autoSyncMinutes))
+      : typeof existingData?.autoSyncMinutes === 'number'
+        ? existingData.autoSyncMinutes
+        : 10;
 
   const initialRecord: SyncRecord = {
     id: `pers_${todayKey}_${Date.now()}`,
@@ -607,7 +637,7 @@ export async function createPersonalAccountWithInitialSync(params: {
   const account: PersonalEloAccount = {
     uid: params.uid,
     email: params.email.trim().slice(0, 160),
-    platform: 'chesscom',
+    platform: params.platform === 'lichess' ? 'lichess' : 'chesscom',
     chessUsername: cleanUsername,
     chessAvatarUrl: cleanAvatar,
     selectedMode: params.selectedMode,
@@ -615,12 +645,9 @@ export async function createPersonalAccountWithInitialSync(params: {
     targetElo: safeTargetElo,
     startDate: effectiveStartDate,
     targetDate: params.targetDate,
-    trajectoryModel:
-      existingData?.trajectoryModel === 'milestones' || existingData?.trajectoryModel === 'custom'
-        ? existingData.trajectoryModel
-        : 'linear',
-    autoSyncMinutes:
-      typeof existingData?.autoSyncMinutes === 'number' ? existingData.autoSyncMinutes : 10,
+    milestoneStep: effectiveMilestoneStep,
+    trajectoryModel: effectiveTrajectoryModel,
+    autoSyncMinutes: effectiveAutoSyncMinutes,
     ...(typeof bullet === 'number' ? { bullet } : {}),
     ...(typeof blitz === 'number' ? { blitz } : {}),
     ...(typeof rapid === 'number' ? { rapid } : {}),
@@ -709,6 +736,7 @@ export async function updatePersonalAccountSettings(
   patch: Partial<
     Pick<
       PersonalEloAccount,
+      | 'platform'
       | 'chessUsername'
       | 'chessAvatarUrl'
       | 'selectedMode'
@@ -716,8 +744,10 @@ export async function updatePersonalAccountSettings(
       | 'targetElo'
       | 'startDate'
       | 'targetDate'
+      | 'milestoneStep'
       | 'trajectoryModel'
       | 'autoSyncMinutes'
+      | 'onboardingCompleted'
     >
   >
 ): Promise<PersonalEloAccount> {
@@ -727,11 +757,29 @@ export async function updatePersonalAccountSettings(
   const merged: PersonalEloAccount = {
     ...currentAccount,
     ...patch,
+    platform: patch.platform === 'lichess' ? 'lichess' : patch.platform === 'chesscom' ? 'chesscom' : currentAccount.platform,
     chessUsername: cleanUsername || currentAccount.chessUsername,
     chessAvatarUrl:
       patch.chessAvatarUrl !== undefined
         ? sanitizeAvatarForFirestore(patch.chessAvatarUrl)
         : currentAccount.chessAvatarUrl,
+    startElo:
+      patch.startElo !== undefined
+        ? Math.max(0, Math.min(4000, Math.round(Number(patch.startElo) || 0)))
+        : currentAccount.startElo,
+    targetElo:
+      patch.targetElo !== undefined
+        ? Math.max(100, Math.min(4000, Math.round(Number(patch.targetElo) || 2000)))
+        : currentAccount.targetElo,
+    milestoneStep: sanitizeMilestoneStep(patch.milestoneStep ?? currentAccount.milestoneStep),
+    autoSyncMinutes:
+      patch.autoSyncMinutes !== undefined
+        ? Math.max(0, Math.min(1440, Math.round(Number(patch.autoSyncMinutes) || 0)))
+        : currentAccount.autoSyncMinutes,
+    onboardingCompleted:
+      patch.onboardingCompleted !== undefined
+        ? Boolean(patch.onboardingCompleted)
+        : currentAccount.onboardingCompleted,
   };
 
   const ref = doc(db, 'personalAccounts', targetUid);
@@ -836,6 +884,7 @@ export async function savePersonalSyncHistoryExact(
       targetElo: updatedAccount.targetElo,
       startDate: updatedAccount.startDate,
       targetDate: updatedAccount.targetDate,
+      milestoneStep: sanitizeMilestoneStep(updatedAccount.milestoneStep),
       trajectoryModel: updatedAccount.trajectoryModel,
       autoSyncMinutes: updatedAccount.autoSyncMinutes,
       bestRating: updatedAccount.bestRating,
@@ -1033,6 +1082,7 @@ export async function unlinkChessUsernameFromAccount(
       targetElo: unlinkedAccount.targetElo,
       startDate: unlinkedAccount.startDate,
       targetDate: unlinkedAccount.targetDate,
+      milestoneStep: sanitizeMilestoneStep(unlinkedAccount.milestoneStep),
       trajectoryModel: unlinkedAccount.trajectoryModel,
       autoSyncMinutes: unlinkedAccount.autoSyncMinutes,
       bestRating: unlinkedAccount.bestRating,
@@ -1056,6 +1106,181 @@ export async function unlinkChessUsernameFromAccount(
     return unlinkedAccount;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `personalAccounts/${targetUid}`);
+  }
+}
+
+export async function adminSwitchPersonalChessAccount(params: {
+  targetUid: string;
+  currentAccount: PersonalEloAccount;
+  newChessUsername: string;
+  syncRatingsToGoals?: boolean;
+}): Promise<{
+  account: PersonalEloAccount;
+  stats: ChessComStatsResponse;
+  profile?: ChessComProfileResponse;
+}> {
+  if (!params.targetUid) {
+    throw new Error('UID utilisateur manquant.');
+  }
+  const cleanNew = sanitizeChessUsername(params.newChessUsername);
+  if (!cleanNew || cleanNew.length < 2) {
+    throw new Error('Pseudo Chess.com invalide (2 caractères minimum).');
+  }
+  if (cleanNew === RESERVED_ADMIN_CHESS_USERNAME) {
+    throw new Error(
+      'Le compte Chess.com @alpharomeo1500 est réservé exclusivement à l’administrateur.'
+    );
+  }
+
+  const res = await fetchChessComData(cleanNew);
+  if (!res.success || !res.stats) {
+    throw new Error(res.error || `Profil Chess.com "${cleanNew}" introuvable.`);
+  }
+
+  const resolvedUsername = sanitizeChessUsername(res.profile?.username || cleanNew) || cleanNew;
+  const avail = await checkChessUsernameAvailability(resolvedUsername, params.targetUid);
+  if (!avail.available) {
+    throw new Error(
+      avail.reason || `@${resolvedUsername} est déjà associé à un autre compte.`
+    );
+  }
+
+  const nowIso = res.timestamp || new Date().toISOString();
+  const todayKey = resolveParisDayKey(nowIso);
+  const bullet = res.stats.chess_bullet?.last?.rating ?? null;
+  const blitz = res.stats.chess_blitz?.last?.rating ?? null;
+  const rapid = res.stats.chess_rapid?.last?.rating ?? null;
+  const puzzles = res.stats.tactics?.highest?.rating ?? null;
+  const { bestRating, bestMode } = resolveBestFromRatings(
+    { bullet, blitz, rapid },
+    params.currentAccount.selectedMode
+  );
+
+  const cleanAvatar = res.profile?.avatar
+    ? sanitizeAvatarForFirestore(res.profile.avatar)
+    : params.currentAccount.chessAvatarUrl;
+
+  const accountRef = doc(db, 'personalAccounts', params.targetUid);
+  const claimRef = doc(db, 'chessUsernames', resolvedUsername);
+  const todayRecordRef = doc(db, 'personalAccounts', params.targetUid, 'dailyRecords', todayKey);
+
+  try {
+    const [accSnap, claimSnap, claimsSnap] = await Promise.all([
+      getDoc(accountRef),
+      getDoc(claimRef),
+      getDocs(
+        query(collection(db, 'chessUsernames'), where('ownerUid', '==', params.targetUid))
+      ).catch(() => null),
+    ]);
+
+    const batch = writeBatch(db);
+    const oldClean = sanitizeChessUsername(params.currentAccount.chessUsername || '');
+    if (oldClean && oldClean !== resolvedUsername) {
+      batch.delete(doc(db, 'chessUsernames', oldClean));
+    }
+    if (claimsSnap) {
+      claimsSnap.docs.forEach((d) => {
+        if (d.id !== resolvedUsername) {
+          batch.delete(d.ref);
+        }
+      });
+    }
+
+    const claimCreatedAt =
+      claimSnap.exists() && claimSnap.data()?.createdAt
+        ? claimSnap.data().createdAt
+        : serverTimestamp();
+    batch.set(claimRef, {
+      chessUsername: resolvedUsername,
+      platform: 'chesscom',
+      ownerUid: params.targetUid,
+      linkedAtMs: Date.now(),
+      createdAt: claimCreatedAt,
+      updatedAt: serverTimestamp(),
+    });
+
+    const nextStartElo =
+      params.syncRatingsToGoals && bestRating > 0 ? bestRating : params.currentAccount.startElo;
+
+    const updatedAccount: PersonalEloAccount = {
+      ...params.currentAccount,
+      platform: 'chesscom',
+      chessUsername: resolvedUsername,
+      chessAvatarUrl: cleanAvatar,
+      startElo: nextStartElo,
+      milestoneStep: sanitizeMilestoneStep(params.currentAccount.milestoneStep),
+      ...(typeof bullet === 'number' ? { bullet } : {}),
+      ...(typeof blitz === 'number' ? { blitz } : {}),
+      ...(typeof rapid === 'number' ? { rapid } : {}),
+      ...(typeof puzzles === 'number' ? { puzzles } : {}),
+      bestRating: bestRating || nextStartElo || params.currentAccount.bestRating,
+      bestMode,
+      recordsCount: Math.max(1, params.currentAccount.recordsCount || 0),
+      onboardingCompleted: true,
+      lastSyncedAt: nowIso,
+    };
+
+    const accCreatedAt =
+      accSnap.exists() && accSnap.data()?.createdAt ? accSnap.data().createdAt : serverTimestamp();
+    const accountPayload: Record<string, any> = {
+      uid: updatedAccount.uid,
+      email: updatedAccount.email,
+      platform: updatedAccount.platform,
+      chessUsername: updatedAccount.chessUsername,
+      chessAvatarUrl: updatedAccount.chessAvatarUrl,
+      selectedMode: updatedAccount.selectedMode,
+      startElo: updatedAccount.startElo,
+      targetElo: updatedAccount.targetElo,
+      startDate: updatedAccount.startDate,
+      targetDate: updatedAccount.targetDate,
+      milestoneStep: updatedAccount.milestoneStep,
+      trajectoryModel: updatedAccount.trajectoryModel,
+      autoSyncMinutes: updatedAccount.autoSyncMinutes,
+      bestRating: updatedAccount.bestRating,
+      bestMode: updatedAccount.bestMode,
+      recordsCount: updatedAccount.recordsCount,
+      onboardingCompleted: true,
+      onboardingCompletedAt: updatedAccount.onboardingCompletedAt || Date.now(),
+      lastSyncedAt: nowIso,
+      createdAt: accCreatedAt,
+      updatedAt: serverTimestamp(),
+    };
+    if (typeof bullet === 'number') accountPayload.bullet = bullet;
+    if (typeof blitz === 'number') accountPayload.blitz = blitz;
+    if (typeof rapid === 'number') accountPayload.rapid = rapid;
+    if (typeof puzzles === 'number') accountPayload.puzzles = puzzles;
+
+    batch.set(accountRef, accountPayload);
+
+    const recPayload: Record<string, any> = {
+      ownerUid: params.targetUid,
+      recordId: `pers_${todayKey}_${Date.now()}`.slice(0, 80),
+      username: resolvedUsername,
+      dayKey: todayKey,
+      timestamp: nowIso,
+      bestRating: updatedAccount.bestRating,
+      bestMode,
+      source: res.source || 'API Chess.com directe',
+      note: `Remplacement compte Chess.com → @${resolvedUsername}`,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    if (typeof bullet === 'number') recPayload.bullet = bullet;
+    if (typeof blitz === 'number') recPayload.blitz = blitz;
+    if (typeof rapid === 'number') recPayload.rapid = rapid;
+    if (typeof puzzles === 'number') {
+      recPayload.puzzles = puzzles;
+      recPayload.puzzlesConfirmed = true;
+      recPayload.puzzlesUpdatedAt = nowIso;
+    }
+
+    batch.set(todayRecordRef, recPayload);
+    await batch.commit();
+
+    saveCachedPersonalAccount(params.targetUid, updatedAccount);
+    return { account: updatedAccount, stats: res.stats, profile: res.profile };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `personalAccounts/${params.targetUid}`);
   }
 }
 

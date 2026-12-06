@@ -16,7 +16,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { GameMode } from '../types/chess';
-import { calculateProgressPercentage } from '../utils/eloEngine';
+import {
+  calculateProgressPercentage,
+  DEFAULT_MILESTONE_STEP,
+  generateEloStepMilestones,
+  sanitizeMilestoneStep,
+} from '../utils/eloEngine';
 import heroKnightImg from '../assets/images/chess_obsidian_hero_1796487096343.jpg';
 
 interface HeroEloCardProps {
@@ -28,6 +33,7 @@ interface HeroEloCardProps {
   lastSyncTime: string | null;
   targetDateStr: string;
   isGoalReached: boolean;
+  milestoneStep?: number;
 }
 
 export const HeroEloCard: React.FC<HeroEloCardProps> = ({
@@ -39,7 +45,9 @@ export const HeroEloCard: React.FC<HeroEloCardProps> = ({
   lastSyncTime,
   targetDateStr,
   isGoalReached,
+  milestoneStep = DEFAULT_MILESTONE_STEP,
 }) => {
+  const safeStep = sanitizeMilestoneStep(milestoneStep);
   const percentage = calculateProgressPercentage(currentElo, startElo, targetElo);
   const pointsRemaining = Math.max(0, targetElo - currentElo);
   const isBelowStart = currentElo < startElo;
@@ -81,21 +89,30 @@ export const HeroEloCard: React.FC<HeroEloCardProps> = ({
     timeZone: 'Europe/Paris',
   });
 
+  const formattedShortDeadline = new Date(targetDateStr).toLocaleDateString('fr-FR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Europe/Paris',
+  });
+
   const milestoneRange = Math.max(1, targetElo - startElo);
-  const baseMilestones = [1500, 1600, 1700, 1800, 1900, 2000];
-  const allElos = Array.from(new Set([startElo, ...baseMilestones, targetElo]))
+  const intermediateSteps = generateEloStepMilestones(startElo, targetElo, safeStep, 8);
+  const allElos = Array.from(new Set([startElo, ...intermediateSteps, targetElo]))
     .filter((e) => e >= startElo && e <= targetElo)
     .sort((a, b) => a - b);
 
   const getMilestoneLabel = (elo: number) => {
     if (elo === startElo) return 'Départ';
-    if (elo === targetElo) return 'Candidat Maître';
+    if (elo === targetElo) return targetElo >= 2000 ? 'Candidat Maître' : 'Objectif';
     if (elo === 1600) return 'Club';
     if (elo === 1700) return 'Intermédiaire';
     if (elo === 1800) return 'Avancé';
     if (elo === 1900) return 'Expert';
-    return `${elo}`;
+    return `Palier ${elo}`;
   };
+
+  const firstUnpassedElo = allElos.find((e) => e > startElo && currentElo < e) ?? null;
 
   const milestones = allElos.map((elo) => {
     const rawPct = ((elo - startElo) / milestoneRange) * 100;
@@ -125,7 +142,7 @@ export const HeroEloCard: React.FC<HeroEloCardProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 border-b border-white/[0.07] pb-4 sm:pb-5">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="font-semibold uppercase tracking-[0.14em] text-sky-400">
-              Programme 2000 Elo
+              Programme {targetElo} Elo
             </span>
             <span aria-hidden="true" className="hidden sm:inline text-slate-600">·</span>
             <span className="hidden sm:inline text-slate-400 font-medium">
@@ -179,7 +196,7 @@ export const HeroEloCard: React.FC<HeroEloCardProps> = ({
             {isGoalReached ? (
               <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/12 border border-emerald-400/30 text-emerald-400 text-xs font-bold">
                 <Trophy className="h-4 w-4 shrink-0" />
-                <span>Sommet des 2000 Elo franchi avec succès</span>
+                <span>Sommet des {targetElo} Elo franchi avec succès</span>
               </div>
             ) : isBelowStart ? (
               <p className="text-xs text-rose-400 font-medium">
@@ -187,7 +204,7 @@ export const HeroEloCard: React.FC<HeroEloCardProps> = ({
               </p>
             ) : (
               <p className="text-xs sm:text-sm text-slate-300/90 leading-relaxed max-w-xl hidden sm:block">
-                Trajectoire calibrée pour atteindre <strong className="text-white font-semibold">2000 Elo</strong> avec une progression régulière vers le palier Expert.
+                Trajectoire calibrée pour atteindre <strong className="text-white font-semibold">{targetElo} Elo</strong> par paliers de {safeStep} points.
               </p>
             )}
           </div>
@@ -215,7 +232,9 @@ export const HeroEloCard: React.FC<HeroEloCardProps> = ({
                 {targetElo}
                 <span className="text-xs font-normal text-slate-300 ml-1">Elo</span>
               </div>
-              <div className="mt-1 text-[11px] text-slate-400 font-mono hidden sm:block">31 Déc. 2027</div>
+              <div className="mt-1 text-[11px] text-slate-400 font-mono hidden sm:block">
+                {formattedShortDeadline}
+              </div>
             </div>
 
             <div className="rounded-2xl border border-white/[0.07] bg-[#0a0e16]/85 p-3.5 sm:p-4">
@@ -227,7 +246,7 @@ export const HeroEloCard: React.FC<HeroEloCardProps> = ({
                 {pointsRemaining}
                 <span className="text-xs font-normal text-slate-400 ml-1">pts</span>
               </div>
-              <div className="mt-1 text-[11px] text-slate-500 hidden sm:block">Vers 2000 Elo</div>
+              <div className="mt-1 text-[11px] text-slate-500 hidden sm:block">Vers {targetElo} Elo</div>
             </div>
 
             <div className="rounded-2xl border border-white/[0.07] bg-[#0a0e16]/85 p-3.5 sm:p-4">
@@ -249,7 +268,7 @@ export const HeroEloCard: React.FC<HeroEloCardProps> = ({
           <div className="flex items-center justify-between text-xs font-semibold">
             <span className="uppercase tracking-[0.12em] text-slate-300 flex items-center gap-2 text-[11px] sm:text-xs">
               <Compass className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-sky-400" />
-              <span>Avancement Global Vers 2000 Elo</span>
+              <span>Avancement Global Vers {targetElo} Elo (Paliers de {safeStep})</span>
             </span>
             <div className="flex items-center gap-1.5 sm:gap-2 font-mono tabular-nums">
               <span className="text-base sm:text-xl font-extrabold text-sky-400">{percentage}%</span>
@@ -283,7 +302,7 @@ export const HeroEloCard: React.FC<HeroEloCardProps> = ({
             <div className="relative h-12 w-full mt-1.5 select-none">
               {milestones.map((m) => {
                 const isPassed = currentElo >= m.elo;
-                const isTarget = !isPassed && currentElo >= m.elo - 100;
+                const isTarget = !isPassed && m.elo === firstUnpassedElo;
 
                 let transformStyle = 'translateX(-50%)';
                 if (m.pct <= 3) transformStyle = 'translateX(0%)';

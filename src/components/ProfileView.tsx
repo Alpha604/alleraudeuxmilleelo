@@ -17,6 +17,7 @@ import {
   Image as ImageIcon,
   Lock,
   MapPin,
+  Milestone,
   RotateCcw,
   Save,
   ShieldCheck,
@@ -36,6 +37,7 @@ import {
   GameMode,
   GoogleAccountRecord,
   PersonalEloAccount,
+  TrajectoryModel,
 } from '../types/chess';
 import {
   CHESS_AVATAR_PRESETS,
@@ -44,6 +46,7 @@ import {
   UserAvatar,
   validateAvatarInput,
 } from '../utils/avatarPresets';
+import { DEFAULT_MILESTONE_STEP, sanitizeMilestoneStep } from '../utils/eloEngine';
 
 interface ProfileViewProps {
   username: string;
@@ -63,7 +66,11 @@ interface ProfileViewProps {
     selectedMode: 'auto' | GameMode;
     startElo: number;
     targetElo: number;
+    startDate?: string;
     targetDate: string;
+    milestoneStep?: number;
+    trajectoryModel?: TrajectoryModel;
+    autoSyncMinutes?: number;
   }) => Promise<void>;
   onReopenOnboarding?: () => void;
   onUpdateOwnProfile?: (patch: {
@@ -108,8 +115,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   );
   const [goalStartDraft, setGoalStartDraft] = useState<number>(personalAccount?.startElo || 800);
   const [goalTargetDraft, setGoalTargetDraft] = useState<number>(personalAccount?.targetElo || 2000);
+  const [goalStartDateDraft, setGoalStartDateDraft] = useState<string>(
+    personalAccount?.startDate ? personalAccount.startDate.slice(0, 10) : ''
+  );
   const [goalDateDraft, setGoalDateDraft] = useState<string>(
     personalAccount?.targetDate ? personalAccount.targetDate.slice(0, 10) : ''
+  );
+  const [goalMilestoneStepDraft, setGoalMilestoneStepDraft] = useState<number>(
+    sanitizeMilestoneStep(personalAccount?.milestoneStep)
+  );
+  const [goalTrajectoryDraft, setGoalTrajectoryDraft] = useState<TrajectoryModel>(
+    personalAccount?.trajectoryModel || 'linear'
+  );
+  const [goalAutoSyncDraft, setGoalAutoSyncDraft] = useState<number>(
+    typeof personalAccount?.autoSyncMinutes === 'number' ? personalAccount.autoSyncMinutes : 10
   );
   const [isSavingGoals, setIsSavingGoals] = useState(false);
 
@@ -118,13 +137,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setGoalModeDraft(personalAccount.selectedMode);
     setGoalStartDraft(personalAccount.startElo);
     setGoalTargetDraft(personalAccount.targetElo);
+    setGoalStartDateDraft(personalAccount.startDate ? personalAccount.startDate.slice(0, 10) : '');
     setGoalDateDraft(personalAccount.targetDate.slice(0, 10));
+    setGoalMilestoneStepDraft(sanitizeMilestoneStep(personalAccount.milestoneStep));
+    setGoalTrajectoryDraft(personalAccount.trajectoryModel || 'linear');
+    setGoalAutoSyncDraft(
+      typeof personalAccount.autoSyncMinutes === 'number' ? personalAccount.autoSyncMinutes : 10
+    );
   }, [
     personalAccount?.uid,
     personalAccount?.selectedMode,
     personalAccount?.startElo,
     personalAccount?.targetElo,
+    personalAccount?.startDate,
     personalAccount?.targetDate,
+    personalAccount?.milestoneStep,
+    personalAccount?.trajectoryModel,
+    personalAccount?.autoSyncMinutes,
   ]);
 
   useEffect(() => {
@@ -326,7 +355,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 selectedMode: goalModeDraft,
                 startElo: Math.max(0, Math.min(4000, Number(goalStartDraft) || 0)),
                 targetElo: Math.max(100, Math.min(4000, Number(goalTargetDraft) || 2000)),
+                startDate: goalStartDateDraft || personalAccount.startDate,
                 targetDate: `${goalDateDraft}T23:59:59`,
+                milestoneStep: sanitizeMilestoneStep(goalMilestoneStepDraft),
+                trajectoryModel: goalTrajectoryDraft,
+                autoSyncMinutes: Math.max(0, Math.min(1440, Number(goalAutoSyncDraft) || 0)),
               });
             } finally {
               setIsSavingGoals(false);
@@ -350,7 +383,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             <div>
               <label className="block text-[11px] font-medium text-slate-300 mb-1">
                 Cadence suivie
@@ -394,6 +427,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
             <div>
               <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Date de début
+              </label>
+              <input
+                type="date"
+                value={goalStartDateDraft}
+                onChange={(e) => setGoalStartDateDraft(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-[#070a10] px-3 py-2 text-xs text-white focus:border-yellow-400 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
                 Échéance
               </label>
               <input
@@ -402,6 +449,81 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onChange={(e) => setGoalDateDraft(e.target.value)}
                 className="w-full rounded-xl border border-white/15 bg-[#070a10] px-3 py-2 text-xs text-white focus:border-yellow-400 focus:outline-none"
               />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Modèle de trajectoire
+              </label>
+              <select
+                value={goalTrajectoryDraft}
+                onChange={(e) => setGoalTrajectoryDraft(e.target.value as TrajectoryModel)}
+                className="w-full rounded-xl border border-white/15 bg-[#070a10] px-3 py-2 text-xs text-white focus:border-yellow-400 focus:outline-none"
+              >
+                <option value="linear">Linéaire (Recommandé)</option>
+                <option value="milestones">Paliers Mensuels</option>
+                <option value="custom">Personnalisé</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Synchronisation auto
+              </label>
+              <select
+                value={goalAutoSyncDraft}
+                onChange={(e) => setGoalAutoSyncDraft(Number(e.target.value))}
+                className="w-full rounded-xl border border-white/15 bg-[#070a10] px-3 py-2 text-xs text-white focus:border-yellow-400 focus:outline-none"
+              >
+                <option value={0}>Manuelle uniquement</option>
+                <option value={5}>Toutes les 5 min</option>
+                <option value={10}>Toutes les 10 min</option>
+                <option value={15}>Toutes les 15 min</option>
+                <option value={30}>Toutes les 30 min</option>
+                <option value={60}>Toutes les heures</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-white/10 bg-[#070a10] p-3.5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+                <Milestone className="h-3.5 w-3.5 text-sky-400" />
+                <span>Nombre de palier Elo (ex : 50 en 50, 100 en 100)</span>
+              </label>
+              <span className="text-[11px] font-mono font-bold text-sky-300 tabular-nums">
+                Tous les {sanitizeMilestoneStep(goalMilestoneStepDraft)} Elo
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[25, 50, 100, 150, 200, 250].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setGoalMilestoneStepDraft(preset)}
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-bold transition-colors cursor-pointer ${
+                    (goalMilestoneStepDraft || DEFAULT_MILESTONE_STEP) === preset
+                      ? 'bg-yellow-400 text-slate-950'
+                      : 'border border-white/10 bg-[#0b0f17] text-slate-300 hover:border-white/25'
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
+              <div className="flex items-center gap-1.5 ml-auto">
+                <span className="text-[11px] text-slate-400">Libre :</span>
+                <input
+                  type="number"
+                  min={10}
+                  max={1000}
+                  step={5}
+                  value={goalMilestoneStepDraft}
+                  onChange={(e) =>
+                    setGoalMilestoneStepDraft(
+                      Math.max(10, Math.min(1000, Number(e.target.value) || 100))
+                    )
+                  }
+                  className="w-20 rounded-lg border border-white/15 bg-[#0b0f17] px-2.5 py-1 text-xs font-mono text-white tabular-nums focus:border-yellow-400 focus:outline-none"
+                />
+              </div>
             </div>
           </div>
 

@@ -1287,8 +1287,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   )}
                 </div>
                 <p className="text-xs text-neutral-400">
-                  Bloque temporairement les nouvelles créations de comptes personnels (les espaces existants gardent leur accès). Chaque pseudo Chess.com reste lié à 1 seul compte Google sauf déliage via{' '}
-                  <strong className="text-neutral-200">Gérer → Journal Sync &amp; Objectif</strong>.
+                  Bloque temporairement les nouvelles créations de comptes personnels (les espaces existants gardent leur accès). Chaque pseudo Chess.com reste lié à 1 seul compte Google sauf déliage ou remplacement via{' '}
+                  <strong className="text-neutral-200">Gérer → Espace Elo &amp; Paramètres</strong>.
                 </p>
               </div>
 
