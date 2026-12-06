@@ -192,9 +192,15 @@ export interface GoogleAccountRecord {
   email: string;
   googleDisplayName: string;
   photoUrl: string;
+  customPhotoUrl: string;
   role: GoogleAccountRole;
   status: GoogleAccountStatus;
   statusReason: string;
+  suspendedUntil: number;
+  canEditProfile: boolean;
+  nameLocked: boolean;
+  avatarLocked: boolean;
+  forceDisconnectAt: number;
   customName: string;
   customTag: string;
   tagColor: GoogleAccountTagColor;

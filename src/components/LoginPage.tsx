@@ -31,6 +31,7 @@ import {
   setTotpEnrolled,
   syncTotpSecretToServer,
 } from '../utils/security';
+import { formatParisTimestamp, formatSuspensionRemaining } from '../utils/avatarPresets';
 import { normalizeSiteVersion } from '../utils/storage';
 import { BrandLogo } from './BrandLogo';
 import { TwoFactorUnlockLoader } from './SecurityModal';
@@ -48,6 +49,7 @@ export interface AccountRestrictionInfo {
   status: 'suspended' | 'blocked';
   reason?: string;
   customName?: string;
+  suspendedUntil?: number;
 }
 
 interface LoginPageProps {
@@ -83,6 +85,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [isUnlockComplete, setIsUnlockComplete] = useState(false);
   const [lockoutSeconds, setLockoutSeconds] = useState<number>(() => getTotpLockoutStatus().remainingSeconds);
   const [cooldownSeconds, setCooldownSeconds] = useState<number>(() => getA2fCooldownRemainingSeconds());
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const codeInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -104,6 +107,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     const syncTimers = () => {
       setLockoutSeconds(getTotpLockoutStatus().remainingSeconds);
       setCooldownSeconds(getA2fCooldownRemainingSeconds());
+      setNowTick(Date.now());
     };
     const onGlobalRevoked = () => syncTimers();
     window.addEventListener('roadto2000:a2f-global-revoked', onGlobalRevoked);
@@ -419,6 +423,24 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   <p className="text-xs sm:text-sm text-neutral-200 leading-relaxed">
                     Ce compte Google n&apos;est actuellement pas autorisé à accéder au tableau de bord.
                   </p>
+                  {accountRestriction.status === 'suspended' &&
+                    accountRestriction.suspendedUntil &&
+                    accountRestriction.suspendedUntil > 0 && (
+                      <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs space-y-1">
+                        <div className="flex items-center justify-between gap-2 text-amber-200 font-bold">
+                          <span>Fin prévue (heure de Paris)</span>
+                          <span className="font-mono text-white">
+                            {formatParisTimestamp(accountRestriction.suspendedUntil)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-amber-300/90">
+                          <span>Temps restant</span>
+                          <span className="font-mono font-bold tabular-nums">
+                            {formatSuspensionRemaining(accountRestriction.suspendedUntil, nowTick)}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   {accountRestriction.reason && (
                     <div className="rounded-xl border border-[#ef4444]/30 bg-black/40 px-3 py-2 text-xs text-rose-200">
                       <strong>Motif :</strong> {accountRestriction.reason}

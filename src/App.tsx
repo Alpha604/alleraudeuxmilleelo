@@ -28,7 +28,6 @@ import { Sidebar, SidebarDockConfig } from './components/Sidebar';
 import { SecurityModal } from './components/SecurityModal';
 import { SettingsView } from './components/SettingsView';
 import { SyncLog } from './components/SyncLog';
-import { TestRunner } from './components/TestRunner';
 import {
   AppSettings,
   AppTheme,
@@ -51,7 +50,9 @@ import {
   subscribeSecurityControlFirestore,
   triggerGlobalA2fRevocationFirestore,
   updateGoogleAccountAdminMeta,
+  updateOwnGoogleProfile,
 } from './utils/googleAccounts';
+import { isGoogleAccountSuspendedNow } from './utils/avatarPresets';
 import {
   FirebaseMirrorStatus,
   getFirebaseMirrorStatus,
@@ -174,6 +175,8 @@ export default function App() {
 
   const [currentGoogleAccount, setCurrentGoogleAccount] = useState<GoogleAccountRecord | null>(null);
   const [adminGoogleAccounts, setAdminGoogleAccounts] = useState<GoogleAccountRecord[]>([]);
+  const [restrictionNowTick, setRestrictionNowTick] = useState<number>(() => Date.now());
+  const googleSessionStartedAtRef = useRef<number>(Date.now());
   const [a2fCooldownSeconds, setA2fCooldownSeconds] = useState<number>(() =>
     getA2fCooldownRemainingSeconds()
   );
@@ -495,6 +498,9 @@ export default function App() {
         }
       }
 
+      if (googleAuthState.uid !== fbUser.uid) {
+        googleSessionStartedAtRef.current = Date.now();
+      }
       setGoogleAuthState({
         ready: true,
         signedIn: true,
@@ -553,7 +559,7 @@ export default function App() {
     };
   }, [settings.username]);
 
-  // Subscribe to current signed-in Google account doc (instant live enforcement of suspend/block)
+  // Subscribe to current signed-in Google account doc (instant live enforcement of suspend/block/forceDisconnect)
   useEffect(() => {
     if (!googleAuthState.signedIn || !googleAuthState.uid) {
       setCurrentGoogleAccount(null);
@@ -838,7 +844,7 @@ export default function App() {
       setMobileCloudMenuOpen(false);
       setA2fCooldownSeconds(getA2fCooldownRemainingSeconds() || 5);
       setCurrentTab((prev) =>
-        prev === 'settings' || prev === 'tests' || prev === 'admin' ? 'dashboard' : prev
+        prev === 'settings' || prev === 'admin' ? 'dashboard' : prev
       );
     };
 
@@ -1084,6 +1090,44 @@ export default function App() {
     [notifPrefs]
   );
 
+  // Enforce timed suspension auto-unlock tick & admin force-disconnect signal
+  useEffect(() => {
+    if (!googleAuthState.signedIn || googleAuthState.isOwner || !currentGoogleAccount) return;
+
+    if (
+      currentGoogleAccount.forceDisconnectAt > 0 &&
+      currentGoogleAccount.forceDisconnectAt > googleSessionStartedAtRef.current
+    ) {
+      googleSessionStartedAtRef.current = Date.now();
+      clearUserSession();
+      revokeAdminSession();
+      setUserSession(null);
+      signOutFirebase().catch(() => {});
+      showToast(
+        'Votre session a été déconnectée par l’administrateur.',
+        'warning',
+        'Session terminée'
+      );
+      return;
+    }
+
+    if (
+      currentGoogleAccount.status === 'suspended' &&
+      currentGoogleAccount.suspendedUntil > 0 &&
+      currentGoogleAccount.suspendedUntil > Date.now()
+    ) {
+      const id = setInterval(() => {
+        setRestrictionNowTick(Date.now());
+      }, 1000);
+      return () => clearInterval(id);
+    }
+  }, [
+    googleAuthState.signedIn,
+    googleAuthState.isOwner,
+    currentGoogleAccount,
+    showToast,
+  ]);
+
   const dismissToast = (id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
@@ -1273,7 +1317,6 @@ export default function App() {
         currentTab === 'history' ||
         currentTab === 'iframe' ||
         currentTab === 'settings' ||
-        currentTab === 'tests' ||
         currentTab === 'admin'
       ) {
         setCurrentTab('dashboard');
@@ -1285,10 +1328,10 @@ export default function App() {
       }
     } else if (
       isReadOnly &&
-      (currentTab === 'iframe' || currentTab === 'settings' || currentTab === 'tests' || currentTab === 'admin')
+      (currentTab === 'iframe' || currentTab === 'settings' || currentTab === 'admin')
     ) {
       setCurrentTab('dashboard');
-    } else if (isIframe && (currentTab === 'settings' || currentTab === 'tests' || currentTab === 'admin')) {
+    } else if (isIframe && (currentTab === 'settings' || currentTab === 'admin')) {
       setCurrentTab('dashboard');
     }
   }, [userSession?.isSpectator, googleAuthState.signedIn, googleAuthState.isOwner, isIframe, currentTab, showToast]);
@@ -1334,7 +1377,7 @@ export default function App() {
     setNetworkModalOpen(false);
     setFirebaseModalOpen(false);
     setMobileCloudMenuOpen(false);
-    if (currentTab === 'settings' || currentTab === 'tests' || currentTab === 'admin') {
+    if (currentTab === 'settings' || currentTab === 'admin') {
       setCurrentTab('dashboard');
     }
     showToast('Session administrateur verrouillée avec succès.', 'info');
@@ -1965,11 +2008,12 @@ export default function App() {
   const accountRestriction: AccountRestrictionInfo | null =
     !googleAuthState.isOwner &&
     currentGoogleAccount &&
-    (currentGoogleAccount.status === 'suspended' || currentGoogleAccount.status === 'blocked')
+    isGoogleAccountSuspendedNow(currentGoogleAccount, restrictionNowTick)
       ? {
-          status: currentGoogleAccount.status,
+          status: currentGoogleAccount.status === 'blocked' ? 'blocked' : 'suspended',
           reason: currentGoogleAccount.statusReason || undefined,
           customName: currentGoogleAccount.customName || undefined,
+          suspendedUntil: currentGoogleAccount.suspendedUntil || undefined,
         }
       : null;
 
@@ -2006,8 +2050,10 @@ export default function App() {
         displayName: googleAuthState.displayName,
         email: googleAuthState.email,
         photoUrl: googleAuthState.photoUrl,
+        customPhotoUrl: currentGoogleAccount?.customPhotoUrl || undefined,
         customName: currentGoogleAccount?.customName || undefined,
         customTag: currentGoogleAccount?.customTag || undefined,
+        canEditProfile: Boolean(currentGoogleAccount?.canEditProfile || googleAuthState.isOwner),
       }
     : null;
   const effectiveSessionExpiresAt = userSession?.expiresAt ?? Date.now() + USER_SESSION_DURATION_MS;
@@ -2368,15 +2414,6 @@ export default function App() {
           />
         )}
 
-        {/* TAB 5: TESTS (Protected by 2FA, hidden in iframe & read-only) */}
-        {currentTab === 'tests' && !isIframe && googleAuthState.isOwner && (
-          <TestRunner
-            isAdmin={isAdmin}
-            isIframe={isIframe}
-            onOpenSecurityModal={handleOpenSecurityModal}
-          />
-        )}
-
         {/* TAB 6: IFRAME GUIDE */}
         {currentTab === 'iframe' && googleAuthState.isOwner && <IframeEmbedGuide />}
 
@@ -2411,7 +2448,7 @@ export default function App() {
           />
         )}
 
-        {/* TAB 8: PROFILE VIEW (On-site screen with player banner, big avatar photo, and stats) */}
+        {/* TAB 8: PROFILE VIEW (User self-customization + player banner & Chess.com stats) */}
         {currentTab === 'profile' && (
           <ProfileView
             username={settings.username}
@@ -2419,7 +2456,16 @@ export default function App() {
             stats={stats}
             settings={settings}
             isAdmin={isAdmin && googleAuthState.isOwner}
+            isOwner={googleAuthState.isOwner}
+            isReadOnlyViewer={isReadOnlyViewer}
             isSpectator={isSpectator}
+            currentGoogleAccount={currentGoogleAccount}
+            onUpdateOwnProfile={
+              googleAuthState.uid
+                ? (patch) => updateOwnGoogleProfile(googleAuthState.uid!, patch)
+                : undefined
+            }
+            onShowMessage={showToast}
             onBackToDashboard={() => setCurrentTab('dashboard')}
           />
         )}
@@ -2454,7 +2500,7 @@ export default function App() {
         onDismiss={dismissToast}
         onOpenCenter={() => setNotificationCenterOpen(true)}
         onNavigateTab={(tab) => {
-          if (!isAdmin && (tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+          if (!isAdmin && (tab === 'settings' || tab === 'admin')) {
             handleOpenSecurityModal(
               tab === 'admin' ? 'Panel Administrateur' : 'Paramètres',
               () => setCurrentTab(tab)
@@ -2477,7 +2523,7 @@ export default function App() {
         onDeleteOne={handleDeleteOneNotification}
         onClearAll={handleClearAllNotifications}
         onNavigateTab={(tab) => {
-          if (!isAdmin && (tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+          if (!isAdmin && (tab === 'settings' || tab === 'admin')) {
             handleOpenSecurityModal(
               tab === 'admin' ? 'Panel Administrateur' : 'Paramètres',
               () => setCurrentTab(tab)

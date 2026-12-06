@@ -863,3 +863,79 @@ export async function deleteVisitorRecord(
   }
   return { success: false, error: fsError || expressError || 'Serveur indisponible' };
 }
+
+export async function blockIpAddressDirect(params: {
+  ip: string;
+  reason?: string;
+  visitor?: VisitorRecord;
+}): Promise<{ success: boolean; error?: string }> {
+  const cleanIp = (params.ip || '').trim();
+  if (!isUsefulPublicIp(cleanIp)) {
+    return { success: false, error: 'Adresse IP publique invalide ou inconnue.' };
+  }
+  const cleanReason =
+    (params.reason || '').trim().slice(0, 160) || 'Adresse IP bloquée par l’administrateur.';
+
+  if (params.visitor) {
+    return blockVisitor({
+      visitorId: params.visitor.visitorId,
+      blockIp: true,
+      reason: cleanReason,
+      visitor: params.visitor,
+    });
+  }
+
+  try {
+    await waitForFirebaseAuthReady();
+    const isOwner = await isAuthorizedOwnerUser(auth.currentUser);
+    if (!isOwner || !auth.currentUser) {
+      return { success: false, error: 'Authentification Google Propriétaire requise.' };
+    }
+    const ipHash = await sha256Hex(cleanIp);
+    const now = Date.now();
+    await setDoc(doc(db, 'blockedIpHashes', ipHash), {
+      ipHash,
+      active: true,
+      reason: cleanReason,
+      blockedAt: now,
+      updatedByUid: auth.currentUser.uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Erreur lors du blocage IP.' };
+  }
+}
+
+export async function unblockIpAddressDirect(params: {
+  ip: string;
+  visitor?: VisitorRecord;
+}): Promise<{ success: boolean; error?: string }> {
+  const cleanIp = (params.ip || '').trim();
+  if (!isUsefulPublicIp(cleanIp)) {
+    return { success: false, error: 'Adresse IP invalide.' };
+  }
+
+  if (params.visitor) {
+    return unblockVisitor({
+      visitorId: params.visitor.visitorId,
+      unblockIp: true,
+      visitor: params.visitor,
+    });
+  }
+
+  try {
+    await waitForFirebaseAuthReady();
+    const isOwner = await isAuthorizedOwnerUser(auth.currentUser);
+    if (!isOwner) {
+      return { success: false, error: 'Authentification Google Propriétaire requise.' };
+    }
+    const ipHash = await sha256Hex(cleanIp);
+    await deleteDoc(doc(db, 'blockedIpHashes', ipHash)).catch(() => {});
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Erreur lors du déblocage IP.' };
+  }
+}
+

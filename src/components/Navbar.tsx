@@ -9,7 +9,6 @@ import {
   BarChart2,
   Bell,
   Calendar,
-  CheckCircle2,
   Cloud,
   Code2,
   Database,
@@ -29,17 +28,20 @@ import {
   JsonBinSyncState,
 } from '../utils/cloudSync';
 import { FirebaseIndicatorStatus } from '../utils/syncDiagnostics';
+import { resolveEffectiveAccountAvatar, resolveEffectiveAccountName, UserAvatar } from '../utils/avatarPresets';
 import { BrandLogo } from './BrandLogo';
 import { UserDropdown } from './UserDropdown';
 
-export type NavTab = 'dashboard' | 'charts' | 'calendar' | 'history' | 'tests' | 'iframe' | 'settings' | 'profile' | 'admin';
+export type NavTab = 'dashboard' | 'charts' | 'calendar' | 'history' | 'iframe' | 'settings' | 'profile' | 'admin';
 
 interface NavbarGoogleUserInfo {
   displayName?: string | null;
   email?: string | null;
   photoUrl?: string | null;
+  customPhotoUrl?: string | null;
   customName?: string;
   customTag?: string;
+  canEditProfile?: boolean;
 }
 
 interface NavbarProps {
@@ -112,23 +114,19 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const handleTabClick = (tab: NavTab) => {
-    if (isSpectator && (tab === 'history' || tab === 'iframe' || tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+    if (isSpectator && (tab === 'history' || tab === 'iframe' || tab === 'settings' || tab === 'admin')) {
       return;
     }
-    if (isReadOnlyViewer && (tab === 'iframe' || tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+    if (isReadOnlyViewer && (tab === 'iframe' || tab === 'settings' || tab === 'admin')) {
       return;
     }
-    if (isIframe && (tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+    if (isIframe && (tab === 'settings' || tab === 'admin')) {
       return;
     }
-    if (!isAdmin && (tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+    if (!isAdmin && (tab === 'settings' || tab === 'admin')) {
       if (!hasAdminAccess) return;
       onOpenSecurityModal(
-        tab === 'settings'
-          ? 'Paramètres du projet'
-          : tab === 'admin'
-          ? 'Panel Administrateur'
-          : 'Suite de tests',
+        tab === 'settings' ? 'Paramètres du projet' : 'Panel Administrateur',
         () => onSelectTab(tab)
       );
       return;
@@ -148,7 +146,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     { key: 'charts', label: 'Graphique', icon: <BarChart2 className="h-4 w-4" /> },
     { key: 'calendar', label: 'Calendrier', icon: <Calendar className="h-4 w-4" /> },
     ...(!isSpectator ? [{ key: 'history' as NavTab, label: 'Journal Syncs', icon: <RefreshCw className="h-4 w-4" /> }] : []),
-    ...(canAccessAdminTabs ? [{ key: 'tests' as NavTab, label: 'Tests', icon: <CheckCircle2 className="h-4 w-4" />, protected: true }] : []),
     ...(!isSpectator && !isReadOnlyViewer ? [{ key: 'iframe' as NavTab, label: 'Iframe', icon: <Code2 className="h-4 w-4" /> }] : []),
     ...(canAccessAdminTabs ? [{ key: 'settings' as NavTab, label: 'Paramètres', icon: <Settings className="h-4 w-4" />, protected: true }] : []),
     ...(canAccessAdminTabs
@@ -415,20 +412,21 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="flex items-center pl-1 sm:pl-2 border-l border-neutral-800 sm:border-white/[0.1] hover:opacity-90 transition-all active:scale-95"
               title={`Menu du compte : @${username}`}
             >
-              {(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar ? (
-                <img
-                  src={(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar}
-                  alt={profile?.name || username}
-                  referrerPolicy="no-referrer"
-                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-full border border-[#facc15] sm:border-white/25 object-cover shadow-[0_0_10px_rgba(250,204,21,0.2)] shrink-0"
-                />
-              ) : (
-                <div
-                  className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-[#facc15] sm:border-white/25 bg-neutral-900 sm:bg-white/[0.06] text-xs font-black text-[#facc15] sm:text-[#fde047] shrink-0"
-                >
-                  {username.substring(0, 2).toUpperCase()}
-                </div>
-              )}
+              <UserAvatar
+                photoUrl={
+                  isReadOnlyViewer
+                    ? resolveEffectiveAccountAvatar(googleUserInfo) || profile?.avatar
+                    : googleUserInfo?.customPhotoUrl || profile?.avatar
+                }
+                name={
+                  isReadOnlyViewer
+                    ? resolveEffectiveAccountName(googleUserInfo)
+                    : googleUserInfo?.customName || profile?.name || username
+                }
+                size="sm"
+                rounded="full"
+                borderClassName="border border-[#facc15] sm:border-white/25 shadow-[0_0_10px_rgba(250,204,21,0.2)]"
+              />
             </button>
 
             <div className="hidden sm:block">

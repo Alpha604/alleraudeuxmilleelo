@@ -8,20 +8,40 @@ import {
   ArrowLeft,
   Award,
   Calendar,
+  Check,
+  CheckCircle2,
   Crown,
   ExternalLink,
   Flame,
   Globe,
+  Image as ImageIcon,
+  Lock,
   MapPin,
+  RotateCcw,
+  Save,
   ShieldCheck,
+  Sparkles,
   Swords,
   Target,
   Trophy,
+  UserCheck,
   Users,
   X,
   ZoomIn,
 } from 'lucide-react';
-import { AppSettings, ChessComProfileResponse, ChessComStatsResponse } from '../types/chess';
+import {
+  AppSettings,
+  ChessComProfileResponse,
+  ChessComStatsResponse,
+  GoogleAccountRecord,
+} from '../types/chess';
+import {
+  CHESS_AVATAR_PRESETS,
+  resolveEffectiveAccountAvatar,
+  resolveEffectiveAccountName,
+  UserAvatar,
+  validateAvatarInput,
+} from '../utils/avatarPresets';
 
 interface ProfileViewProps {
   username: string;
@@ -29,7 +49,15 @@ interface ProfileViewProps {
   stats?: ChessComStatsResponse | null;
   settings: AppSettings;
   isAdmin: boolean;
+  isOwner?: boolean;
+  isReadOnlyViewer?: boolean;
   isSpectator?: boolean;
+  currentGoogleAccount?: GoogleAccountRecord | null;
+  onUpdateOwnProfile?: (patch: {
+    customName?: string;
+    customPhotoUrl?: string;
+  }) => Promise<{ success: boolean; error?: string }>;
+  onShowMessage?: (msg: string, type?: 'success' | 'warning' | 'info', title?: string) => void;
   onBackToDashboard: () => void;
 }
 
@@ -38,12 +66,32 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   profile,
   stats,
   settings,
-  isAdmin,
+  isOwner = false,
+  isReadOnlyViewer = false,
   isSpectator,
+  currentGoogleAccount = null,
+  onUpdateOwnProfile,
+  onShowMessage,
   onBackToDashboard,
 }) => {
   const isAlphaRomeo = username.toLowerCase() === 'alpharomeo1500';
   const [showAvatarLightbox, setShowAvatarLightbox] = useState(false);
+  const [draftName, setDraftName] = useState<string>(currentGoogleAccount?.customName || '');
+  const [draftPhotoUrl, setDraftPhotoUrl] = useState<string>(
+    currentGoogleAccount?.customPhotoUrl || ''
+  );
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [profileFormError, setProfileFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraftName(currentGoogleAccount?.customName || '');
+    setDraftPhotoUrl(currentGoogleAccount?.customPhotoUrl || '');
+    setProfileFormError(null);
+  }, [
+    currentGoogleAccount?.uid,
+    currentGoogleAccount?.customName,
+    currentGoogleAccount?.customPhotoUrl,
+  ]);
 
   useEffect(() => {
     if (!showAvatarLightbox) return;
@@ -218,6 +266,251 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <ExternalLink className="h-4 w-4" />
         </a>
       </div>
+
+      {/* Connected Google User Personalization Card */}
+      {currentGoogleAccount && onUpdateOwnProfile && (
+        (() => {
+          const isValidated = isOwner || currentGoogleAccount.canEditProfile;
+          const canEditName = isValidated && (isOwner || !currentGoogleAccount.nameLocked);
+          const canEditAvatar = isValidated && (isOwner || !currentGoogleAccount.avatarLocked);
+          const effectivePreviewAvatar = draftPhotoUrl.trim() || currentGoogleAccount.photoUrl || '';
+          const effectivePreviewName =
+            draftName.trim() || resolveEffectiveAccountName(currentGoogleAccount);
+          const hasChanges =
+            draftName.trim() !== (currentGoogleAccount.customName || '').trim() ||
+            draftPhotoUrl.trim() !== (currentGoogleAccount.customPhotoUrl || '').trim();
+
+          const handleSaveOwnProfile = async (e: React.FormEvent) => {
+            e.preventDefault();
+            setProfileFormError(null);
+            if (!isValidated) return;
+
+            const avatarCheck = validateAvatarInput(draftPhotoUrl);
+            if (canEditAvatar && !avatarCheck.valid) {
+              setProfileFormError(avatarCheck.error || 'Avatar invalide.');
+              return;
+            }
+
+            setIsSavingProfile(true);
+            try {
+              const res = await onUpdateOwnProfile({
+                ...(canEditName ? { customName: draftName.trim() } : {}),
+                ...(canEditAvatar ? { customPhotoUrl: avatarCheck.cleaned } : {}),
+              });
+              if (!res.success) {
+                setProfileFormError(res.error || 'Échec de l’enregistrement.');
+                onShowMessage?.(res.error || 'Échec de l’enregistrement.', 'warning', 'Profil');
+              } else {
+                onShowMessage?.(
+                  'Votre profil personnalisé a été enregistré et synchronisé.',
+                  'success',
+                  'Profil mis à jour'
+                );
+              }
+            } finally {
+              setIsSavingProfile(false);
+            }
+          };
+
+          return (
+            <section className="rounded-3xl border border-white/[0.08] bg-[#0b0f17] p-5 sm:p-6 shadow-xl space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <UserAvatar
+                    photoUrl={effectivePreviewAvatar}
+                    name={effectivePreviewName}
+                    size="lg"
+                    rounded="2xl"
+                    borderClassName="border-2 border-[#facc15]/60"
+                  />
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base sm:text-lg font-extrabold text-white truncate">
+                        {effectivePreviewName}
+                      </h2>
+                      {currentGoogleAccount.customTag && (
+                        <span className="px-2 py-0.5 rounded-lg bg-[#facc15]/15 border border-[#facc15]/35 text-[#fde047] text-[10px] font-bold">
+                          {currentGoogleAccount.customTag}
+                        </span>
+                      )}
+                      {isOwner ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[10px] font-bold">
+                          <ShieldCheck className="h-3 w-3" />
+                          Propriétaire
+                        </span>
+                      ) : isValidated ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[10px] font-bold">
+                          <UserCheck className="h-3 w-3" />
+                          Profil validé
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-slate-500/15 border border-slate-500/35 text-slate-300 text-[10px] font-bold">
+                          <Lock className="h-3 w-3" />
+                          Validation admin requise
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs font-mono text-slate-400 truncate">
+                      {currentGoogleAccount.email}
+                      {isReadOnlyViewer ? ' · Consultation lecture seule' : ''}
+                    </p>
+                  </div>
+                </div>
+
+                {!isValidated && (
+                  <div className="rounded-2xl border border-sky-500/25 bg-sky-500/10 px-3.5 py-2.5 text-xs text-sky-200 max-w-md">
+                    Votre compte doit être <strong>validé par l&apos;administrateur</strong> avant de pouvoir modifier votre pseudo ou votre photo de profil.
+                  </div>
+                )}
+              </div>
+
+              {isValidated && (
+                <form onSubmit={handleSaveOwnProfile} className="space-y-5">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    {/* Pseudo editor */}
+                    <div className="rounded-2xl border border-white/[0.07] bg-[#070a10] p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                          Mon Pseudo affiché
+                        </label>
+                        {!isOwner && currentGoogleAccount.nameLocked && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-500/15 border border-red-500/30 text-red-300 text-[10px] font-bold">
+                            <Lock className="h-3 w-3" />
+                            Bloqué par l&apos;admin
+                          </span>
+                        )}
+                      </div>
+
+                      <input
+                        type="text"
+                        value={draftName}
+                        onChange={(e) => {
+                          setDraftName(e.target.value);
+                          setProfileFormError(null);
+                        }}
+                        disabled={!canEditName}
+                        maxLength={80}
+                        placeholder={currentGoogleAccount.googleDisplayName || 'Votre pseudo sur le site'}
+                        className="w-full rounded-xl border border-white/[0.1] bg-[#0c111b] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#facc15]/60 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                      />
+
+                      <div className="flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Nom Google d&apos;origine : {currentGoogleAccount.googleDisplayName || '—'}</span>
+                        <span className="font-mono">{draftName.length}/80</span>
+                      </div>
+                    </div>
+
+                    {/* Photo / PDP editor */}
+                    <div className="rounded-2xl border border-white/[0.07] bg-[#070a10] p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                          <ImageIcon className="h-3.5 w-3.5 text-[#facc15]" />
+                          <span>Photo de profil (PDP)</span>
+                        </label>
+                        {!isOwner && currentGoogleAccount.avatarLocked ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-500/15 border border-red-500/30 text-red-300 text-[10px] font-bold">
+                            <Lock className="h-3 w-3" />
+                            Bloquée par l&apos;admin
+                          </span>
+                        ) : (
+                          draftPhotoUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setDraftPhotoUrl('')}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-300 hover:text-white"
+                            >
+                              <RotateCcw className="h-3 w-3" />
+                              <span>Photo Google</span>
+                            </button>
+                          )
+                        )}
+                      </div>
+
+                      <input
+                        type="url"
+                        value={draftPhotoUrl.startsWith('preset:') ? '' : draftPhotoUrl}
+                        onChange={(e) => {
+                          setDraftPhotoUrl(e.target.value);
+                          setProfileFormError(null);
+                        }}
+                        disabled={!canEditAvatar}
+                        maxLength={500}
+                        placeholder="https://... (ou choisissez un avatar ci-dessous)"
+                        className="w-full rounded-xl border border-white/[0.1] bg-[#0c111b] px-3.5 py-2.5 text-xs font-mono text-white placeholder:text-slate-500 focus:border-[#facc15]/60 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                      />
+
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1">
+                          <Sparkles className="h-3 w-3 text-[#facc15]" />
+                          <span>Avatars Échecs prédéfinis :</span>
+                        </span>
+                        <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                          {CHESS_AVATAR_PRESETS.map((preset) => {
+                            const selected = draftPhotoUrl === preset.id;
+                            return (
+                              <button
+                                key={preset.id}
+                                type="button"
+                                disabled={!canEditAvatar}
+                                onClick={() => {
+                                  setDraftPhotoUrl(selected ? '' : preset.id);
+                                  setProfileFormError(null);
+                                }}
+                                title={preset.label}
+                                className={`relative flex items-center justify-center p-1.5 rounded-xl border transition-all disabled:opacity-45 disabled:cursor-not-allowed ${
+                                  selected
+                                    ? 'border-[#facc15] bg-[#facc15]/15 ring-2 ring-[#facc15]/30'
+                                    : 'border-white/[0.08] bg-white/[0.02] hover:border-white/25'
+                                }`}
+                              >
+                                <UserAvatar photoUrl={preset.id} name={preset.label} size="sm" rounded="xl" />
+                                {selected && (
+                                  <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-[#facc15] text-black flex items-center justify-center">
+                                    <Check className="h-2.5 w-2.5 stroke-[3]" />
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {profileFormError && (
+                    <div className="rounded-xl border border-[#ef4444]/40 bg-[#ef4444]/10 px-3.5 py-2.5 text-xs text-rose-200">
+                      {profileFormError}
+                    </div>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                    <span className="text-[11px] text-slate-400">
+                      Visible en direct dans votre barre de navigation et votre fiche.
+                    </span>
+                    <button
+                      type="submit"
+                      disabled={isSavingProfile || (!hasChanges && !isSavingProfile) || (!canEditName && !canEditAvatar)}
+                      className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs font-extrabold transition-all active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
+                    >
+                      {isSavingProfile ? (
+                        <>
+                          <span className="h-3.5 w-3.5 rounded-full border-2 border-black border-t-transparent animate-spin" />
+                          <span>Enregistrement...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Save className="h-3.5 w-3.5" />
+                          <span>Enregistrer mon profil</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </section>
+          );
+        })()
+      )}
 
       {/* Hero Profile Banner */}
       <div className="relative rounded-3xl border border-white/[0.08] bg-[#0e131d] overflow-hidden">

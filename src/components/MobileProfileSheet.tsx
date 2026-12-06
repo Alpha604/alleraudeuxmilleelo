@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { ChessComProfileResponse, ChessComStatsResponse } from '../types/chess';
+import { resolveEffectiveAccountAvatar, resolveEffectiveAccountName, UserAvatar } from '../utils/avatarPresets';
 import { NavTab } from './Navbar';
 import { triggerNotificationHaptic } from '../utils/notifications';
 
@@ -24,8 +25,10 @@ interface MobileGoogleUserInfo {
   displayName?: string | null;
   email?: string | null;
   photoUrl?: string | null;
+  customPhotoUrl?: string | null;
   customName?: string;
   customTag?: string;
+  canEditProfile?: boolean;
 }
 
 interface MobileProfileSheetProps {
@@ -297,10 +300,10 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
 
   const navigateAndClose = (tab: NavTab) => {
     triggerNotificationHaptic('tap');
-    if (isReadOnlyViewer && (tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+    if (isReadOnlyViewer && (tab === 'settings' || tab === 'admin')) {
       return;
     }
-    if (!isAdmin && (tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+    if (!isAdmin && (tab === 'settings' || tab === 'admin')) {
       if (onOpenSecurityModal) {
         onOpenSecurityModal('Accès Paramètres', () => onSelectTab(tab));
       }
@@ -326,9 +329,11 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
     : `translate3d(0, ${dragY}px, 0)`;
 
   const headerName = isReadOnlyViewer
-    ? googleUserInfo?.customName || googleUserInfo?.displayName || profile?.name || username
-    : profile?.name || username;
-  const headerAvatar = (isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar;
+    ? resolveEffectiveAccountName(googleUserInfo)
+    : googleUserInfo?.customName || profile?.name || username;
+  const headerAvatar = isReadOnlyViewer
+    ? resolveEffectiveAccountAvatar(googleUserInfo) || profile?.avatar
+    : googleUserInfo?.customPhotoUrl || profile?.avatar;
 
   return (
     <div
@@ -370,18 +375,13 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
           {/* Profile Header Row */}
           <div className="relative z-10 flex items-center justify-between gap-3 px-5 pt-2 pb-4">
             <div className="flex items-center gap-3.5 min-w-0">
-              {headerAvatar ? (
-                <img
-                  src={headerAvatar}
-                  alt={headerName}
-                  referrerPolicy="no-referrer"
-                  className="h-12 w-12 rounded-2xl border-2 border-[#facc15] object-cover shadow-[0_0_15px_rgba(250,204,21,0.3)] shrink-0"
-                />
-              ) : (
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-[#facc15] bg-neutral-900 text-sm font-black text-[#facc15] shrink-0">
-                  {headerName.substring(0, 2).toUpperCase()}
-                </div>
-              )}
+              <UserAvatar
+                photoUrl={headerAvatar}
+                name={headerName}
+                size="lg"
+                rounded="2xl"
+                borderClassName="border-2 border-[#facc15] shadow-[0_0_15px_rgba(250,204,21,0.3)]"
+              />
 
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -468,8 +468,12 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
                   <User className="h-4 w-4" />
                 </div>
                 <div className="text-left">
-                  <div className="text-xs font-bold text-white">Page Profil Complète</div>
-                  <div className="text-[11px] text-neutral-400">Bannière & statistiques Chess.com</div>
+                  <div className="text-xs font-bold text-white">
+                    {googleUserInfo?.canEditProfile ? 'Mon Profil & Personnalisation' : 'Page Profil Complète'}
+                  </div>
+                  <div className="text-[11px] text-neutral-400">
+                    {googleUserInfo?.canEditProfile ? 'Pseudo, photo & stats Chess.com' : 'Bannière & statistiques Chess.com'}
+                  </div>
                 </div>
               </div>
               <ChevronRight className="h-4 w-4 text-neutral-400" />

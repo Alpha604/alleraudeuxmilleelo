@@ -30,7 +30,7 @@ interface MobileLiquidGlassDockProps {
   onOpenMoreSheet: () => void;
 }
 
-const MORE_SUB_TABS: NavTab[] = ['admin', 'settings', 'profile', 'tests', 'iframe'];
+const MORE_SUB_TABS: NavTab[] = ['admin', 'settings', 'profile', 'iframe'];
 
 export const MobileLiquidGlassDock: React.FC<MobileLiquidGlassDockProps> = ({
   currentTab,

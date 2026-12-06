@@ -639,6 +639,11 @@
           "type": "string",
           "maxLength": 320
         },
+        "customPhotoUrl": {
+          "type": "string",
+          "description": "Custom HTTPS photo URL or preset avatar ID chosen by validated user or admin.",
+          "maxLength": 500
+        },
         "role": {
           "type": "string",
           "enum": ["owner", "viewer"]
@@ -650,6 +655,26 @@
         "statusReason": {
           "type": "string",
           "maxLength": 200
+        },
+        "suspendedUntil": {
+          "type": "number",
+          "description": "Epoch ms timestamp for timed suspension expiry (0 = indefinite)."
+        },
+        "canEditProfile": {
+          "type": "boolean",
+          "description": "Whether the account is validated by admin to customize pseudo/avatar."
+        },
+        "nameLocked": {
+          "type": "boolean",
+          "description": "Prevents user from modifying customName when true."
+        },
+        "avatarLocked": {
+          "type": "boolean",
+          "description": "Prevents user from modifying customPhotoUrl when true."
+        },
+        "forceDisconnectAt": {
+          "type": "number",
+          "description": "Epoch ms timestamp forcing client session sign-out."
         },
         "customName": {
           "type": "string",

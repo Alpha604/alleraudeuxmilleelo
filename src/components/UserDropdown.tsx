@@ -16,14 +16,17 @@ import {
   User,
 } from 'lucide-react';
 import { ChessComProfileResponse, ChessComStatsResponse } from '../types/chess';
+import { resolveEffectiveAccountAvatar, resolveEffectiveAccountName, UserAvatar } from '../utils/avatarPresets';
 import { NavTab } from './Navbar';
 
 interface DropdownGoogleUserInfo {
   displayName?: string | null;
   email?: string | null;
   photoUrl?: string | null;
+  customPhotoUrl?: string | null;
   customName?: string;
   customTag?: string;
+  canEditProfile?: boolean;
 }
 
 interface UserDropdownProps {
@@ -204,12 +207,8 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
   // 1B. STRICT READ-ONLY GOOGLE VIEWER DROPDOWN (NO 2FA / NO SETTINGS)
   // ========================================================
   if (isReadOnlyViewer) {
-    const displayLabel =
-      googleUserInfo?.customName ||
-      googleUserInfo?.displayName ||
-      googleUserInfo?.email ||
-      'Visiteur Google';
-    const avatarUrl = googleUserInfo?.photoUrl || profile?.avatar;
+    const displayLabel = resolveEffectiveAccountName(googleUserInfo);
+    const avatarUrl = resolveEffectiveAccountAvatar(googleUserInfo) || profile?.avatar;
 
     return (
       <div
@@ -219,18 +218,13 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
       >
         <div className="relative p-4 border-b border-white/[0.1] bg-white/[0.03]">
           <div className="flex items-center gap-3">
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={displayLabel}
-                referrerPolicy="no-referrer"
-                className="h-11 w-11 rounded-2xl border border-sky-400/60 object-cover shrink-0 shadow-md"
-              />
-            ) : (
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-sky-400/60 bg-white/[0.08] text-xs font-black text-sky-300 shrink-0">
-                {displayLabel.substring(0, 2).toUpperCase()}
-              </div>
-            )}
+            <UserAvatar
+              photoUrl={avatarUrl}
+              name={displayLabel}
+              size="lg"
+              rounded="2xl"
+              borderClassName="border border-sky-400/60 shadow-md"
+            />
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -264,7 +258,9 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
           >
             <div className="flex items-center gap-2.5">
               <User className="h-4 w-4 text-[#fde047]" />
-              <span className="font-bold">Profil du Joueur</span>
+              <span className="font-bold">
+                {googleUserInfo?.canEditProfile ? 'Mon Profil (Personnaliser)' : 'Profil du Joueur'}
+              </span>
             </div>
             <ArrowRight className="h-3.5 w-3.5 text-neutral-400" />
           </button>

@@ -28,6 +28,7 @@ import {
   GoogleAccountTagColor,
   SecurityControlState,
 } from '../types/chess';
+import { validateAvatarInput } from './avatarPresets';
 import {
   A2F_REVOKE_COOLDOWN_MS,
   applyGlobalA2fState,
@@ -82,14 +83,21 @@ function mapFirestoreGoogleAccount(id: string, d: Record<string, any>): GoogleAc
   const now = Date.now();
   const lastSeenAt = typeof d.lastSeenAt === 'number' ? d.lastSeenAt : 0;
   const firstSeenAt = typeof d.firstSeenAt === 'number' ? d.firstSeenAt : lastSeenAt;
+  const role = normalizeRole(d.role);
   return {
     uid: typeof d.uid === 'string' && d.uid ? d.uid : id,
     email: typeof d.email === 'string' ? d.email : '',
     googleDisplayName: typeof d.googleDisplayName === 'string' ? d.googleDisplayName : '',
     photoUrl: typeof d.photoUrl === 'string' ? d.photoUrl : '',
-    role: normalizeRole(d.role),
+    customPhotoUrl: typeof d.customPhotoUrl === 'string' ? d.customPhotoUrl : '',
+    role,
     status: normalizeStatus(d.status),
     statusReason: typeof d.statusReason === 'string' ? d.statusReason : '',
+    suspendedUntil: typeof d.suspendedUntil === 'number' && d.suspendedUntil >= 0 ? d.suspendedUntil : 0,
+    canEditProfile: typeof d.canEditProfile === 'boolean' ? d.canEditProfile : role === 'owner',
+    nameLocked: Boolean(d.nameLocked),
+    avatarLocked: Boolean(d.avatarLocked),
+    forceDisconnectAt: typeof d.forceDisconnectAt === 'number' && d.forceDisconnectAt >= 0 ? d.forceDisconnectAt : 0,
     customName: typeof d.customName === 'string' ? d.customName : '',
     customTag: typeof d.customTag === 'string' ? d.customTag : '',
     tagColor: normalizeTagColor(d.tagColor),
@@ -142,9 +150,15 @@ export async function recordGoogleAccountConnection(params: {
         email: cleanEmail,
         googleDisplayName: cleanDisplayName,
         photoUrl: cleanPhotoUrl,
+        customPhotoUrl: '',
         role: (isOwner ? 'owner' : 'viewer') as GoogleAccountRole,
         status: 'active' as GoogleAccountStatus,
         statusReason: '',
+        suspendedUntil: 0,
+        canEditProfile: isOwner,
+        nameLocked: false,
+        avatarLocked: false,
+        forceDisconnectAt: 0,
         customName: isOwner ? 'Propriétaire Admin' : '',
         customTag: isOwner ? 'Admin' : '',
         tagColor: (isOwner ? 'gold' : 'neutral') as GoogleAccountTagColor,
@@ -162,11 +176,12 @@ export async function recordGoogleAccountConnection(params: {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
-      // Non-owner creation rules require empty custom fields
+      // Non-owner creation rules require empty/default restricted fields
       if (!isOwner) {
         payload.customName = '';
         payload.customTag = '';
         payload.tagColor = 'neutral';
+        payload.canEditProfile = false;
       }
       await setDoc(ref, payload);
       return mapFirestoreGoogleAccount(user.uid, payload);
@@ -208,6 +223,7 @@ export async function recordGoogleAccountConnection(params: {
     };
     if (isOwner && existing.role !== 'owner') {
       updatePayload.role = 'owner';
+      updatePayload.canEditProfile = true;
     }
 
     await updateDoc(ref, updatePayload);
@@ -283,16 +299,24 @@ export function subscribeAllGoogleAccountsFirestore(params: {
   };
 }
 
+export interface GoogleAccountAdminPatch {
+  customName?: string;
+  customPhotoUrl?: string;
+  customTag?: string;
+  tagColor?: GoogleAccountTagColor;
+  adminNote?: string;
+  status?: GoogleAccountStatus;
+  statusReason?: string;
+  suspendedUntil?: number;
+  canEditProfile?: boolean;
+  nameLocked?: boolean;
+  avatarLocked?: boolean;
+  forceDisconnectAt?: number;
+}
+
 export async function updateGoogleAccountAdminMeta(
   uid: string,
-  patch: {
-    customName?: string;
-    customTag?: string;
-    tagColor?: GoogleAccountTagColor;
-    adminNote?: string;
-    status?: GoogleAccountStatus;
-    statusReason?: string;
-  }
+  patch: GoogleAccountAdminPatch
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await waitForFirebaseAuthReady();
@@ -317,6 +341,13 @@ export async function updateGoogleAccountAdminMeta(
     if (patch.customName !== undefined) {
       updatePayload.customName = sanitizeText(patch.customName, 80);
     }
+    if (patch.customPhotoUrl !== undefined) {
+      const check = validateAvatarInput(patch.customPhotoUrl);
+      if (!check.valid) {
+        return { success: false, error: check.error || 'Avatar invalide.' };
+      }
+      updatePayload.customPhotoUrl = check.cleaned;
+    }
     if (patch.customTag !== undefined) {
       updatePayload.customTag = sanitizeText(patch.customTag, 40);
     }
@@ -326,20 +357,124 @@ export async function updateGoogleAccountAdminMeta(
     if (patch.adminNote !== undefined) {
       updatePayload.adminNote = sanitizeText(patch.adminNote, 400);
     }
+    if (patch.canEditProfile !== undefined) {
+      updatePayload.canEditProfile = isTargetOwner ? true : Boolean(patch.canEditProfile);
+    }
+    if (patch.nameLocked !== undefined) {
+      updatePayload.nameLocked = isTargetOwner ? false : Boolean(patch.nameLocked);
+    }
+    if (patch.avatarLocked !== undefined) {
+      updatePayload.avatarLocked = isTargetOwner ? false : Boolean(patch.avatarLocked);
+    }
     if (patch.status !== undefined) {
       if (isTargetOwner && patch.status !== 'active') {
         return { success: false, error: 'Impossible de suspendre ou bloquer le compte Propriétaire.' };
       }
       updatePayload.status = normalizeStatus(patch.status);
+      if (updatePayload.status === 'active' || updatePayload.status === 'blocked') {
+        updatePayload.suspendedUntil = 0;
+      }
+    }
+    if (patch.suspendedUntil !== undefined) {
+      if (isTargetOwner && patch.suspendedUntil > 0) {
+        return { success: false, error: 'Impossible de suspendre le compte Propriétaire.' };
+      }
+      updatePayload.suspendedUntil = Math.max(0, Math.floor(Number(patch.suspendedUntil) || 0));
     }
     if (patch.statusReason !== undefined) {
       updatePayload.statusReason = sanitizeText(patch.statusReason, 200);
+    }
+    if (patch.forceDisconnectAt !== undefined) {
+      if (isTargetOwner) {
+        return { success: false, error: 'Impossible de déconnecter de force le compte Propriétaire.' };
+      }
+      updatePayload.forceDisconnectAt = Math.max(0, Math.floor(Number(patch.forceDisconnectAt) || 0));
     }
 
     await updateDoc(ref, updatePayload);
     return { success: true };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Erreur lors de la mise à jour du compte Google.' };
+  }
+}
+
+export async function updateOwnGoogleProfile(
+  uid: string,
+  patch: {
+    customName?: string;
+    customPhotoUrl?: string;
+  }
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    await waitForFirebaseAuthReady();
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified || user.uid !== uid) {
+      return { success: false, error: 'Session Google vérifiée requise pour modifier votre profil.' };
+    }
+
+    const isOwner = await isAuthorizedOwnerUser(user);
+    const ref = doc(db, 'googleAccounts', uid);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      return { success: false, error: 'Fiche de profil introuvable.' };
+    }
+
+    const existing = snap.data() || {};
+    if (!isOwner) {
+      if (existing.status === 'blocked') {
+        return { success: false, error: 'Votre compte est bloqué.' };
+      }
+      if (existing.status === 'suspended') {
+        const until = typeof existing.suspendedUntil === 'number' ? existing.suspendedUntil : 0;
+        if (until === 0 || Date.now() < until) {
+          return { success: false, error: 'Votre compte est actuellement suspendu.' };
+        }
+      }
+      if (!existing.canEditProfile) {
+        return {
+          success: false,
+          error: 'Votre profil doit être validé par l’administrateur avant toute personnalisation.',
+        };
+      }
+    }
+
+    const updatePayload: Record<string, any> = {
+      updatedAt: serverTimestamp(),
+    };
+
+    if (patch.customName !== undefined) {
+      const nextName = sanitizeText(patch.customName, 80);
+      const prevName = typeof existing.customName === 'string' ? existing.customName : '';
+      if (nextName !== prevName) {
+        if (!isOwner && existing.nameLocked) {
+          return { success: false, error: 'Votre pseudo est verrouillé par l’administrateur.' };
+        }
+        updatePayload.customName = nextName;
+      }
+    }
+
+    if (patch.customPhotoUrl !== undefined) {
+      const check = validateAvatarInput(patch.customPhotoUrl);
+      if (!check.valid) {
+        return { success: false, error: check.error || 'Avatar invalide.' };
+      }
+      const prevPhoto = typeof existing.customPhotoUrl === 'string' ? existing.customPhotoUrl : '';
+      if (check.cleaned !== prevPhoto) {
+        if (!isOwner && existing.avatarLocked) {
+          return { success: false, error: 'Votre photo de profil est verrouillée par l’administrateur.' };
+        }
+        updatePayload.customPhotoUrl = check.cleaned;
+      }
+    }
+
+    if (Object.keys(updatePayload).length <= 1) {
+      return { success: true };
+    }
+
+    await updateDoc(ref, updatePayload);
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Impossible de mettre à jour votre profil.' };
   }
 }
 

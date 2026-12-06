@@ -6,7 +6,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bell,
-  CheckCircle2,
   ChevronRight,
   Code2,
   Database,
@@ -359,15 +358,6 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
       icon: <User className="h-4.5 w-4.5" />,
       visible: true,
       accent: 'text-sky-300 bg-sky-500/15 border-sky-500/30',
-    },
-    {
-      key: 'tests',
-      label: 'Suite de Tests',
-      subtitle: 'Vérification du moteur Elo et des calculs',
-      icon: <CheckCircle2 className="h-4.5 w-4.5" />,
-      protectedTab: true,
-      visible: canUseAdminActions,
-      accent: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30',
     },
     {
       key: 'iframe',

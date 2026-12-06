@@ -35,10 +35,24 @@ service cloud.firestore {
       );
     }
 
+    function isAccountDataRestricted(acc) {
+      return acc.status == 'blocked' ||
+        (
+          acc.status == 'suspended' &&
+          (
+            !('suspendedUntil' in acc) ||
+            acc.suspendedUntil == 0 ||
+            acc.suspendedUntil > request.time.toMillis()
+          )
+        );
+    }
+
     function isGoogleAccountRestricted() {
       return isVerifiedUser() &&
         exists(/databases/$(database)/documents/googleAccounts/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/googleAccounts/$(request.auth.uid)).data.status != 'active';
+        isAccountDataRestricted(
+          get(/databases/$(database)/documents/googleAccounts/$(request.auth.uid)).data
+        );
     }
 
     function isValidId(id) {
@@ -308,6 +322,16 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
+    function isValidAvatarString(val) {
+      return val is string &&
+        val.size() <= 500 &&
+        (
+          val == '' ||
+          val.matches('^https://.*') ||
+          val.matches('^preset:[a-z0-9\\-]+$')
+        );
+    }
+
     function isValidGoogleAccount(data, accountId) {
       return data.keys().hasAll([
           'uid', 'email', 'googleDisplayName', 'photoUrl', 'role', 'status', 'statusReason',
@@ -316,7 +340,8 @@ service cloud.firestore {
           'lastVisitorId', 'lastOrigin', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'uid', 'email', 'googleDisplayName', 'photoUrl', 'role', 'status', 'statusReason',
+          'uid', 'email', 'googleDisplayName', 'photoUrl', 'customPhotoUrl', 'role', 'status', 'statusReason',
+          'suspendedUntil', 'canEditProfile', 'nameLocked', 'avatarLocked', 'forceDisconnectAt',
           'customName', 'customTag', 'tagColor', 'adminNote', 'firstSeenAt', 'lastSeenAt',
           'connectionCount', 'lastIp', 'ipHistory', 'lastDeviceType', 'lastBrowser', 'lastOs',
           'lastVisitorId', 'lastOrigin', 'createdAt', 'updatedAt'
@@ -326,9 +351,15 @@ service cloud.firestore {
         data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
         data.googleDisplayName is string && data.googleDisplayName.size() <= 80 &&
         data.photoUrl is string && data.photoUrl.size() <= 320 &&
+        (!('customPhotoUrl' in data) || isValidAvatarString(data.customPhotoUrl)) &&
         data.role in ['owner', 'viewer'] &&
         data.status in ['active', 'suspended', 'blocked'] &&
         data.statusReason is string && data.statusReason.size() <= 200 &&
+        (!('suspendedUntil' in data) || ((data.suspendedUntil is int || data.suspendedUntil is float) && data.suspendedUntil >= 0)) &&
+        (!('canEditProfile' in data) || data.canEditProfile is bool) &&
+        (!('nameLocked' in data) || data.nameLocked is bool) &&
+        (!('avatarLocked' in data) || data.avatarLocked is bool) &&
+        (!('forceDisconnectAt' in data) || ((data.forceDisconnectAt is int || data.forceDisconnectAt is float) && data.forceDisconnectAt >= 0)) &&
         data.customName is string && data.customName.size() <= 80 &&
         data.customTag is string && data.customTag.size() <= 40 &&
         data.tagColor in ['gold', 'emerald', 'sky', 'purple', 'rose', 'neutral'] &&
@@ -602,7 +633,13 @@ service cloud.firestore {
             incoming().customName == '' &&
             incoming().customTag == '' &&
             incoming().tagColor == 'neutral' &&
-            incoming().adminNote == ''
+            incoming().adminNote == '' &&
+            (!('customPhotoUrl' in incoming()) || incoming().customPhotoUrl == '') &&
+            (!('canEditProfile' in incoming()) || incoming().canEditProfile == false) &&
+            (!('nameLocked' in incoming()) || incoming().nameLocked == false) &&
+            (!('avatarLocked' in incoming()) || incoming().avatarLocked == false) &&
+            (!('suspendedUntil' in incoming()) || incoming().suspendedUntil == 0) &&
+            (!('forceDisconnectAt' in incoming()) || incoming().forceDisconnectAt == 0)
           )
         );
       allow update: if isValidId(accountId) &&
@@ -616,7 +653,8 @@ service cloud.firestore {
           (
             isAdmin() &&
             incoming().diff(existing()).affectedKeys().hasOnly([
-              'googleDisplayName', 'photoUrl', 'role', 'status', 'statusReason',
+              'googleDisplayName', 'photoUrl', 'customPhotoUrl', 'role', 'status', 'statusReason',
+              'suspendedUntil', 'canEditProfile', 'nameLocked', 'avatarLocked', 'forceDisconnectAt',
               'customName', 'customTag', 'tagColor', 'adminNote', 'lastSeenAt',
               'connectionCount', 'lastIp', 'ipHistory', 'lastDeviceType',
               'lastBrowser', 'lastOs', 'lastVisitorId', 'lastOrigin', 'updatedAt'
@@ -625,10 +663,31 @@ service cloud.firestore {
           (
             accountId == request.auth.uid &&
             incoming().diff(existing()).affectedKeys().hasOnly([
-              'googleDisplayName', 'photoUrl', 'lastSeenAt', 'connectionCount',
-              'lastIp', 'ipHistory', 'lastDeviceType', 'lastBrowser', 'lastOs',
-              'lastVisitorId', 'lastOrigin', 'updatedAt'
-            ])
+              'googleDisplayName', 'photoUrl', 'customName', 'customPhotoUrl',
+              'lastSeenAt', 'connectionCount', 'lastIp', 'ipHistory',
+              'lastDeviceType', 'lastBrowser', 'lastOs', 'lastVisitorId',
+              'lastOrigin', 'updatedAt'
+            ]) &&
+            (
+              incoming().customName == existing().customName ||
+              (
+                !isAccountDataRestricted(existing()) &&
+                'canEditProfile' in existing() &&
+                existing().canEditProfile == true &&
+                (!('nameLocked' in existing()) || existing().nameLocked == false)
+              )
+            ) &&
+            (
+              (!('customPhotoUrl' in incoming()) && !('customPhotoUrl' in existing())) ||
+              ('customPhotoUrl' in incoming() && 'customPhotoUrl' in existing() && incoming().customPhotoUrl == existing().customPhotoUrl) ||
+              ('customPhotoUrl' in incoming() && !('customPhotoUrl' in existing()) && incoming().customPhotoUrl == '') ||
+              (
+                !isAccountDataRestricted(existing()) &&
+                'canEditProfile' in existing() &&
+                existing().canEditProfile == true &&
+                (!('avatarLocked' in existing()) || existing().avatarLocked == false)
+              )
+            )
           )
         );
       allow delete: if isValidId(accountId) &&

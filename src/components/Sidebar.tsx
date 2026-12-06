@@ -9,7 +9,6 @@ import {
   BarChart2,
   Calendar,
   Check,
-  CheckCircle2,
   Code2,
   Database,
   Flame,
@@ -37,6 +36,7 @@ import {
   JsonBinSyncState,
 } from '../utils/cloudSync';
 import { FirebaseIndicatorStatus } from '../utils/syncDiagnostics';
+import { resolveEffectiveAccountAvatar, resolveEffectiveAccountName, UserAvatar } from '../utils/avatarPresets';
 import { NavTab } from './Navbar';
 import { UserDropdown } from './UserDropdown';
 
@@ -52,8 +52,10 @@ interface SidebarGoogleUserInfo {
   displayName?: string | null;
   email?: string | null;
   photoUrl?: string | null;
+  customPhotoUrl?: string | null;
   customName?: string;
   customTag?: string;
+  canEditProfile?: boolean;
 }
 
 interface SidebarProps {
@@ -149,23 +151,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const handleTabClick = useCallback(
     (tab: NavTab) => {
-      if (isSpectator && (tab === 'history' || tab === 'iframe' || tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+      if (isSpectator && (tab === 'history' || tab === 'iframe' || tab === 'settings' || tab === 'admin')) {
         return;
       }
-      if (isReadOnlyViewer && (tab === 'iframe' || tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+      if (isReadOnlyViewer && (tab === 'iframe' || tab === 'settings' || tab === 'admin')) {
         return;
       }
-      if (isIframe && (tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+      if (isIframe && (tab === 'settings' || tab === 'admin')) {
         return;
       }
-      if (!isAdmin && (tab === 'settings' || tab === 'tests' || tab === 'admin')) {
+      if (!isAdmin && (tab === 'settings' || tab === 'admin')) {
         if (!hasAdminAccess) return;
         onOpenSecurityModal(
-          tab === 'settings'
-            ? 'Paramètres du projet'
-            : tab === 'admin'
-            ? 'Panel Administrateur'
-            : 'Suite de tests',
+          tab === 'settings' ? 'Paramètres du projet' : 'Panel Administrateur',
           () => onSelectTab(tab)
         );
         return;
@@ -190,9 +188,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       { key: 'calendar', label: 'Calendrier', shortLabel: 'Calendrier', icon: <Calendar className="h-4 w-4" /> },
       ...(!isSpectator
         ? [{ key: 'history' as NavTab, label: 'Journal Syncs', shortLabel: 'Journal', icon: <RefreshCw className="h-4 w-4" /> }]
-        : []),
-      ...(canAccessAdminTabs
-        ? [{ key: 'tests' as NavTab, label: 'Tests', shortLabel: 'Tests', icon: <CheckCircle2 className="h-4 w-4" />, protected: true }]
         : []),
       ...(!isSpectator && !isReadOnlyViewer
         ? [{ key: 'iframe' as NavTab, label: 'Iframe', shortLabel: 'Iframe', icon: <Code2 className="h-4 w-4" /> }]
@@ -1118,18 +1113,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   title="Menu du compte"
                   className="h-10 w-10 rounded-2xl flex items-center justify-center apple-liquid-nav-idle"
                 >
-                  {(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar ? (
-                    <img
-                      src={(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar}
-                      alt={profile?.name || username}
-                      referrerPolicy="no-referrer"
-                      className="h-7 w-7 rounded-full border border-[#facc15]/70 object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-7 w-7 items-center justify-center rounded-full border border-[#facc15]/70 bg-white/[0.06] text-[10px] font-black text-[#fde047]">
-                      {username.substring(0, 2).toUpperCase()}
-                    </div>
-                  )}
+                  <UserAvatar
+                    photoUrl={
+                      isReadOnlyViewer
+                        ? resolveEffectiveAccountAvatar(googleUserInfo) || profile?.avatar
+                        : googleUserInfo?.customPhotoUrl || profile?.avatar
+                    }
+                    name={
+                      isReadOnlyViewer
+                        ? resolveEffectiveAccountName(googleUserInfo)
+                        : googleUserInfo?.customName || profile?.name || username
+                    }
+                    size="xs"
+                    rounded="full"
+                    borderClassName="border border-[#facc15]/70"
+                  />
                 </button>
 
                 <UserDropdown
@@ -1667,25 +1665,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   !isExpanded ? 'justify-center' : ''
                 }`}
               >
-                {(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar ? (
-                  <img
-                    src={(isReadOnlyViewer && googleUserInfo?.photoUrl) || profile?.avatar}
-                    alt={profile?.name || username}
-                    referrerPolicy="no-referrer"
-                    className="h-8 w-8 rounded-full border border-[#facc15]/70 object-cover shrink-0 group-hover:scale-105 transition-transform"
-                  />
-                ) : (
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#facc15]/70 bg-white/[0.06] text-xs font-black text-[#fde047] shrink-0 group-hover:scale-105 transition-transform">
-                    {username.substring(0, 2).toUpperCase()}
-                  </div>
-                )}
+                <UserAvatar
+                  photoUrl={
+                    isReadOnlyViewer
+                      ? resolveEffectiveAccountAvatar(googleUserInfo) || profile?.avatar
+                      : googleUserInfo?.customPhotoUrl || profile?.avatar
+                  }
+                  name={
+                    isReadOnlyViewer
+                      ? resolveEffectiveAccountName(googleUserInfo)
+                      : googleUserInfo?.customName || profile?.name || username
+                  }
+                  size="sm"
+                  rounded="full"
+                  borderClassName="border border-[#facc15]/70 group-hover:scale-105 transition-transform"
+                />
 
                 {isExpanded && (
                   <div className="flex flex-col leading-tight min-w-0 flex-1">
                     <span className="text-xs font-bold text-white truncate group-hover:text-[#fde047] transition-colors">
                       {isReadOnlyViewer
-                        ? googleUserInfo?.customName || googleUserInfo?.displayName || profile?.name || username
-                        : profile?.name || username}
+                        ? resolveEffectiveAccountName(googleUserInfo)
+                        : googleUserInfo?.customName || profile?.name || username}
                     </span>
                     <span className="text-[10px] font-mono text-neutral-300/80 truncate">
                       {isReadOnlyViewer ? googleUserInfo?.email || 'Lecture seule' : `@${username}`}
