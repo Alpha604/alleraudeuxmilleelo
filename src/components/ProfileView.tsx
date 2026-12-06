@@ -33,7 +33,9 @@ import {
   AppSettings,
   ChessComProfileResponse,
   ChessComStatsResponse,
+  GameMode,
   GoogleAccountRecord,
+  PersonalEloAccount,
 } from '../types/chess';
 import {
   CHESS_AVATAR_PRESETS,
@@ -53,6 +55,15 @@ interface ProfileViewProps {
   isReadOnlyViewer?: boolean;
   isSpectator?: boolean;
   currentGoogleAccount?: GoogleAccountRecord | null;
+  personalAccount?: PersonalEloAccount | null;
+  canEnablePersonalMode?: boolean;
+  onUpdatePersonalGoals?: (patch: {
+    selectedMode: 'auto' | GameMode;
+    startElo: number;
+    targetElo: number;
+    targetDate: string;
+  }) => Promise<void>;
+  onReopenOnboarding?: () => void;
   onUpdateOwnProfile?: (patch: {
     customName?: string;
     customPhotoUrl?: string;
@@ -70,6 +81,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   isReadOnlyViewer = false,
   isSpectator,
   currentGoogleAccount = null,
+  personalAccount = null,
+  canEnablePersonalMode = false,
+  onUpdatePersonalGoals,
+  onReopenOnboarding,
   onUpdateOwnProfile,
   onShowMessage,
   onBackToDashboard,
@@ -82,6 +97,31 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   );
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [profileFormError, setProfileFormError] = useState<string | null>(null);
+
+  // Personal Elo goals drafts
+  const [goalModeDraft, setGoalModeDraft] = useState<'auto' | GameMode>(
+    personalAccount?.selectedMode || 'rapid'
+  );
+  const [goalStartDraft, setGoalStartDraft] = useState<number>(personalAccount?.startElo || 800);
+  const [goalTargetDraft, setGoalTargetDraft] = useState<number>(personalAccount?.targetElo || 2000);
+  const [goalDateDraft, setGoalDateDraft] = useState<string>(
+    personalAccount?.targetDate ? personalAccount.targetDate.slice(0, 10) : ''
+  );
+  const [isSavingGoals, setIsSavingGoals] = useState(false);
+
+  useEffect(() => {
+    if (!personalAccount) return;
+    setGoalModeDraft(personalAccount.selectedMode);
+    setGoalStartDraft(personalAccount.startElo);
+    setGoalTargetDraft(personalAccount.targetElo);
+    setGoalDateDraft(personalAccount.targetDate.slice(0, 10));
+  }, [
+    personalAccount?.uid,
+    personalAccount?.selectedMode,
+    personalAccount?.startElo,
+    personalAccount?.targetElo,
+    personalAccount?.targetDate,
+  ]);
 
   useEffect(() => {
     setDraftName(currentGoogleAccount?.customName || '');
@@ -266,6 +306,141 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <ExternalLink className="h-4 w-4" />
         </a>
       </div>
+
+      {/* Personal Elo Account Goal Settings OR Launch Onboarding CTA */}
+      {!isOwner && personalAccount && onUpdatePersonalGoals && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!goalDateDraft || new Date(`${goalDateDraft}T23:59:59`).getTime() <= Date.now()) {
+              onShowMessage?.('Veuillez choisir une date d’échéance future.', 'warning');
+              return;
+            }
+            setIsSavingGoals(true);
+            try {
+              await onUpdatePersonalGoals({
+                selectedMode: goalModeDraft,
+                startElo: Math.max(0, Math.min(4000, Number(goalStartDraft) || 0)),
+                targetElo: Math.max(100, Math.min(4000, Number(goalTargetDraft) || 2000)),
+                targetDate: `${goalDateDraft}T23:59:59`,
+              });
+            } finally {
+              setIsSavingGoals(false);
+            }
+          }}
+          className="rounded-3xl border border-yellow-400/25 bg-[#0b0f17] p-5 sm:p-6 shadow-xl space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
+            <div>
+              <h2 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+                <Target className="h-4 w-4 text-yellow-400" />
+                <span>Mes Objectifs Road to {personalAccount.targetElo} Elo</span>
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Profil Chess.com lié : <strong className="text-emerald-300">@{personalAccount.chessUsername}</strong>
+              </p>
+            </div>
+            {onReopenOnboarding && (
+              <button
+                type="button"
+                onClick={onReopenOnboarding}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-[11px] font-semibold text-slate-200 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5 text-yellow-400" />
+                <span>Changer de compte Chess.com</span>
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Cadence suivie
+              </label>
+              <select
+                value={goalModeDraft}
+                onChange={(e) => setGoalModeDraft(e.target.value as 'auto' | GameMode)}
+                className="w-full rounded-xl border border-white/15 bg-[#070a10] px-3 py-2 text-xs text-white focus:border-yellow-400 focus:outline-none"
+              >
+                <option value="rapid">Rapide</option>
+                <option value="blitz">Blitz</option>
+                <option value="bullet">Bullet</option>
+                <option value="auto">Tous (Meilleur Elo)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Elo de départ
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={4000}
+                value={goalStartDraft}
+                onChange={(e) => setGoalStartDraft(Number(e.target.value))}
+                className="w-full rounded-xl border border-white/15 bg-[#070a10] px-3 py-2 text-xs text-white tabular-nums focus:border-yellow-400 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Objectif Elo
+              </label>
+              <input
+                type="number"
+                min={100}
+                max={4000}
+                value={goalTargetDraft}
+                onChange={(e) => setGoalTargetDraft(Number(e.target.value))}
+                className="w-full rounded-xl border border-white/15 bg-[#070a10] px-3 py-2 text-xs text-white tabular-nums focus:border-yellow-400 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Échéance
+              </label>
+              <input
+                type="date"
+                value={goalDateDraft}
+                onChange={(e) => setGoalDateDraft(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-[#070a10] px-3 py-2 text-xs text-white focus:border-yellow-400 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={isSavingGoals}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 text-xs font-extrabold transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>{isSavingGoals ? 'Enregistrement...' : 'Mettre à jour mes objectifs'}</span>
+            </button>
+          </div>
+        </form>
+      )}
+
+      {!isOwner && !personalAccount && canEnablePersonalMode && onReopenOnboarding && (
+        <div className="rounded-3xl border border-yellow-400/30 bg-yellow-400/[0.06] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-yellow-400" />
+              <span>Créer votre propre espace Road to 2000 Elo</span>
+            </h2>
+            <p className="text-xs text-slate-300">
+              Liez votre propre compte Chess.com pour suivre votre progression et vos objectifs personnels.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onReopenOnboarding}
+            className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Configurer mon compte</span>
+          </button>
+        </div>
+      )}
 
       {/* Connected Google User Personalization Card */}
       {currentGoogleAccount && onUpdateOwnProfile && (
@@ -566,7 +741,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <h1 className="text-2xl sm:text-3xl font-black text-white font-display tracking-tight">
                   {profile?.name || username}
                 </h1>
-                {isAlphaRomeo ? (
+                {isOwner && isAlphaRomeo ? (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-400/15 border border-sky-400/35 text-sky-400 text-xs font-bold uppercase tracking-wider">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     Admin Maître

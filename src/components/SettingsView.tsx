@@ -46,6 +46,7 @@ import {
   AppSettings,
   AppTheme,
   GameMode,
+  PlatformFeatureConfig,
   ReleaseCategory,
   SiteReleaseEntry,
   SyncRecord,
@@ -98,6 +99,9 @@ interface SettingsViewProps {
   onPreviewReleasePopup?: () => void;
   notifPrefs?: MobileNotificationPrefs;
   onUpdateNotifPrefs?: (next: MobileNotificationPrefs) => void;
+  platformConfig?: PlatformFeatureConfig;
+  onToggleUserOnboarding?: (enabled: boolean) => Promise<void>;
+  isTogglingUserOnboarding?: boolean;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -115,6 +119,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onPreviewReleasePopup,
   notifPrefs,
   onUpdateNotifPrefs,
+  platformConfig,
+  onToggleUserOnboarding,
+  isTogglingUserOnboarding = false,
 }) => {
   const [activeSection, setActiveSection] = useState<SettingsSection>('preferences');
   const [form, setForm] = useState<AppSettings>(settings);
@@ -791,6 +798,75 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             )}
           </div>
+
+          {/* Admin Feature Flag: Multi-User Onboarding & Personal Accounts */}
+          {platformConfig && onToggleUserOnboarding && (
+            <div className="rounded-2xl border border-yellow-400/25 bg-[#0e131d] p-4 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-yellow-400">
+                  <Sparkles className="h-4 w-4" />
+                  <span>Expérience Nouveaux Comptes & Onboarding</span>
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                    platformConfig.allowUserOnboarding
+                      ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                      : 'bg-slate-800 border-white/10 text-slate-300'
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      platformConfig.allowUserOnboarding ? 'bg-emerald-400' : 'bg-slate-400'
+                    }`}
+                  />
+                  <span>
+                    {platformConfig.allowUserOnboarding ? 'Activé' : 'Désactivé (Lecture seule)'}
+                  </span>
+                </span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold text-white">
+                    Autoriser la création d&apos;espaces personnels Road to 2000 Elo
+                  </p>
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                    Lorsqu&apos;activé, tout nouveau compte Google est accueilli par un assistant
+                    animé (choix Chess.com, vérification API + photo de profil, cadence et objectif
+                    Elo) dans un espace 100 % isolé du vôtre. Désactivé, tous les visiteurs restent
+                    en consultation lecture seule sur @alpharomeo1500.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isTogglingUserOnboarding}
+                  onClick={() => {
+                    if (!isAdmin) {
+                      onOpenSecurityModal?.(
+                        'Activer / Désactiver l’onboarding multi-utilisateurs'
+                      );
+                      return;
+                    }
+                    void onToggleUserOnboarding(!platformConfig.allowUserOnboarding);
+                  }}
+                  className={`shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap ${
+                    platformConfig.allowUserOnboarding
+                      ? 'border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300'
+                      : 'border border-yellow-400/40 bg-yellow-400 hover:bg-yellow-300 text-slate-950'
+                  }`}
+                >
+                  {isTogglingUserOnboarding ? (
+                    <span>Mise à jour...</span>
+                  ) : platformConfig.allowUserOnboarding ? (
+                    <span>Désactiver l&apos;onboarding</span>
+                  ) : (
+                    <span>Activer l&apos;onboarding</span>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="flex items-center justify-between pt-2">
             {isSaved ? (

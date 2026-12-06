@@ -403,6 +403,113 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
+    function isPersonalAccountOwnerAfter(userId) {
+      return existsAfter(/databases/$(database)/documents/personalAccounts/$(userId)) &&
+        (
+          getAfter(/databases/$(database)/documents/personalAccounts/$(userId)).data.uid == request.auth.uid ||
+          isAdmin()
+        );
+    }
+
+    function isValidPlatformConfig(data, configId) {
+      return configId == 'global' &&
+        data.keys().hasAll([
+          'configId', 'allowUserOnboarding', 'updatedAtMs',
+          'updatedBy', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'configId', 'allowUserOnboarding', 'updatedAtMs',
+          'updatedBy', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.configId == 'global' &&
+        data.allowUserOnboarding is bool &&
+        (data.updatedAtMs is int || data.updatedAtMs is float) && data.updatedAtMs >= 0 &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 80 &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPersonalAccount(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'platform', 'chessUsername', 'chessAvatarUrl',
+          'selectedMode', 'startElo', 'targetElo', 'startDate', 'targetDate',
+          'trajectoryModel', 'autoSyncMinutes', 'bestRating', 'bestMode',
+          'recordsCount', 'onboardingCompleted', 'onboardingCompletedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'platform', 'chessUsername', 'chessAvatarUrl',
+          'selectedMode', 'startElo', 'targetElo', 'startDate', 'targetDate',
+          'trajectoryModel', 'autoSyncMinutes', 'bullet', 'blitz', 'rapid',
+          'puzzles', 'bestRating', 'bestMode', 'recordsCount',
+          'onboardingCompleted', 'onboardingCompletedAt', 'lastSyncedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        (data.uid == request.auth.uid || isAdmin()) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.platform in ['chesscom', 'lichess'] &&
+        isValidPlayerId(data.chessUsername) &&
+        isValidAvatarString(data.chessAvatarUrl) &&
+        data.selectedMode in ['auto', 'bullet', 'blitz', 'rapid'] &&
+        isValidRatingField(data.startElo) &&
+        isValidRatingField(data.targetElo) &&
+        data.startDate is string && data.startDate.size() == 10 && data.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.targetDate is string && data.targetDate.size() >= 10 && data.targetDate.size() <= 40 &&
+        data.trajectoryModel in ['linear', 'milestones', 'custom'] &&
+        (data.autoSyncMinutes is int || data.autoSyncMinutes is float) && data.autoSyncMinutes >= 0 && data.autoSyncMinutes <= 1440 &&
+        (!('bullet' in data) || isValidRatingField(data.bullet)) &&
+        (!('blitz' in data) || isValidRatingField(data.blitz)) &&
+        (!('rapid' in data) || isValidRatingField(data.rapid)) &&
+        (!('puzzles' in data) || isValidRatingField(data.puzzles)) &&
+        isValidRatingField(data.bestRating) &&
+        data.bestMode in ['bullet', 'blitz', 'rapid'] &&
+        (data.recordsCount is int || data.recordsCount is float) && data.recordsCount >= 0 && data.recordsCount <= 2000 &&
+        data.onboardingCompleted is bool &&
+        (data.onboardingCompletedAt is int || data.onboardingCompletedAt is float) && data.onboardingCompletedAt >= 0 &&
+        (!('lastSyncedAt' in data) || (data.lastSyncedAt is string && data.lastSyncedAt.size() <= 64)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPersonalDailyRecord(data, userId, dayKey) {
+      return data.keys().hasAll([
+          'ownerUid', 'recordId', 'username', 'dayKey', 'timestamp',
+          'bestRating', 'bestMode', 'source', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'recordId', 'username', 'dayKey', 'timestamp',
+          'bestRating', 'bestMode', 'source', 'bullet', 'blitz', 'rapid',
+          'puzzles', 'puzzlesConfirmed', 'puzzlesUpdatedAt', 'note', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerUid) &&
+        data.ownerUid == userId &&
+        (data.ownerUid == request.auth.uid || isAdmin()) &&
+        data.recordId is string && data.recordId.size() >= 1 && data.recordId.size() <= 80 && data.recordId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidPlayerId(data.username) &&
+        isValidDayKey(data.dayKey) &&
+        data.dayKey == dayKey &&
+        data.timestamp is string && data.timestamp.size() >= 10 && data.timestamp.size() <= 64 &&
+        isValidRatingField(data.bestRating) &&
+        data.bestMode in ['bullet', 'blitz', 'rapid'] &&
+        data.source is string && data.source.size() >= 1 && data.source.size() <= 64 &&
+        (!('bullet' in data) || isValidRatingField(data.bullet)) &&
+        (!('blitz' in data) || isValidRatingField(data.blitz)) &&
+        (!('rapid' in data) || isValidRatingField(data.rapid)) &&
+        (!('puzzles' in data) || isValidRatingField(data.puzzles)) &&
+        (!('puzzlesConfirmed' in data) || data.puzzlesConfirmed is bool) &&
+        (!('puzzlesUpdatedAt' in data) || (data.puzzlesUpdatedAt is string && data.puzzlesUpdatedAt.size() <= 64)) &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 240)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
     // 4. Collection Rules
     match /players/{playerId} {
       allow get: if isValidPlayerId(playerId) && isVerifiedUser() && (
@@ -714,6 +821,94 @@ service cloud.firestore {
           'updatedAtMs', 'updatedBy', 'updatedByUid', 'updatedAt'
         ]);
       allow delete: if configId == 'global' && isAdmin();
+    }
+
+    // Global Admin Toggle for Multi-User Onboarding & Personal Accounts
+    match /platformConfig/{configId} {
+      allow get: if configId == 'global' && isVerifiedUser();
+      allow list: if false;
+      allow create: if configId == 'global' &&
+        isAdmin() &&
+        isValidPlatformConfig(incoming(), configId) &&
+        incoming().createdAt == request.time;
+      allow update: if configId == 'global' &&
+        isAdmin() &&
+        isValidPlatformConfig(incoming(), configId) &&
+        incoming().configId == existing().configId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'allowUserOnboarding', 'updatedAtMs', 'updatedBy', 'updatedByUid', 'updatedAt'
+        ]);
+      allow delete: if configId == 'global' && isAdmin();
+    }
+
+    // Strictly Isolated Personal Road-to-2000 Accounts (keyed by Firebase UID)
+    match /personalAccounts/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser() && (
+        isAdmin() ||
+        (userId == request.auth.uid && !isGoogleAccountRestricted())
+      );
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isValidPersonalAccount(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || (userId == request.auth.uid && !isGoogleAccountRestricted()));
+      allow update: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isValidPersonalAccount(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        (isAdmin() || (userId == request.auth.uid && !isGoogleAccountRestricted())) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'platform', 'chessUsername', 'chessAvatarUrl', 'selectedMode',
+          'startElo', 'targetElo', 'startDate', 'targetDate',
+          'trajectoryModel', 'autoSyncMinutes', 'bullet', 'blitz', 'rapid',
+          'puzzles', 'bestRating', 'bestMode', 'recordsCount',
+          'onboardingCompleted', 'onboardingCompletedAt', 'lastSyncedAt',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isVerifiedUser() && (
+        isAdmin() ||
+        (userId == request.auth.uid && !isGoogleAccountRestricted())
+      );
+
+      match /dailyRecords/{dayKey} {
+        allow get: if isValidId(userId) && isValidDayKey(dayKey) && isVerifiedUser() && (
+          isAdmin() ||
+          (userId == request.auth.uid && !isGoogleAccountRestricted())
+        );
+        allow list: if isValidId(userId) && isVerifiedUser() && (
+          isAdmin() ||
+          (userId == request.auth.uid && !isGoogleAccountRestricted())
+        );
+        allow create: if isValidId(userId) &&
+          isValidDayKey(dayKey) &&
+          isVerifiedUser() &&
+          isValidPersonalDailyRecord(incoming(), userId, dayKey) &&
+          incoming().createdAt == request.time &&
+          isPersonalAccountOwnerAfter(userId) &&
+          (isAdmin() || (userId == request.auth.uid && !isGoogleAccountRestricted()));
+        allow update: if isValidId(userId) &&
+          isValidDayKey(dayKey) &&
+          isVerifiedUser() &&
+          isValidPersonalDailyRecord(incoming(), userId, dayKey) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().dayKey == existing().dayKey &&
+          incoming().createdAt == existing().createdAt &&
+          isPersonalAccountOwnerAfter(userId) &&
+          (isAdmin() || (userId == request.auth.uid && !isGoogleAccountRestricted())) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'recordId', 'username', 'timestamp', 'bestRating', 'bestMode',
+            'source', 'bullet', 'blitz', 'rapid', 'puzzles', 'puzzlesConfirmed',
+            'puzzlesUpdatedAt', 'note', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidDayKey(dayKey) && isVerifiedUser() && (
+          isAdmin() ||
+          (userId == request.auth.uid && !isGoogleAccountRestricted())
+        );
+      }
     }
 
     // Read-only admins lookup collection (no client writes allowed)

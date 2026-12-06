@@ -228,3 +228,38 @@ export interface SecurityControlState {
   updatedByUid: string;
 }
 
+export type ChessPlatform = 'chesscom' | 'lichess';
+
+export interface PlatformFeatureConfig {
+  configId: 'global';
+  allowUserOnboarding: boolean;
+  updatedAtMs: number;
+  updatedBy: string;
+  updatedByUid: string;
+}
+
+export interface PersonalEloAccount {
+  uid: string;
+  email: string;
+  platform: ChessPlatform;
+  chessUsername: string;
+  chessAvatarUrl: string;
+  selectedMode: 'auto' | GameMode;
+  startElo: number;
+  targetElo: number;
+  startDate: string;
+  targetDate: string;
+  trajectoryModel: TrajectoryModel;
+  autoSyncMinutes: number;
+  bullet?: number;
+  blitz?: number;
+  rapid?: number;
+  puzzles?: number;
+  bestRating: number;
+  bestMode: GameMode;
+  recordsCount: number;
+  onboardingCompleted: boolean;
+  onboardingCompletedAt: number;
+  lastSyncedAt?: string;
+}
+

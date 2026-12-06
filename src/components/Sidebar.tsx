@@ -189,7 +189,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ...(!isSpectator
         ? [{ key: 'history' as NavTab, label: 'Journal Syncs', shortLabel: 'Journal', icon: <RefreshCw className="h-4 w-4" /> }]
         : []),
-      ...(!isSpectator && !isReadOnlyViewer
+      ...(!isSpectator && !isReadOnlyViewer && hasAdminAccess
         ? [{ key: 'iframe' as NavTab, label: 'Iframe', shortLabel: 'Iframe', icon: <Code2 className="h-4 w-4" /> }]
         : []),
       ...(canAccessAdminTabs
@@ -199,7 +199,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ? [{ key: 'admin' as NavTab, label: 'Panel Admin', shortLabel: 'Admin', icon: <ShieldAlert className="h-4 w-4" />, protected: true }]
         : []),
     ],
-    [canAccessAdminTabs, isReadOnlyViewer, isSpectator]
+    [canAccessAdminTabs, hasAdminAccess, isReadOnlyViewer, isSpectator]
   );
 
   const navItems = useMemo(() => {

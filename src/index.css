@@ -344,10 +344,93 @@ html,
   border-color: rgba(248, 113, 113, 0.46);
 }
 
+@keyframes onboardFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes onboardCrestReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes onboardRingPulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes onboardSheenSweep {
+  0% {
+    transform: translateX(-120%) skewX(-16deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: translateX(220%) skewX(-16deg);
+    opacity: 0;
+  }
+}
+
+.onboard-fade-up {
+  animation: onboardFadeUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.onboard-fade-up-delay-1 {
+  animation: onboardFadeUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.onboard-fade-up-delay-2 {
+  animation: onboardFadeUp 0.54s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+.onboard-crest-reveal {
+  animation: onboardCrestReveal 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.onboard-ring-pulse {
+  animation: onboardRingPulse 3.2s ease-in-out infinite;
+}
+
+.onboard-sheen-sweep {
+  animation: onboardSheenSweep 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.2s 1 both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .apple-liquid-btn,
   .apple-liquid-nav-idle {
     transition: none;
+  }
+  .onboard-fade-up,
+  .onboard-fade-up-delay-1,
+  .onboard-fade-up-delay-2,
+  .onboard-crest-reveal,
+  .onboard-ring-pulse,
+  .onboard-sheen-sweep {
+    animation: none !important;
   }
 }
 

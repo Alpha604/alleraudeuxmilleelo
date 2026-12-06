@@ -364,7 +364,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
       label: 'Intégration Iframe',
       subtitle: "Code d'intégration lecture seule externe",
       icon: <Code2 className="h-4.5 w-4.5" />,
-      visible: !isSpectator && !isReadOnlyViewer,
+      visible: !isSpectator && !isReadOnlyViewer && hasAdminAccess,
       accent: 'text-purple-300 bg-purple-500/15 border-purple-500/30',
     },
   ];

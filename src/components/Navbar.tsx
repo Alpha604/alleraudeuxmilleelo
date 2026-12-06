@@ -146,7 +146,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { key: 'charts', label: 'Graphique', icon: <BarChart2 className="h-4 w-4" /> },
     { key: 'calendar', label: 'Calendrier', icon: <Calendar className="h-4 w-4" /> },
     ...(!isSpectator ? [{ key: 'history' as NavTab, label: 'Journal Syncs', icon: <RefreshCw className="h-4 w-4" /> }] : []),
-    ...(!isSpectator && !isReadOnlyViewer ? [{ key: 'iframe' as NavTab, label: 'Iframe', icon: <Code2 className="h-4 w-4" /> }] : []),
+    ...(!isSpectator && !isReadOnlyViewer && hasAdminAccess ? [{ key: 'iframe' as NavTab, label: 'Iframe', icon: <Code2 className="h-4 w-4" /> }] : []),
     ...(canAccessAdminTabs ? [{ key: 'settings' as NavTab, label: 'Paramètres', icon: <Settings className="h-4 w-4" />, protected: true }] : []),
     ...(canAccessAdminTabs
       ? [{ key: 'admin' as NavTab, label: 'Panel Admin', icon: <ShieldAlert className="h-4 w-4" />, protected: true }]

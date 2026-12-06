@@ -60,6 +60,12 @@ interface SyncLogProps {
   onVerifyJsonBinSync?: () => Promise<void> | void;
   isVerifyingJsonBin?: boolean;
   onOpenNetworkModal?: () => void;
+  allowDirectEdit?: boolean;
+  skipLocalStorage?: boolean;
+  hideCloudTelemetry?: boolean;
+  hidePurgeButton?: boolean;
+  allowDeleteDay?: boolean;
+  allowCustomDateAdd?: boolean;
 }
 
 interface DayEntry {
@@ -91,16 +97,24 @@ export const SyncLog: React.FC<SyncLogProps> = ({
   onVerifyJsonBinSync,
   isVerifyingJsonBin = false,
   onOpenNetworkModal,
+  allowDirectEdit = false,
+  skipLocalStorage = false,
+  hideCloudTelemetry = false,
+  hidePurgeButton = false,
+  allowDeleteDay = false,
+  allowCustomDateAdd = false,
 }) => {
+  const canMutateDirectly = isAdmin || allowDirectEdit;
   const [secureModalOpen, setSecureModalOpen] = useState(false);
   const [filterMode, setFilterMode] = useState<'all' | 'missing' | 'synced' | 'puzzles_pending'>('all');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const puzzlesInputRef = useRef<HTMLInputElement>(null);
 
-  // Manual Add / Edit Modal state (Admin only)
+  // Manual Add / Edit Modal state
   const [manualModalOpen, setManualModalOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [isCustomDateMode, setIsCustomDateMode] = useState(false);
   const [manualDateKey, setManualDateKey] = useState<string>('');
   const [manualBullet, setManualBullet] = useState<string>('1533');
   const [manualBlitz, setManualBlitz] = useState<string>('1504');
@@ -245,10 +259,10 @@ export const SyncLog: React.FC<SyncLogProps> = ({
       (!d.hasPuzzles || (!d.isToday && d.record.puzzlesConfirmed !== true))
   ).length;
 
-  // Trigger manual completion of a missing date with pre-fill from the sync right above (Admin only)
-  const handleOpenAddModal = (dateKey: string, index: number) => {
+  // Trigger manual completion of a missing date with pre-fill from the sync right above
+  const handleOpenAddModal = (dateKey: string, index: number, customDate = false) => {
     if (isIframe || isReadOnlyViewer) return;
-    if (!isAdmin) {
+    if (!canMutateDirectly) {
       if (onOpenSecurityModal) {
         onOpenSecurityModal('Ajouter une synchronisation manquée (2FA requis)');
       }
@@ -256,6 +270,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
     }
 
     setIsEditMode(false);
+    setIsCustomDateMode(customDate);
     setManualDateKey(dateKey);
 
     // Look for the sync record directly above in the displayed list
@@ -294,10 +309,10 @@ export const SyncLog: React.FC<SyncLogProps> = ({
     setManualModalOpen(true);
   };
 
-  // Trigger modification of an existing sync (Admin only)
+  // Trigger modification of an existing sync
   const handleOpenEditModal = (day: DayEntry, focusPuzzles = false) => {
     if (isIframe || isReadOnlyViewer) return;
-    if (!isAdmin) {
+    if (!canMutateDirectly) {
       if (onOpenSecurityModal) {
         onOpenSecurityModal(
           focusPuzzles
@@ -309,6 +324,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
     }
 
     setIsEditMode(true);
+    setIsCustomDateMode(false);
     setManualDateKey(day.dateKey);
     setManualBullet(String(day.record?.bullet ?? ''));
     setManualBlitz(String(day.record?.blitz ?? ''));
@@ -366,7 +382,9 @@ export const SyncLog: React.FC<SyncLogProps> = ({
       return k !== manualDateKey;
     })].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
-    saveStoredSyncHistory(updated, username);
+    if (!skipLocalStorage) {
+      saveStoredSyncHistory(updated, username);
+    }
     onHistoryUpdate(updated);
     setManualModalOpen(false);
     onShowMessage(
@@ -377,10 +395,25 @@ export const SyncLog: React.FC<SyncLogProps> = ({
     );
   };
 
+  const handleDeleteManualDay = () => {
+    if (!manualDateKey || isIframe || isReadOnlyViewer) return;
+    const updated = history.filter((r) => {
+      const rd = new Date(r.timestamp);
+      const k = `${rd.getFullYear()}-${String(rd.getMonth() + 1).padStart(2, '0')}-${String(rd.getDate()).padStart(2, '0')}`;
+      return k !== manualDateKey;
+    });
+    if (!skipLocalStorage) {
+      saveStoredSyncHistory(updated, username);
+    }
+    onHistoryUpdate(updated);
+    setManualModalOpen(false);
+    onShowMessage(`Relevé du ${manualDateKey} supprimé.`, 'info');
+  };
+
   // Next-day 1-click confirmation for Puzzle Elo entered the day before
   const handleConfirmPuzzles = (day: DayEntry) => {
     if (isIframe || isReadOnlyViewer || !day.record) return;
-    if (!isAdmin) {
+    if (!canMutateDirectly) {
       if (onOpenSecurityModal) {
         onOpenSecurityModal('Confirmer le ELO Problèmes du lendemain (2FA requis)');
       }
@@ -402,13 +435,17 @@ export const SyncLog: React.FC<SyncLogProps> = ({
       }),
     ].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
-    saveStoredSyncHistory(updated, username);
+    if (!skipLocalStorage) {
+      saveStoredSyncHistory(updated, username);
+    }
     onHistoryUpdate(updated);
     onShowMessage(`Score Problèmes du ${day.dateKey} confirmé (${updatedRecord.puzzles} Elo).`, 'success');
   };
 
   const handleExportJSON = () => {
-    const jsonStr = exportSyncHistoryJSON(username);
+    const jsonStr = skipLocalStorage
+      ? JSON.stringify(history, null, 2)
+      : exportSyncHistoryJSON(username);
     const blob = new Blob([jsonStr], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -420,7 +457,23 @@ export const SyncLog: React.FC<SyncLogProps> = ({
   };
 
   const handleExportCSV = () => {
-    const csvStr = exportSyncHistoryCSV(username);
+    const csvStr = skipLocalStorage
+      ? [
+          'Date,Bullet,Blitz,Rapid,Puzzles,Meilleur,Mode,Source',
+          ...history.map((r) =>
+            [
+              r.timestamp,
+              r.bullet ?? '',
+              r.blitz ?? '',
+              r.rapid ?? '',
+              r.puzzles ?? '',
+              r.bestRating,
+              r.bestMode,
+              r.source,
+            ].join(',')
+          ),
+        ].join('\n')
+      : exportSyncHistoryCSV(username);
     const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -432,8 +485,8 @@ export const SyncLog: React.FC<SyncLogProps> = ({
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (isIframe || isReadOnlyViewer) return;
-    if (!isAdmin) {
+    if (isIframe || isReadOnlyViewer || skipLocalStorage) return;
+    if (!canMutateDirectly) {
       if (onOpenSecurityModal) onOpenSecurityModal("Import de données d'historique");
       return;
     }
@@ -466,8 +519,8 @@ export const SyncLog: React.FC<SyncLogProps> = ({
   };
 
   const handleTriggerImport = () => {
-    if (isIframe || isReadOnlyViewer) return;
-    if (!isAdmin) {
+    if (isIframe || isReadOnlyViewer || skipLocalStorage) return;
+    if (!canMutateDirectly) {
       if (onOpenSecurityModal) onOpenSecurityModal("Import de relevés d'historique");
       return;
     }
@@ -526,7 +579,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
           <p className="text-xs text-neutral-400 mt-1">
             Suivi exhaustif (1 sync / jour). Les journées manquantes apparaissent en <span className="text-[#ef4444] font-bold">rouge</span> et peuvent être complétées par l&apos;administrateur.
           </p>
-          {isAdmin && (
+          {isAdmin && !hideCloudTelemetry && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {JSONBIN_TEMPORARILY_DISABLED || jsonBinStatus === 'disabled' ? (
                 <button
@@ -584,15 +637,26 @@ export const SyncLog: React.FC<SyncLogProps> = ({
 
         {/* Action buttons — single line on mobile */}
         <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none pb-0.5">
-          {!isIframe && !isReadOnlyViewer && onPurgeAccountData && (
+          {!isIframe && !isReadOnlyViewer && allowCustomDateAdd && canMutateDirectly && (
+            <button
+              type="button"
+              onClick={() => handleOpenAddModal(todayKey, 0, true)}
+              className="flex items-center gap-1.5 rounded-xl border border-[#facc15]/45 bg-[#facc15]/15 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[#facc15] hover:bg-[#facc15]/25 transition-colors shrink-0 whitespace-nowrap"
+            >
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span>Ajouter un jour</span>
+            </button>
+          )}
+
+          {!isIframe && !isReadOnlyViewer && !hidePurgeButton && onPurgeAccountData && (
             <button
               onClick={handleTriggerPurge}
-              title={isAdmin ? "Purger le cache et forcer un relevé neuf" : "Action protégée par 2FA"}
+              title={canMutateDirectly ? "Purger le cache et forcer un relevé neuf" : "Action protégée par 2FA"}
               className="flex items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-900 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold text-white hover:bg-neutral-800 transition-colors shrink-0 whitespace-nowrap"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Purger</span>
-              {!isAdmin && <Lock className="h-2.5 w-2.5 text-[#facc15]" />}
+              {!canMutateDirectly && <Lock className="h-2.5 w-2.5 text-[#facc15]" />}
             </button>
           )}
 
@@ -612,27 +676,27 @@ export const SyncLog: React.FC<SyncLogProps> = ({
             <span>JSON</span>
           </button>
 
-          {!isIframe && !isReadOnlyViewer && (
+          {!isIframe && !isReadOnlyViewer && !skipLocalStorage && (
             <button
               onClick={handleTriggerImport}
-              title={isAdmin ? "Importer un fichier d'historique" : "Import protégé par 2FA"}
+              title={canMutateDirectly ? "Importer un fichier d'historique" : "Import protégé par 2FA"}
               className="flex items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-900 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold text-white hover:bg-neutral-800 transition-colors shrink-0 whitespace-nowrap"
             >
               <Upload className="h-3.5 w-3.5" />
               <span>Import</span>
-              {!isAdmin && <Lock className="h-2.5 w-2.5 text-[#facc15]" />}
+              {!canMutateDirectly && <Lock className="h-2.5 w-2.5 text-[#facc15]" />}
             </button>
           )}
 
-          {!isIframe && !isReadOnlyViewer && history.length > 0 && (
+          {!isIframe && !isReadOnlyViewer && !hidePurgeButton && history.length > 0 && (
             <button
               onClick={handleTriggerClear}
-              title={isAdmin ? "Vider l'historique" : "Action protégée par 2FA"}
+              title={canMutateDirectly ? "Vider l'historique" : "Action protégée par 2FA"}
               className="flex items-center gap-1.5 rounded-xl border border-[#ef4444]/40 bg-[#ef4444]/15 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[#ef4444] hover:bg-[#ef4444]/25 transition-colors shrink-0 whitespace-nowrap"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>Vider</span>
-              {!isAdmin && <Lock className="h-2.5 w-2.5 text-[#ef4444]" />}
+              {!canMutateDirectly && <Lock className="h-2.5 w-2.5 text-[#ef4444]" />}
             </button>
           )}
         </div>
@@ -1008,12 +1072,12 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                             <button
                               type="button"
                               onClick={() => handleOpenAddModal(day.dateKey, index)}
-                              title={isAdmin ? "Compléter et enregistrer cette synchronisation" : "Action réservée à l'administrateur (2FA requis)"}
+                              title={canMutateDirectly ? "Compléter et enregistrer cette synchronisation" : "Action réservée à l'administrateur (2FA requis)"}
                               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#ef4444]/15 border border-[#ef4444]/40 text-[#ef4444] hover:bg-[#ef4444]/25 text-xs font-bold transition-all shadow-sm active:scale-95"
                             >
                               <PlusCircle className="h-3.5 w-3.5" />
                               <span>Compléter</span>
-                              {!isAdmin && <Lock className="h-2.5 w-2.5" />}
+                              {!canMutateDirectly && <Lock className="h-2.5 w-2.5" />}
                             </button>
                           )
                         ) : (
@@ -1028,12 +1092,12 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleOpenEditModal(day)}
-                                title={isAdmin ? "Modifier les scores de cette synchronisation" : "Action réservée à l'administrateur (2FA requis)"}
+                                title={canMutateDirectly ? "Modifier les scores de cette synchronisation" : "Action réservée à l'administrateur (2FA requis)"}
                                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-neutral-900 border border-neutral-700/80 hover:border-[#facc15] hover:text-[#facc15] text-neutral-300 text-xs font-bold transition-all shadow-sm active:scale-95"
                               >
                                 <Pencil className="h-3 w-3 text-[#facc15]" />
                                 <span>Modifier</span>
-                                {!isAdmin && <Lock className="h-2.5 w-2.5 text-neutral-500" />}
+                                {!canMutateDirectly && <Lock className="h-2.5 w-2.5 text-neutral-500" />}
                               </button>
                             )}
                           </div>
@@ -1088,10 +1152,25 @@ export const SyncLog: React.FC<SyncLogProps> = ({
               Date ciblée : <strong className="text-[#facc15] font-mono">{manualDateKey}</strong>.{' '}
               {isEditMode
                 ? 'Mettez à jour les classements Elo enregistrés pour cette journée.'
-                : 'Pré-rempli automatiquement avec les scores de la synchronisation juste au-dessus pour aller plus vite.'}
+                : 'Pré-rempli automatiquement avec les scores de référence pour aller plus vite.'}
             </p>
 
             <form onSubmit={handleSaveManualRecord} className="space-y-4">
+              {isCustomDateMode && !isEditMode && (
+                <div>
+                  <label className="block text-xs font-bold text-neutral-300 font-sans mb-1">
+                    Date de la journée (YYYY-MM-DD)
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={manualDateKey}
+                    onChange={(e) => setManualDateKey(e.target.value)}
+                    className="w-full rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white font-mono focus:border-[#facc15] focus:outline-none"
+                  />
+                </div>
+              )}
+
               <div className="space-y-3 font-mono">
                 <div>
                   <label className="block text-xs font-bold text-neutral-300 font-sans mb-1">
@@ -1099,7 +1178,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                   </label>
                   <input
                     type="number"
-                    min="100"
+                    min="0"
                     max="3500"
                     required
                     value={manualBullet}
@@ -1114,7 +1193,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                   </label>
                   <input
                     type="number"
-                    min="100"
+                    min="0"
                     max="3500"
                     required
                     value={manualBlitz}
@@ -1129,7 +1208,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                   </label>
                   <input
                     type="number"
-                    min="100"
+                    min="0"
                     max="3500"
                     required
                     value={manualRapid}
@@ -1155,20 +1234,35 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-800">
-                <button
-                  type="button"
-                  onClick={() => setManualModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-neutral-800 text-xs font-bold text-neutral-300 hover:text-white hover:bg-neutral-900 transition-colors"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#facc15] text-black text-xs font-extrabold hover:bg-[#eab308] transition-all shadow-md active:scale-95"
-                >
-                  {isEditMode ? 'Enregistrer les modifications' : 'Enregistrer ce jour'}
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-800">
+                <div>
+                  {isEditMode && allowDeleteDay && (
+                    <button
+                      type="button"
+                      onClick={handleDeleteManualDay}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#ef4444]/40 bg-[#ef4444]/10 text-xs font-bold text-[#ef4444] hover:bg-[#ef4444]/20 transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Supprimer ce jour</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 ml-auto">
+                  <button
+                    type="button"
+                    onClick={() => setManualModalOpen(false)}
+                    className="px-4 py-2 rounded-xl border border-neutral-800 text-xs font-bold text-neutral-300 hover:text-white hover:bg-neutral-900 transition-colors"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-[#facc15] text-black text-xs font-extrabold hover:bg-[#eab308] transition-all shadow-md active:scale-95"
+                  >
+                    {isEditMode ? 'Enregistrer les modifications' : 'Enregistrer ce jour'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -1176,15 +1270,17 @@ export const SyncLog: React.FC<SyncLogProps> = ({
       )}
 
       {/* Secure Purge / Clear Modal with Mandatory Backup & Double 2FA */}
-      <SecurePurgeModal
-        isOpen={secureModalOpen}
-        onClose={() => setSecureModalOpen(false)}
-        onConfirm={handleExecuteSecureConfirm}
-        actionType="purge"
-        username={username}
-        settings={getStoredSettings()}
-        syncHistory={history}
-      />
+      {!hidePurgeButton && (
+        <SecurePurgeModal
+          isOpen={secureModalOpen}
+          onClose={() => setSecureModalOpen(false)}
+          onConfirm={handleExecuteSecureConfirm}
+          actionType="purge"
+          username={username}
+          settings={getStoredSettings()}
+          syncHistory={history}
+        />
+      )}
     </div>
   );
 };

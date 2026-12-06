@@ -28,6 +28,7 @@ import { Sidebar, SidebarDockConfig } from './components/Sidebar';
 import { SecurityModal } from './components/SecurityModal';
 import { SettingsView } from './components/SettingsView';
 import { SyncLog } from './components/SyncLog';
+import { UserOnboardingWizard } from './components/UserOnboardingWizard';
 import {
   AppSettings,
   AppTheme,
@@ -38,6 +39,8 @@ import {
   GoogleAccountRecord,
   GoogleAccountStatus,
   GoogleAccountTagColor,
+  PersonalEloAccount,
+  PlatformFeatureConfig,
   SyncRecord,
 } from './types/chess';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -60,6 +63,19 @@ import {
   subscribeBroadcastMessagesFirestore,
   subscribePlayerDataRealtime,
 } from './utils/firebaseMirror';
+import {
+  getCachedPersonalAccount,
+  getCachedPersonalHistory,
+  getCachedPlatformConfig,
+  personalAccountToAppSettings,
+  savePersonalSyncHistoryExact,
+  savePlatformConfigFirestore,
+  subscribePersonalAccountFirestore,
+  subscribePersonalDailyRecordsFirestore,
+  subscribePlatformConfigFirestore,
+  syncPersonalAccountFromChessCom,
+  updatePersonalAccountSettings,
+} from './utils/personalAccounts';
 import {
   deriveFirebaseIndicatorStatus,
   getSyncDiagnosticsSnapshot,
@@ -158,6 +174,7 @@ import {
 export default function App() {
   // Strict Iframe & Embed Mode Detection
   const isIframe = useMemo(() => isRunningInIframe(), []);
+  const readOnlyEmbed = useMemo(() => isExplicitReadOnlyEmbed(), []);
 
   // Google Sign-In state: any verified Google account can consult read-only; only Owner has Admin/A2F/write access
   const [googleAuthState, setGoogleAuthState] = useState<
@@ -180,6 +197,23 @@ export default function App() {
   const [a2fCooldownSeconds, setA2fCooldownSeconds] = useState<number>(() =>
     getA2fCooldownRemainingSeconds()
   );
+
+  // Admin-toggleable global onboarding config & isolated Personal Elo Account state
+  const [platformConfig, setPlatformConfig] = useState<PlatformFeatureConfig>(() =>
+    getCachedPlatformConfig()
+  );
+  const [isTogglingUserOnboarding, setIsTogglingUserOnboarding] = useState<boolean>(false);
+  const [personalAccount, setPersonalAccount] = useState<PersonalEloAccount | null>(null);
+  const [personalAccountLoaded, setPersonalAccountLoaded] = useState<boolean>(false);
+  const [personalHistory, setPersonalHistory] = useState<SyncRecord[]>([]);
+  const [personalStats, setPersonalStats] = useState<ChessComStatsResponse | null>(null);
+  const [personalProfile, setPersonalProfile] = useState<ChessComProfileResponse | undefined>(
+    undefined
+  );
+  const [isPersonalSyncing, setIsPersonalSyncing] = useState<boolean>(false);
+  const [onboardingDismissedToReadOnly, setOnboardingDismissedToReadOnly] = useState<boolean>(false);
+  const [reopenOnboarding, setReopenOnboarding] = useState<boolean>(false);
+  const personalChessFetchedKeyRef = useRef<string>('');
 
   // Session state (5h maximum duration)
   const [userSession, setUserSession] = useState<UserSession | null>(() => getActiveUserSession());
@@ -583,6 +617,116 @@ export default function App() {
     return () => unsub();
   }, [googleAuthState.isOwner, isAdmin]);
 
+  // Subscribe to global platformConfig (admin toggle for multi-user onboarding)
+  useEffect(() => {
+    if (readOnlyEmbed || !googleAuthState.ready || !googleAuthState.signedIn) return;
+    const unsub = subscribePlatformConfigFirestore((cfg) => {
+      setPlatformConfig(cfg);
+    });
+    return () => unsub();
+  }, [readOnlyEmbed, googleAuthState.ready, googleAuthState.signedIn]);
+
+  // Subscribe to isolated personal account & daily records for non-owner Google users
+  useEffect(() => {
+    if (
+      !googleAuthState.ready ||
+      !googleAuthState.signedIn ||
+      googleAuthState.isOwner ||
+      !googleAuthState.uid
+    ) {
+      setPersonalAccount(null);
+      setPersonalAccountLoaded(false);
+      setPersonalHistory([]);
+      setPersonalStats(null);
+      setPersonalProfile(undefined);
+      personalChessFetchedKeyRef.current = '';
+      setOnboardingDismissedToReadOnly(false);
+      setReopenOnboarding(false);
+      return;
+    }
+
+    const cachedAcc = getCachedPersonalAccount(googleAuthState.uid);
+    const cachedHist = getCachedPersonalHistory(googleAuthState.uid);
+    if (cachedAcc) setPersonalAccount(cachedAcc);
+    if (cachedHist.length > 0) setPersonalHistory(cachedHist);
+    setPersonalAccountLoaded(false);
+
+    const unsubAcc = subscribePersonalAccountFirestore(googleAuthState.uid, (acc, loaded) => {
+      setPersonalAccount(acc);
+      setPersonalAccountLoaded(loaded);
+    });
+    const unsubRecs = subscribePersonalDailyRecordsFirestore(googleAuthState.uid, (recs) => {
+      setPersonalHistory(recs);
+    });
+
+    return () => {
+      unsubAcc();
+      unsubRecs();
+    };
+  }, [
+    googleAuthState.ready,
+    googleAuthState.signedIn,
+    googleAuthState.isOwner,
+    googleAuthState.uid,
+  ]);
+
+  const accountRestriction: AccountRestrictionInfo | null = useMemo(() => {
+    if (
+      !googleAuthState.isOwner &&
+      currentGoogleAccount &&
+      isGoogleAccountSuspendedNow(currentGoogleAccount, restrictionNowTick)
+    ) {
+      return {
+        status: currentGoogleAccount.status === 'blocked' ? 'blocked' : 'suspended',
+        reason: currentGoogleAccount.statusReason || undefined,
+        customName: currentGoogleAccount.customName || undefined,
+        suspendedUntil: currentGoogleAccount.suspendedUntil || undefined,
+      };
+    }
+    return null;
+  }, [googleAuthState.isOwner, currentGoogleAccount, restrictionNowTick]);
+
+  const isPersonalAccountMode =
+    !readOnlyEmbed &&
+    googleAuthState.signedIn &&
+    !googleAuthState.isOwner &&
+    !accountRestriction &&
+    platformConfig.allowUserOnboarding &&
+    Boolean(personalAccount?.onboardingCompleted) &&
+    !reopenOnboarding;
+
+  const shouldShowOnboarding =
+    !readOnlyEmbed &&
+    googleAuthState.ready &&
+    googleAuthState.signedIn &&
+    !googleAuthState.isOwner &&
+    !accountRestriction &&
+    Boolean(userSession) &&
+    platformConfig.allowUserOnboarding &&
+    (reopenOnboarding ||
+      (personalAccountLoaded &&
+        !personalAccount?.onboardingCompleted &&
+        !onboardingDismissedToReadOnly));
+
+  // Auto-fetch Chess.com profile & stats when in isolated Personal Account mode
+  useEffect(() => {
+    if (!isPersonalAccountMode || !personalAccount?.chessUsername) return;
+    const key = `${personalAccount.uid}:${personalAccount.chessUsername}`;
+    if (personalChessFetchedKeyRef.current === key) return;
+    personalChessFetchedKeyRef.current = key;
+    let cancelled = false;
+    fetchChessComData(personalAccount.chessUsername)
+      .then((res) => {
+        if (cancelled || !res.success || !res.stats) return;
+        setPersonalStats(res.stats);
+        if (res.profile) setPersonalProfile(res.profile);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isPersonalAccountMode, personalAccount?.uid, personalAccount?.chessUsername]);
+
   // Reconcile TOTP secret from backend on mount & keep device category responsive to resize/rotation
   useEffect(() => {
     fetchTotpConfigFromServer().catch(() => {});
@@ -916,6 +1060,7 @@ export default function App() {
     const canShowApp =
       !siteActivityEvaluation.isBlocked &&
       !isRestricted &&
+      !shouldShowOnboarding &&
       (isExplicitReadOnlyEmbed() || (googleAuthState.ready && googleAuthState.signedIn && Boolean(userSession)));
     if (!canShowApp) return;
 
@@ -946,6 +1091,7 @@ export default function App() {
     googleAuthState.signedIn,
     googleAuthState.isOwner,
     currentGoogleAccount,
+    shouldShowOnboarding,
     userSession,
     settings.siteVersion,
     settings.siteVersionUpdatedAt,
@@ -1407,9 +1553,110 @@ export default function App() {
     );
   }, [googleAuthState.isOwner, isAdmin, showToast]);
 
+  const handleToggleUserOnboarding = useCallback(
+    async (enabled: boolean) => {
+      if (!googleAuthState.isOwner || !isAdmin) {
+        showToast("Déverrouillez l'A2F Admin pour modifier cette option.", 'warning');
+        return;
+      }
+      setIsTogglingUserOnboarding(true);
+      try {
+        const actorName =
+          currentGoogleAccount?.customName ||
+          googleAuthState.displayName ||
+          'Admin';
+        const nextCfg = await savePlatformConfigFirestore(enabled, actorName);
+        setPlatformConfig(nextCfg);
+        showToast(
+          enabled
+            ? 'Onboarding & espaces personnels activés pour les nouveaux comptes Google.'
+            : 'Onboarding désactivé : les autres comptes Google basculent en mode lecture seule.',
+          'success',
+          'Expérience Multi-Comptes'
+        );
+      } catch (err: any) {
+        showToast(
+          err?.message || 'Impossible de mettre à jour la configuration.',
+          'warning',
+          'Erreur'
+        );
+      } finally {
+        setIsTogglingUserOnboarding(false);
+      }
+    },
+    [
+      googleAuthState.isOwner,
+      googleAuthState.displayName,
+      currentGoogleAccount?.customName,
+      isAdmin,
+      showToast,
+    ]
+  );
+
+  const handleUpdatePersonalGoals = useCallback(
+    async (patch: {
+      selectedMode: 'auto' | GameMode;
+      startElo: number;
+      targetElo: number;
+      targetDate: string;
+    }) => {
+      if (!personalAccount || !googleAuthState.uid) return;
+      try {
+        const updated = await updatePersonalAccountSettings(
+          googleAuthState.uid,
+          personalAccount,
+          patch
+        );
+        setPersonalAccount(updated);
+        showToast('Vos objectifs Road to Elo ont été mis à jour.', 'success', 'Objectifs');
+      } catch (err: any) {
+        showToast(err?.message || 'Erreur lors de la sauvegarde.', 'warning');
+      }
+    },
+    [personalAccount, googleAuthState.uid, showToast]
+  );
+
   // Perform Chess.com synchronization
   const performSync = useCallback(
     async (manual = false, overrideUsername?: string) => {
+      if (isPersonalAccountMode && personalAccount) {
+        setIsPersonalSyncing(true);
+        try {
+          const syncRes = await syncPersonalAccountFromChessCom(personalAccount, personalHistory);
+          if (!syncRes.success || !syncRes.stats) {
+            if (manual) {
+              showToast(
+                syncRes.error ||
+                  `Erreur lors de la synchronisation avec Chess.com (@${personalAccount.chessUsername}).`,
+                'warning',
+                'Alerte Synchronisation'
+              );
+            }
+            return;
+          }
+          setPersonalStats(syncRes.stats);
+          if (syncRes.profile) setPersonalProfile(syncRes.profile);
+          if (syncRes.account) setPersonalAccount(syncRes.account);
+          if (syncRes.history) setPersonalHistory(syncRes.history);
+          if (manual) {
+            const rating = syncRes.account?.bestRating ?? personalAccount.bestRating;
+            const mode = syncRes.account?.bestMode ?? personalAccount.bestMode;
+            showToast(
+              `Données personnelles actualisées : ${rating} Elo (${mode}).`,
+              'success',
+              'Synchronisation réussie'
+            );
+          }
+        } catch {
+          if (manual) {
+            showToast('Échec de connexion réseau vers Chess.com.', 'warning');
+          }
+        } finally {
+          setIsPersonalSyncing(false);
+        }
+        return;
+      }
+
       if (userSession?.isSpectator || !googleAuthState.isOwner || userSession?.isReadOnlyViewer) {
         if (manual) {
           showToast(
@@ -1521,7 +1768,17 @@ export default function App() {
         setIsSyncing(false);
       }
     },
-    [settings, showToast, userSession?.isSpectator, userSession?.isReadOnlyViewer, googleAuthState.isOwner, persistToCloudAndNotify]
+    [
+      isPersonalAccountMode,
+      personalAccount,
+      personalHistory,
+      settings,
+      showToast,
+      userSession?.isSpectator,
+      userSession?.isReadOnlyViewer,
+      googleAuthState.isOwner,
+      persistToCloudAndNotify,
+    ]
   );
 
   // Cloud Reconciliation: Pull remote Firebase/JSONBin records & settings FIRST, then run initial Chess.com sync for Owner
@@ -1791,15 +2048,35 @@ export default function App() {
     });
   }, []);
 
+  // Effective isolated state: strictly separated between Owner (@alpharomeo1500) and Personal User spaces
+  const effectiveSettings = useMemo(() => {
+    if (isPersonalAccountMode && personalAccount) {
+      return personalAccountToAppSettings(personalAccount, 'dark');
+    }
+    return settings;
+  }, [isPersonalAccountMode, personalAccount, settings]);
+
+  const effectiveHistory = useMemo(
+    () => (isPersonalAccountMode ? personalHistory : syncHistory),
+    [isPersonalAccountMode, personalHistory, syncHistory]
+  );
+
+  const effectiveStats = isPersonalAccountMode ? personalStats : stats;
+  const effectiveProfile = isPersonalAccountMode ? personalProfile : profile;
+  const effectiveIsSyncing = isPersonalAccountMode ? isPersonalSyncing : isSyncing;
+  const effectiveLastSyncTime = isPersonalAccountMode
+    ? personalAccount?.lastSyncedAt || personalHistory[0]?.timestamp || null
+    : lastSyncTime;
+
   // Compute active ratings and best mode
   const { currentElo, activeBestMode } = useMemo(() => {
-    if (stats) {
-      const best = getBestGameMode(stats);
-      if (settings.selectedMode !== 'auto') {
-        const modeRating = best.allRatings[settings.selectedMode];
+    if (effectiveStats) {
+      const best = getBestGameMode(effectiveStats);
+      if (effectiveSettings.selectedMode !== 'auto') {
+        const modeRating = best.allRatings[effectiveSettings.selectedMode];
         return {
           currentElo: modeRating ?? best.rating,
-          activeBestMode: settings.selectedMode as GameMode,
+          activeBestMode: effectiveSettings.selectedMode as GameMode,
           allRatings: best.allRatings,
         };
       }
@@ -1811,8 +2088,8 @@ export default function App() {
     }
 
     // Fallback strictly from current user's latest sync history
-    if (syncHistory.length > 0) {
-      const latest = syncHistory[0];
+    if (effectiveHistory.length > 0) {
+      const latest = effectiveHistory[0];
       return {
         currentElo: latest.bestRating,
         activeBestMode: latest.bestMode,
@@ -1824,66 +2101,85 @@ export default function App() {
       };
     }
 
-    // Default project initial rating (1500)
+    // Default project initial rating
     return {
-      currentElo: settings.startElo,
-      activeBestMode: 'blitz' as GameMode,
+      currentElo: effectiveSettings.startElo,
+      activeBestMode: (effectiveSettings.selectedMode !== 'auto'
+        ? effectiveSettings.selectedMode
+        : 'blitz') as GameMode,
       allRatings: { bullet: null, blitz: null, rapid: null },
     };
-  }, [stats, syncHistory, settings.selectedMode, settings.startElo]);
+  }, [effectiveStats, effectiveHistory, effectiveSettings.selectedMode, effectiveSettings.startElo]);
 
-  // Dynamic starting Elo based on selected/best game mode:
-  // Blitz: 1458, Rapid: 1289, Bullet: 1500
-  // When in Auto mode: uses the start rating of the best cadence (e.g. Bullet -> 1500)
+  // Dynamic starting Elo:
+  // In Personal Mode -> strictly uses the user's configured startElo
+  // In Owner Mode (@alpharomeo1500) -> Blitz: 1458, Rapid: 1289, Bullet: 1500
   const effectiveStartElo = useMemo(() => {
-    const modeKey = settings.selectedMode === 'auto' ? activeBestMode : settings.selectedMode;
-    return MODE_START_ELOS[modeKey] ?? settings.startElo;
-  }, [settings.selectedMode, activeBestMode, settings.startElo]);
+    if (isPersonalAccountMode && personalAccount) {
+      return personalAccount.startElo;
+    }
+    const modeKey =
+      effectiveSettings.selectedMode === 'auto' ? activeBestMode : effectiveSettings.selectedMode;
+    return MODE_START_ELOS[modeKey] ?? effectiveSettings.startElo;
+  }, [
+    isPersonalAccountMode,
+    personalAccount,
+    effectiveSettings.selectedMode,
+    activeBestMode,
+    effectiveSettings.startElo,
+  ]);
 
   // Time metrics
   const timeMetrics = useMemo(() => {
-    return getProjectTimeMetrics(new Date(), settings.startDate, settings.targetDate);
-  }, [settings.startDate, settings.targetDate]);
+    return getProjectTimeMetrics(
+      new Date(),
+      effectiveSettings.startDate,
+      effectiveSettings.targetDate
+    );
+  }, [effectiveSettings.startDate, effectiveSettings.targetDate]);
 
   // Daily objective calculation
   const dailyObjective = useMemo(() => {
     return calculateDailyObjective(
       currentElo,
       new Date(),
-      settings.startDate,
-      settings.targetDate,
+      effectiveSettings.startDate,
+      effectiveSettings.targetDate,
       effectiveStartElo,
-      settings.targetElo,
-      settings.trajectoryModel,
-      settings.customMilestones
+      effectiveSettings.targetElo,
+      effectiveSettings.trajectoryModel,
+      effectiveSettings.customMilestones
     );
-  }, [currentElo, settings, effectiveStartElo]);
+  }, [currentElo, effectiveSettings, effectiveStartElo]);
 
   // Monthly objective calculation
   const monthlyObjective = useMemo(() => {
     return calculateMonthlyObjective(
       currentElo,
       new Date(),
-      settings.startDate,
-      settings.targetDate,
+      effectiveSettings.startDate,
+      effectiveSettings.targetDate,
       effectiveStartElo,
-      settings.targetElo
+      effectiveSettings.targetElo
     );
-  }, [currentElo, settings, effectiveStartElo]);
+  }, [currentElo, effectiveSettings, effectiveStartElo]);
 
   // Complementary KPI summary metrics
   const kpiData = useMemo(() => {
-    const recordedElos = syncHistory.map((s) => s.bestRating);
+    const recordedElos = effectiveHistory.map((s) => s.bestRating);
     const peakHistorical = recordedElos.length > 0 ? Math.max(...recordedElos) : currentElo;
     const progressionSinceStart = currentElo - effectiveStartElo;
 
     let recentDelta: number | null = null;
-    if (syncHistory.length >= 2) {
-      recentDelta = syncHistory[0].bestRating - syncHistory[1].bestRating;
+    if (effectiveHistory.length >= 2) {
+      recentDelta = effectiveHistory[0].bestRating - effectiveHistory[1].bestRating;
     }
 
     // Next intermediate milestone (steps of 50 Elo)
-    const nextMilestone = Math.min(settings.targetElo, Math.floor(currentElo / 50) * 50 + 50);
+    const nextMilestone = Math.min(
+      effectiveSettings.targetElo,
+      Math.floor(currentElo / 50) * 50 + 50
+    );
     const pointsToNextMilestone = Math.max(0, nextMilestone - currentElo);
 
     return {
@@ -1894,7 +2190,7 @@ export default function App() {
       nextMilestone,
       pointsToNextMilestone,
     };
-  }, [syncHistory, currentElo, settings.startElo, settings.targetElo, activeBestMode]);
+  }, [effectiveHistory, currentElo, effectiveStartElo, effectiveSettings.targetElo, activeBestMode]);
 
   // Render Visitor Block Screen if this visitor/IP has been blocked by Admin (non-bypassable unless A2F unlocked)
   if (!isAdmin && visitorBlockState.blocked) {
@@ -1984,8 +2280,6 @@ export default function App() {
     );
   }
 
-  const readOnlyEmbed = isExplicitReadOnlyEmbed();
-
   // Wait for Firebase Auth restoration before rendering protected screens
   if (!readOnlyEmbed && !googleAuthState.ready) {
     return (
@@ -2005,18 +2299,6 @@ export default function App() {
     );
   }
 
-  const accountRestriction: AccountRestrictionInfo | null =
-    !googleAuthState.isOwner &&
-    currentGoogleAccount &&
-    isGoogleAccountSuspendedNow(currentGoogleAccount, restrictionNowTick)
-      ? {
-          status: currentGoogleAccount.status === 'blocked' ? 'blocked' : 'suspended',
-          reason: currentGoogleAccount.statusReason || undefined,
-          customName: currentGoogleAccount.customName || undefined,
-          suspendedUntil: currentGoogleAccount.suspendedUntil || undefined,
-        }
-      : null;
-
   // Enforce mandatory Google Sign-In, real-time account moderation status, and 5h session gate
   if (!readOnlyEmbed && (!googleAuthState.signedIn || !userSession || Boolean(accountRestriction))) {
     return (
@@ -2033,6 +2315,7 @@ export default function App() {
           accountRestriction={accountRestriction}
           authError={googleAuthState.error}
           siteVersion={settings.siteVersion}
+          allowUserOnboarding={platformConfig.allowUserOnboarding}
           onClearAuthError={() => setGoogleAuthState((prev) => ({ ...prev, error: null }))}
           onLoginSuccess={handleLoginSuccess}
         />
@@ -2041,9 +2324,49 @@ export default function App() {
     );
   }
 
+  // Animated Onboarding Wizard for newly signed-in non-owner Google users (when Admin toggle is ON)
+  if (shouldShowOnboarding && googleAuthState.uid) {
+    return (
+      <>
+        <UserOnboardingWizard
+          uid={googleAuthState.uid}
+          email={googleAuthState.email || ''}
+          googleDisplayName={
+            currentGoogleAccount?.customName || googleAuthState.displayName || ''
+          }
+          googlePhotoUrl={
+            currentGoogleAccount?.customPhotoUrl || googleAuthState.photoUrl || ''
+          }
+          onComplete={({
+            account,
+            initialHistory,
+            stats: fetchedStats,
+            profile: fetchedProfile,
+          }) => {
+            setPersonalAccount(account);
+            setPersonalAccountLoaded(true);
+            setPersonalHistory(initialHistory);
+            if (fetchedStats) setPersonalStats(fetchedStats);
+            if (fetchedProfile) setPersonalProfile(fetchedProfile);
+            personalChessFetchedKeyRef.current = `${account.uid}:${account.chessUsername}`;
+            setOnboardingDismissedToReadOnly(false);
+            setReopenOnboarding(false);
+            setCurrentTab('dashboard');
+          }}
+          onStayReadOnly={() => {
+            setOnboardingDismissedToReadOnly(true);
+            setReopenOnboarding(false);
+          }}
+        />
+        <NotificationToast toasts={toasts} onDismiss={dismissToast} />
+      </>
+    );
+  }
+
   const isSpectator = false;
   const effectiveIsIframe = isIframe;
-  const isReadOnlyViewer = !readOnlyEmbed && googleAuthState.signedIn && !googleAuthState.isOwner;
+  const isReadOnlyViewer =
+    !readOnlyEmbed && googleAuthState.signedIn && !googleAuthState.isOwner && !isPersonalAccountMode;
   const hasAdminAccess = !readOnlyEmbed && googleAuthState.isOwner;
   const googleUserInfo = googleAuthState.signedIn
     ? {
@@ -2095,8 +2418,8 @@ export default function App() {
         currentTab={currentTab}
         onSelectTab={setCurrentTab}
         onSync={() => performSync(true)}
-        isSyncing={isSyncing}
-        lastSyncTime={lastSyncTime}
+        isSyncing={effectiveIsSyncing}
+        lastSyncTime={effectiveLastSyncTime}
         lastJsonBinSyncTime={lastJsonBinSyncTime}
         isAdmin={isAdmin && googleAuthState.isOwner}
         isIframe={effectiveIsIframe}
@@ -2116,9 +2439,9 @@ export default function App() {
         lastFirebaseSyncTime={lastFirebaseSyncTime}
         firebaseIssuesCount={firebaseIssuesCount}
         isNetworkOnline={isNetworkOnline}
-        profile={profile}
-        stats={stats}
-        username={settings.username}
+        profile={effectiveProfile}
+        stats={effectiveStats}
+        username={effectiveSettings.username}
         isExpanded={isSidebarExpanded}
         onToggleExpanded={handleToggleSidebar}
         onLogout={handleLogout}
@@ -2134,12 +2457,12 @@ export default function App() {
         currentTab={currentTab}
         onSelectTab={setCurrentTab}
         onSync={() => performSync(true)}
-        isSyncing={isSyncing}
-        lastSyncTime={lastSyncTime}
+        isSyncing={effectiveIsSyncing}
+        lastSyncTime={effectiveLastSyncTime}
         lastJsonBinSyncTime={lastJsonBinSyncTime}
-        profile={profile}
-        stats={stats}
-        username={settings.username}
+        profile={effectiveProfile}
+        stats={effectiveStats}
+        username={effectiveSettings.username}
         isAdmin={isAdmin && googleAuthState.isOwner}
         isIframe={effectiveIsIframe}
         isSpectator={isSpectator}
@@ -2330,11 +2653,11 @@ export default function App() {
               currentElo={currentElo}
               bestMode={activeBestMode}
               startElo={effectiveStartElo}
-              targetElo={settings.targetElo}
+              targetElo={effectiveSettings.targetElo}
               daysRemaining={timeMetrics.remainingDays}
-              lastSyncTime={lastSyncTime}
-              targetDateStr={settings.targetDate}
-              isGoalReached={currentElo >= settings.targetElo}
+              lastSyncTime={effectiveLastSyncTime}
+              targetDateStr={effectiveSettings.targetDate}
+              isGoalReached={currentElo >= effectiveSettings.targetElo}
             />
 
             {/* 2. Today's Objective & Month's Objective Grid */}
@@ -2354,20 +2677,20 @@ export default function App() {
             />
 
             {/* 4. Three Game Modes Breakdown (Blitz, Rapid, Bullet) */}
-            <GameModesBreakdown stats={stats} bestMode={activeBestMode} />
+            <GameModesBreakdown stats={effectiveStats} bestMode={activeBestMode} />
           </div>
         )}
 
         {/* TAB 2: CHARTS */}
         {currentTab === 'charts' && (
           <HistoryChart
-            syncHistory={syncHistory}
+            syncHistory={effectiveHistory}
             startElo={effectiveStartElo}
-            targetElo={settings.targetElo}
-            startDateStr={settings.startDate}
-            targetDateStr={settings.targetDate}
-            username={settings.username}
-            defaultMode={settings.selectedMode}
+            targetElo={effectiveSettings.targetElo}
+            startDateStr={effectiveSettings.startDate}
+            targetDateStr={effectiveSettings.targetDate}
+            username={effectiveSettings.username}
+            defaultMode={effectiveSettings.selectedMode}
           />
         )}
 
@@ -2375,20 +2698,35 @@ export default function App() {
         {currentTab === 'calendar' && (
           <MilestoneCalendar
             currentElo={currentElo}
-            syncHistory={syncHistory}
-            milestones={settings.customMilestones}
+            syncHistory={effectiveHistory}
+            milestones={effectiveSettings.customMilestones}
             startElo={effectiveStartElo}
-            targetElo={settings.targetElo}
-            startDateStr={settings.startDate}
-            targetDateStr={settings.targetDate}
+            targetElo={effectiveSettings.targetElo}
+            startDateStr={effectiveSettings.startDate}
+            targetDateStr={effectiveSettings.targetDate}
           />
         )}
 
         {/* TAB 4: HISTORY */}
         {currentTab === 'history' && (
           <SyncLog
-            history={syncHistory}
+            history={effectiveHistory}
             onHistoryUpdate={(updated) => {
+              if (isPersonalAccountMode && personalAccount && googleAuthState.uid) {
+                setPersonalHistory(updated);
+                savePersonalSyncHistoryExact(googleAuthState.uid, personalAccount, updated)
+                  .then((res) => {
+                    setPersonalAccount(res.account);
+                    setPersonalHistory(res.history);
+                  })
+                  .catch((err) => {
+                    showToast(
+                      err?.message || 'Erreur lors de la sauvegarde dans votre journal personnel.',
+                      'warning'
+                    );
+                  });
+                return;
+              }
               if (!googleAuthState.isOwner || !isAdmin) return;
               setSyncHistory(updated);
               persistToCloudAndNotify(settings.username, updated, settings, {
@@ -2398,19 +2736,33 @@ export default function App() {
               });
             }}
             onShowMessage={showToast}
-            username={settings.username}
-            onPurgeAccountData={handlePurgeAccountData}
-            isAdmin={isAdmin && googleAuthState.isOwner}
+            username={effectiveSettings.username}
+            onPurgeAccountData={isPersonalAccountMode ? undefined : handlePurgeAccountData}
+            isAdmin={isPersonalAccountMode ? false : isAdmin && googleAuthState.isOwner}
             isIframe={isIframe}
             isReadOnlyViewer={isReadOnlyViewer}
+            allowDirectEdit={isPersonalAccountMode}
+            skipLocalStorage={isPersonalAccountMode}
+            hideCloudTelemetry={isPersonalAccountMode}
+            hidePurgeButton={isPersonalAccountMode}
+            allowDeleteDay={isPersonalAccountMode}
+            allowCustomDateAdd={isPersonalAccountMode}
             onOpenSecurityModal={handleOpenSecurityModal}
-            startDateStr={settings.startDate}
-            lastJsonBinSyncTime={lastJsonBinSyncTime}
-            jsonBinStatus={jsonBinStatus}
-            confirmedDayHashes={confirmedDayHashes}
-            onVerifyJsonBinSync={isAdmin && googleAuthState.isOwner ? handleVerifyJsonBinSync : undefined}
+            startDateStr={effectiveSettings.startDate}
+            lastJsonBinSyncTime={isPersonalAccountMode ? undefined : lastJsonBinSyncTime}
+            jsonBinStatus={isPersonalAccountMode ? undefined : jsonBinStatus}
+            confirmedDayHashes={isPersonalAccountMode ? undefined : confirmedDayHashes}
+            onVerifyJsonBinSync={
+              !isPersonalAccountMode && isAdmin && googleAuthState.isOwner
+                ? handleVerifyJsonBinSync
+                : undefined
+            }
             isVerifyingJsonBin={isVerifyingJsonBin}
-            onOpenNetworkModal={isAdmin && googleAuthState.isOwner ? () => setNetworkModalOpen(true) : undefined}
+            onOpenNetworkModal={
+              !isPersonalAccountMode && isAdmin && googleAuthState.isOwner
+                ? () => setNetworkModalOpen(true)
+                : undefined
+            }
           />
         )}
 
@@ -2440,6 +2792,9 @@ export default function App() {
             onLockAdmin={handleLockAdmin}
             notifPrefs={notifPrefs}
             onUpdateNotifPrefs={handleUpdateNotifPrefs}
+            platformConfig={platformConfig}
+            onToggleUserOnboarding={handleToggleUserOnboarding}
+            isTogglingUserOnboarding={isTogglingUserOnboarding}
             onPreviewReleasePopup={() => {
               setReleaseIsFirstVisit(false);
               setReleaseModalTab('latest');
@@ -2451,15 +2806,28 @@ export default function App() {
         {/* TAB 8: PROFILE VIEW (User self-customization + player banner & Chess.com stats) */}
         {currentTab === 'profile' && (
           <ProfileView
-            username={settings.username}
-            profile={profile}
-            stats={stats}
-            settings={settings}
+            username={effectiveSettings.username}
+            profile={effectiveProfile}
+            stats={effectiveStats}
+            settings={effectiveSettings}
             isAdmin={isAdmin && googleAuthState.isOwner}
             isOwner={googleAuthState.isOwner}
             isReadOnlyViewer={isReadOnlyViewer}
             isSpectator={isSpectator}
             currentGoogleAccount={currentGoogleAccount}
+            personalAccount={isPersonalAccountMode ? personalAccount : null}
+            canEnablePersonalMode={
+              !googleAuthState.isOwner && platformConfig.allowUserOnboarding && !isPersonalAccountMode
+            }
+            onUpdatePersonalGoals={isPersonalAccountMode ? handleUpdatePersonalGoals : undefined}
+            onReopenOnboarding={
+              !googleAuthState.isOwner && platformConfig.allowUserOnboarding
+                ? () => {
+                    setOnboardingDismissedToReadOnly(false);
+                    setReopenOnboarding(true);
+                  }
+                : undefined
+            }
             onUpdateOwnProfile={
               googleAuthState.uid
                 ? (patch) => updateOwnGoogleProfile(googleAuthState.uid!, patch)
@@ -2644,13 +3012,21 @@ export default function App() {
       <footer className="relative z-10 border-t border-white/[0.06] bg-[#070a10] pt-4 pb-28 sm:py-6 text-center text-xs text-neutral-400 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 text-center sm:text-left">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
-            <span className="font-bold text-white tracking-wide">ROAD TO 2000 ELO</span>
+            <span className="font-bold text-white tracking-wide">
+              ROAD TO {effectiveSettings.targetElo} ELO
+            </span>
             <span aria-hidden="true" className="text-neutral-600 hidden sm:inline">·</span>
             <span className="hidden sm:inline">Programme Officiel de Performance</span>
             {isIframe && (
               <>
                 <span aria-hidden="true" className="text-neutral-600">·</span>
                 <span className="text-[#facc15] font-bold">[Iframe]</span>
+              </>
+            )}
+            {isPersonalAccountMode && (
+              <>
+                <span aria-hidden="true" className="text-neutral-600">·</span>
+                <span className="text-[#10b981] font-bold">[Espace Personnel]</span>
               </>
             )}
             {isReadOnlyViewer && (
@@ -2661,9 +3037,17 @@ export default function App() {
             )}
           </div>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-mono text-neutral-400">
-            <span>@{settings.username}</span>
+            <span>@{effectiveSettings.username}</span>
             <span aria-hidden="true" className="text-neutral-600">·</span>
-            <span>Échéance 31/12/2027</span>
+            <span>
+              Échéance{' '}
+              {(() => {
+                const parsed = new Date(effectiveSettings.targetDate);
+                return Number.isNaN(parsed.getTime())
+                  ? '31/12/2027'
+                  : parsed.toLocaleDateString('fr-FR');
+              })()}
+            </span>
             <span aria-hidden="true" className="text-neutral-600">·</span>
             <button
               type="button"
@@ -2695,9 +3079,9 @@ export default function App() {
       <MobileProfileSheet
         isOpen={profileSheetOpen}
         onClose={() => setProfileSheetOpen(false)}
-        profile={profile}
-        stats={stats}
-        username={settings.username}
+        profile={effectiveProfile}
+        stats={effectiveStats}
+        username={effectiveSettings.username}
         isAdmin={isAdmin && googleAuthState.isOwner}
         isIframe={isIframe}
         isSpectator={isSpectator}
@@ -2774,13 +3158,13 @@ export default function App() {
         onClose={() => setMoreSheetOpen(false)}
         currentTab={currentTab}
         onSelectTab={setCurrentTab}
-        username={settings.username}
+        username={effectiveSettings.username}
         isAdmin={isAdmin && googleAuthState.isOwner}
         isIframe={isIframe}
         isSpectator={isSpectator}
         isReadOnlyViewer={isReadOnlyViewer}
         hasAdminAccess={hasAdminAccess}
-        isSyncing={isSyncing}
+        isSyncing={effectiveIsSyncing}
         unreadNotificationsCount={totalUnreadNotifications}
         jsonBinStatus={jsonBinStatus}
         firebaseStatus={firebaseIndicatorStatus}

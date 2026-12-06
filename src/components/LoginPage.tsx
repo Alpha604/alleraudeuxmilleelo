@@ -57,6 +57,7 @@ interface LoginPageProps {
   accountRestriction?: AccountRestrictionInfo | null;
   authError?: string | null;
   siteVersion?: string;
+  allowUserOnboarding?: boolean;
   onClearAuthError?: () => void;
   onLoginSuccess: (
     username: string,
@@ -71,6 +72,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   accountRestriction = null,
   authError = null,
   siteVersion,
+  allowUserOnboarding = true,
   onClearAuthError,
   onLoginSuccess,
 }) => {
@@ -457,22 +459,39 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 </div>
               ) : (
                 <>
-                  <div className="rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 space-y-1.5 text-xs">
-                    <div className="font-bold text-sky-300 flex items-center gap-1.5">
-                      <Lock className="h-3.5 w-3.5" />
-                      <span>Mode Consultation (Lecture seule)</span>
+                  {allowUserOnboarding ? (
+                    <div className="rounded-2xl border border-yellow-400/30 bg-yellow-400/10 p-4 space-y-1.5 text-xs">
+                      <div className="font-bold text-yellow-300 flex items-center gap-1.5">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        <span>Espace Personnel Road to 2000 Elo</span>
+                      </div>
+                      <p className="text-neutral-200 leading-relaxed">
+                        Configurez votre propre suivi connecté à votre compte Chess.com avec vos
+                        objectifs Elo et votre échéance, ou consultez en lecture seule.
+                      </p>
                     </div>
-                    <p className="text-neutral-300 leading-relaxed">
-                      Vous pouvez consulter les statistiques, graphiques et relevés en direct sans aucun droit de modification. L&apos;A2F n&apos;est pas disponible sur ce compte.
-                    </p>
-                  </div>
+                  ) : (
+                    <div className="rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 space-y-1.5 text-xs">
+                      <div className="font-bold text-sky-300 flex items-center gap-1.5">
+                        <Lock className="h-3.5 w-3.5" />
+                        <span>Mode Consultation (Lecture seule)</span>
+                      </div>
+                      <p className="text-neutral-300 leading-relaxed">
+                        Vous pouvez consulter les statistiques, graphiques et relevés en direct sans aucun droit de modification. L&apos;A2F n&apos;est pas disponible sur ce compte.
+                      </p>
+                    </div>
+                  )}
 
                   <button
                     type="button"
                     onClick={handleContinueReadOnlyViewer}
                     className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-[#facc15] hover:bg-[#eab308] text-black text-xs sm:text-sm font-black transition-all shadow-[0_0_20px_rgba(250,204,21,0.22)] active:scale-95"
                   >
-                    <span>Accéder au tableau de bord (Lecture seule)</span>
+                    <span>
+                      {allowUserOnboarding
+                        ? 'Accéder à mon espace Road to 2000'
+                        : 'Accéder au tableau de bord (Lecture seule)'}
+                    </span>
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 </>
