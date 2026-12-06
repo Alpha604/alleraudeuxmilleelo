@@ -5,7 +5,6 @@
 
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -16,6 +15,7 @@ import {
   setDoc,
   Timestamp,
   Unsubscribe,
+  where,
   writeBatch,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
@@ -35,14 +35,29 @@ import { normalizeParisDayKey } from './storage';
 const PLATFORM_CONFIG_CACHE_KEY = 'roadto2000_platform_config_v1';
 const PERSONAL_ACCOUNT_CACHE_PREFIX = 'roadto2000_personal_profile_';
 const PERSONAL_HISTORY_CACHE_PREFIX = 'roadto2000_personal_history_';
+const RESERVED_ADMIN_CHESS_USERNAME = 'alpharomeo1500';
 
 export const DEFAULT_PLATFORM_CONFIG: PlatformFeatureConfig = {
   configId: 'global',
   allowUserOnboarding: true,
+  accountCreationPaused: false,
+  accountCreationPausedUntil: 0,
+  accountCreationPauseReason: '',
   updatedAtMs: 0,
   updatedBy: 'Système',
   updatedByUid: 'system',
 };
+
+export function isAccountCreationCurrentlyBlocked(
+  cfg: PlatformFeatureConfig,
+  now = Date.now()
+): boolean {
+  if (!cfg.allowUserOnboarding || !cfg.accountCreationPaused) return false;
+  if (cfg.accountCreationPausedUntil && cfg.accountCreationPausedUntil > 0) {
+    return cfg.accountCreationPausedUntil > now;
+  }
+  return true;
+}
 
 export function getCachedPlatformConfig(): PlatformFeatureConfig {
   try {
@@ -53,6 +68,12 @@ export function getCachedPlatformConfig(): PlatformFeatureConfig {
       return {
         configId: 'global',
         allowUserOnboarding: parsed.allowUserOnboarding,
+        accountCreationPaused: Boolean(parsed.accountCreationPaused),
+        accountCreationPausedUntil: Math.max(0, Number(parsed.accountCreationPausedUntil) || 0),
+        accountCreationPauseReason:
+          typeof parsed.accountCreationPauseReason === 'string'
+            ? parsed.accountCreationPauseReason.slice(0, 240)
+            : '',
         updatedAtMs: Number(parsed.updatedAtMs) || 0,
         updatedBy: typeof parsed.updatedBy === 'string' ? parsed.updatedBy : 'Admin',
         updatedByUid: typeof parsed.updatedByUid === 'string' ? parsed.updatedByUid : 'system',
@@ -74,7 +95,7 @@ export function getCachedPersonalAccount(uid: string): PersonalEloAccount | null
     const raw = localStorage.getItem(`${PERSONAL_ACCOUNT_CACHE_PREFIX}${uid}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (parsed && parsed.uid === uid && parsed.chessUsername) {
+    if (parsed && parsed.uid === uid && typeof parsed.chessUsername === 'string') {
       return parsed as PersonalEloAccount;
     }
   } catch {}
@@ -259,6 +280,12 @@ export function subscribePlatformConfigFirestore(
         configId: 'global',
         allowUserOnboarding:
           typeof d.allowUserOnboarding === 'boolean' ? d.allowUserOnboarding : true,
+        accountCreationPaused: Boolean(d.accountCreationPaused),
+        accountCreationPausedUntil: Math.max(0, Number(d.accountCreationPausedUntil) || 0),
+        accountCreationPauseReason:
+          typeof d.accountCreationPauseReason === 'string'
+            ? d.accountCreationPauseReason.slice(0, 240)
+            : '',
         updatedAtMs: Number(d.updatedAtMs) || 0,
         updatedBy: typeof d.updatedBy === 'string' ? d.updatedBy : 'Admin',
         updatedByUid: typeof d.updatedByUid === 'string' ? d.updatedByUid : 'system',
@@ -276,8 +303,18 @@ export function subscribePlatformConfigFirestore(
   );
 }
 
+export type PlatformConfigPatch = Partial<
+  Pick<
+    PlatformFeatureConfig,
+    | 'allowUserOnboarding'
+    | 'accountCreationPaused'
+    | 'accountCreationPausedUntil'
+    | 'accountCreationPauseReason'
+  >
+>;
+
 export async function savePlatformConfigFirestore(
-  allowUserOnboarding: boolean,
+  patch: PlatformConfigPatch | boolean,
   actorName: string
 ): Promise<PlatformFeatureConfig> {
   const currentUser = auth.currentUser;
@@ -286,19 +323,47 @@ export async function savePlatformConfigFirestore(
   }
   const ref = doc(db, 'platformConfig', 'global');
   const nowMs = Date.now();
-  const payloadBase: PlatformFeatureConfig = {
-    configId: 'global',
-    allowUserOnboarding: Boolean(allowUserOnboarding),
-    updatedAtMs: nowMs,
-    updatedBy: (actorName || 'Admin').slice(0, 80),
-    updatedByUid: currentUser.uid,
-  };
+  const normalizedPatch: PlatformConfigPatch =
+    typeof patch === 'boolean' ? { allowUserOnboarding: patch } : patch;
 
   try {
     const existing = await getDoc(ref);
+    const existingData = existing.exists() ? (existing.data() as Record<string, any>) : {};
+    const nextAllowOnboarding =
+      typeof normalizedPatch.allowUserOnboarding === 'boolean'
+        ? normalizedPatch.allowUserOnboarding
+        : typeof existingData.allowUserOnboarding === 'boolean'
+          ? existingData.allowUserOnboarding
+          : true;
+    const nextPaused =
+      typeof normalizedPatch.accountCreationPaused === 'boolean'
+        ? normalizedPatch.accountCreationPaused
+        : Boolean(existingData.accountCreationPaused);
+    const nextPausedUntil =
+      normalizedPatch.accountCreationPausedUntil !== undefined
+        ? Math.max(0, Number(normalizedPatch.accountCreationPausedUntil) || 0)
+        : Math.max(0, Number(existingData.accountCreationPausedUntil) || 0);
+    const nextPauseReason =
+      normalizedPatch.accountCreationPauseReason !== undefined
+        ? String(normalizedPatch.accountCreationPauseReason || '').trim().slice(0, 240)
+        : typeof existingData.accountCreationPauseReason === 'string'
+          ? existingData.accountCreationPauseReason.slice(0, 240)
+          : '';
+
+    const payloadBase: PlatformFeatureConfig = {
+      configId: 'global',
+      allowUserOnboarding: nextAllowOnboarding,
+      accountCreationPaused: nextPaused,
+      accountCreationPausedUntil: nextPaused ? nextPausedUntil : 0,
+      accountCreationPauseReason: nextPaused ? nextPauseReason : '',
+      updatedAtMs: nowMs,
+      updatedBy: (actorName || 'Admin').slice(0, 80),
+      updatedByUid: currentUser.uid,
+    };
+
     const createdAtValue =
-      existing.exists() && existing.data()?.createdAt
-        ? existing.data().createdAt
+      existing.exists() && existingData?.createdAt
+        ? existingData.createdAt
         : serverTimestamp();
     await setDoc(ref, {
       ...payloadBase,
@@ -309,6 +374,75 @@ export async function savePlatformConfigFirestore(
     return payloadBase;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'platformConfig/global');
+  }
+}
+
+export function subscribeAllPersonalAccountsFirestore(
+  onUpdate: (accountsByUid: Record<string, PersonalEloAccount>) => void
+): Unsubscribe {
+  const colRef = collection(db, 'personalAccounts');
+  return onSnapshot(
+    colRef,
+    (snap) => {
+      const map: Record<string, PersonalEloAccount> = {};
+      snap.docs.forEach((d) => {
+        const acc = normalizePersonalAccountDoc(d.data() as Record<string, any>);
+        if (acc.uid) {
+          map[acc.uid] = acc;
+        }
+      });
+      onUpdate(map);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'personalAccounts');
+      } catch {
+        onUpdate({});
+      }
+    }
+  );
+}
+
+export async function checkChessUsernameAvailability(
+  chessUsername: string,
+  currentUid?: string
+): Promise<{ available: boolean; reason?: string; ownerUid?: string }> {
+  const clean = sanitizeChessUsername(chessUsername);
+  if (!clean || clean.length < 2) {
+    return {
+      available: false,
+      reason: 'Pseudo Chess.com invalide (2 caractères minimum).',
+    };
+  }
+  if (clean === RESERVED_ADMIN_CHESS_USERNAME) {
+    return {
+      available: false,
+      reason:
+        'Le compte Chess.com @alpharomeo1500 est réservé exclusivement à l’administrateur.',
+    };
+  }
+
+  try {
+    const claimSnap = await getDoc(doc(db, 'chessUsernames', clean));
+    if (claimSnap.exists()) {
+      const data = claimSnap.data() as Record<string, any>;
+      const ownerUid = String(data.ownerUid || '');
+      if (ownerUid && ownerUid !== currentUid) {
+        return {
+          available: false,
+          ownerUid,
+          reason: `Ce compte Chess.com (@${clean}) est déjà associé à un autre utilisateur. Demandez à l’administrateur de le délier pour pouvoir l’utiliser.`,
+        };
+      }
+    }
+    return { available: true };
+  } catch (error: any) {
+    return {
+      available: false,
+      reason:
+        error?.message ||
+        'Impossible de vérifier la disponibilité de ce compte Chess.com pour le moment.',
+    };
   }
 }
 
@@ -389,10 +523,16 @@ export async function createPersonalAccountWithInitialSync(params: {
   startElo: number;
   targetElo: number;
   targetDate: string;
+  isAdminOverride?: boolean;
 }): Promise<{ account: PersonalEloAccount; initialHistory: SyncRecord[] }> {
   const cleanUsername = sanitizeChessUsername(params.chessUsername);
   if (!cleanUsername || cleanUsername.length < 2) {
     throw new Error('Pseudo Chess.com invalide.');
+  }
+  if (cleanUsername === RESERVED_ADMIN_CHESS_USERNAME) {
+    throw new Error(
+      'Le compte Chess.com @alpharomeo1500 est réservé exclusivement à l’administrateur.'
+    );
   }
 
   const nowIso = new Date().toISOString();
@@ -413,6 +553,40 @@ export async function createPersonalAccountWithInitialSync(params: {
   );
   const safeTargetElo = Math.max(100, Math.min(4000, Math.round(params.targetElo || 2000)));
   const cleanAvatar = sanitizeAvatarForFirestore(params.chessAvatarUrl);
+
+  const accountRef = doc(db, 'personalAccounts', params.uid);
+  const recordRef = doc(db, 'personalAccounts', params.uid, 'dailyRecords', todayKey);
+  const claimRef = doc(db, 'chessUsernames', cleanUsername);
+
+  const [existingAcc, existingClaimSnap] = await Promise.all([
+    getDoc(accountRef),
+    getDoc(claimRef),
+  ]);
+
+  if (existingClaimSnap.exists()) {
+    const claimOwnerUid = String(existingClaimSnap.data()?.ownerUid || '');
+    if (claimOwnerUid && claimOwnerUid !== params.uid) {
+      throw new Error(
+        `Le compte Chess.com @${cleanUsername} est déjà associé à un autre compte. Demandez à l’administrateur de le délier d’abord.`
+      );
+    }
+  }
+
+  const existingData = existingAcc.exists() ? (existingAcc.data() as Record<string, any>) : null;
+  const oldUsername = existingData?.chessUsername
+    ? sanitizeChessUsername(String(existingData.chessUsername))
+    : '';
+  if (oldUsername && oldUsername !== cleanUsername && !params.isAdminOverride) {
+    throw new Error(
+      `Votre compte Google est déjà lié à @${oldUsername}. Seul l’administrateur peut délier ce compte.`
+    );
+  }
+
+  const existingRecordsCount = Number(existingData?.recordsCount) || 0;
+  const effectiveStartDate =
+    existingData?.startDate && typeof existingData.startDate === 'string' && existingData.startDate.length === 10
+      ? existingData.startDate
+      : todayKey;
 
   const initialRecord: SyncRecord = {
     id: `pers_${todayKey}_${Date.now()}`,
@@ -439,38 +613,54 @@ export async function createPersonalAccountWithInitialSync(params: {
     selectedMode: params.selectedMode,
     startElo: safeStartElo,
     targetElo: safeTargetElo,
-    startDate: todayKey,
+    startDate: effectiveStartDate,
     targetDate: params.targetDate,
-    trajectoryModel: 'linear',
-    autoSyncMinutes: 10,
+    trajectoryModel:
+      existingData?.trajectoryModel === 'milestones' || existingData?.trajectoryModel === 'custom'
+        ? existingData.trajectoryModel
+        : 'linear',
+    autoSyncMinutes:
+      typeof existingData?.autoSyncMinutes === 'number' ? existingData.autoSyncMinutes : 10,
     ...(typeof bullet === 'number' ? { bullet } : {}),
     ...(typeof blitz === 'number' ? { blitz } : {}),
     ...(typeof rapid === 'number' ? { rapid } : {}),
     ...(typeof puzzles === 'number' ? { puzzles } : {}),
     bestRating: bestRating || safeStartElo,
     bestMode,
-    recordsCount: 1,
+    recordsCount: Math.max(1, existingRecordsCount),
     onboardingCompleted: true,
     onboardingCompletedAt: Date.now(),
     lastSyncedAt: nowIso,
   };
 
-  const accountRef = doc(db, 'personalAccounts', params.uid);
-  const recordRef = doc(db, 'personalAccounts', params.uid, 'dailyRecords', todayKey);
-
   try {
-    const existingAcc = await getDoc(accountRef);
-    const accCreatedAt =
-      existingAcc.exists() && existingAcc.data()?.createdAt
-        ? existingAcc.data().createdAt
-        : serverTimestamp();
-
+    const accCreatedAt = existingData?.createdAt ? existingData.createdAt : serverTimestamp();
     const batch = writeBatch(db);
+
     batch.set(accountRef, {
       ...account,
       createdAt: accCreatedAt,
       updatedAt: serverTimestamp(),
     });
+
+    if (oldUsername && oldUsername !== cleanUsername && params.isAdminOverride) {
+      batch.delete(doc(db, 'chessUsernames', oldUsername));
+    }
+
+    if (!existingClaimSnap.exists() || params.isAdminOverride) {
+      const claimCreatedAt =
+        existingClaimSnap.exists() && existingClaimSnap.data()?.createdAt
+          ? existingClaimSnap.data().createdAt
+          : serverTimestamp();
+      batch.set(claimRef, {
+        chessUsername: cleanUsername,
+        platform: 'chesscom',
+        ownerUid: params.uid,
+        linkedAtMs: Date.now(),
+        createdAt: claimCreatedAt,
+        updatedAt: serverTimestamp(),
+      });
+    }
 
     const recordPayload: Record<string, any> = {
       ownerUid: params.uid,
@@ -500,7 +690,15 @@ export async function createPersonalAccountWithInitialSync(params: {
     saveCachedPersonalAccount(params.uid, account);
     saveCachedPersonalHistory(params.uid, [initialRecord]);
     return { account, initialHistory: [initialRecord] };
-  } catch (error) {
+  } catch (error: any) {
+    if (
+      error?.code === 'permission-denied' ||
+      String(error?.message || '').toLowerCase().includes('permission')
+    ) {
+      throw new Error(
+        "Impossible de créer ou lier cet espace : la création de comptes est temporairement suspendue ou ce pseudo Chess.com est déjà utilisé."
+      );
+    }
     handleFirestoreError(error, OperationType.WRITE, `personalAccounts/${params.uid}`);
   }
 }
@@ -785,11 +983,95 @@ export async function syncPersonalAccountFromChessCom(
   };
 }
 
+export async function unlinkChessUsernameFromAccount(
+  targetUid: string,
+  currentAccount: PersonalEloAccount
+): Promise<PersonalEloAccount> {
+  if (!targetUid) {
+    throw new Error('UID utilisateur manquant.');
+  }
+
+  const accountRef = doc(db, 'personalAccounts', targetUid);
+  const unlinkedAccount: PersonalEloAccount = {
+    ...currentAccount,
+    chessUsername: '',
+    chessAvatarUrl: '',
+    onboardingCompleted: false,
+  };
+
+  try {
+    const [accSnap, claimsSnap] = await Promise.all([
+      getDoc(accountRef),
+      getDocs(query(collection(db, 'chessUsernames'), where('ownerUid', '==', targetUid))).catch(
+        () => null
+      ),
+    ]);
+
+    const batch = writeBatch(db);
+    const oldClean = sanitizeChessUsername(currentAccount.chessUsername || '');
+    if (oldClean) {
+      batch.delete(doc(db, 'chessUsernames', oldClean));
+    }
+    if (claimsSnap) {
+      claimsSnap.docs.forEach((d) => {
+        if (d.id !== oldClean) {
+          batch.delete(d.ref);
+        }
+      });
+    }
+
+    const createdAtValue =
+      accSnap.exists() && accSnap.data()?.createdAt ? accSnap.data().createdAt : serverTimestamp();
+    const accountPayload: Record<string, any> = {
+      uid: unlinkedAccount.uid,
+      email: unlinkedAccount.email,
+      platform: unlinkedAccount.platform,
+      chessUsername: '',
+      chessAvatarUrl: '',
+      selectedMode: unlinkedAccount.selectedMode,
+      startElo: unlinkedAccount.startElo,
+      targetElo: unlinkedAccount.targetElo,
+      startDate: unlinkedAccount.startDate,
+      targetDate: unlinkedAccount.targetDate,
+      trajectoryModel: unlinkedAccount.trajectoryModel,
+      autoSyncMinutes: unlinkedAccount.autoSyncMinutes,
+      bestRating: unlinkedAccount.bestRating,
+      bestMode: unlinkedAccount.bestMode,
+      recordsCount: unlinkedAccount.recordsCount,
+      onboardingCompleted: false,
+      onboardingCompletedAt: unlinkedAccount.onboardingCompletedAt,
+      createdAt: createdAtValue,
+      updatedAt: serverTimestamp(),
+    };
+    if (typeof unlinkedAccount.bullet === 'number') accountPayload.bullet = unlinkedAccount.bullet;
+    if (typeof unlinkedAccount.blitz === 'number') accountPayload.blitz = unlinkedAccount.blitz;
+    if (typeof unlinkedAccount.rapid === 'number') accountPayload.rapid = unlinkedAccount.rapid;
+    if (typeof unlinkedAccount.puzzles === 'number') accountPayload.puzzles = unlinkedAccount.puzzles;
+    if (unlinkedAccount.lastSyncedAt) accountPayload.lastSyncedAt = unlinkedAccount.lastSyncedAt;
+
+    batch.set(accountRef, accountPayload);
+    await batch.commit();
+
+    saveCachedPersonalAccount(targetUid, unlinkedAccount);
+    return unlinkedAccount;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `personalAccounts/${targetUid}`);
+  }
+}
+
 export async function resetPersonalAccountFirestore(targetUid: string): Promise<void> {
   if (!targetUid) return;
   try {
+    const accountRef = doc(db, 'personalAccounts', targetUid);
     const colRef = collection(db, 'personalAccounts', targetUid, 'dailyRecords');
-    const docsSnap = await getDocs(colRef);
+    const [accSnap, docsSnap, claimsSnap] = await Promise.all([
+      getDoc(accountRef).catch(() => null),
+      getDocs(colRef),
+      getDocs(query(collection(db, 'chessUsernames'), where('ownerUid', '==', targetUid))).catch(
+        () => null
+      ),
+    ]);
+
     let batch = writeBatch(db);
     let count = 0;
     for (const d of docsSnap.docs) {
@@ -801,10 +1083,26 @@ export async function resetPersonalAccountFirestore(targetUid: string): Promise<
         count = 0;
       }
     }
-    if (count > 0) {
-      await batch.commit();
+
+    const linkedUsername = accSnap?.exists()
+      ? sanitizeChessUsername(String(accSnap.data()?.chessUsername || ''))
+      : '';
+    if (linkedUsername) {
+      batch.delete(doc(db, 'chessUsernames', linkedUsername));
+      count += 1;
     }
-    await deleteDoc(doc(db, 'personalAccounts', targetUid)).catch(() => {});
+    if (claimsSnap) {
+      for (const c of claimsSnap.docs) {
+        if (c.id !== linkedUsername) {
+          batch.delete(c.ref);
+          count += 1;
+        }
+      }
+    }
+
+    batch.delete(accountRef);
+    await batch.commit();
+
     saveCachedPersonalAccount(targetUid, null);
     saveCachedPersonalHistory(targetUid, []);
   } catch (error) {

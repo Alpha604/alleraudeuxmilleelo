@@ -233,6 +233,9 @@ export type ChessPlatform = 'chesscom' | 'lichess';
 export interface PlatformFeatureConfig {
   configId: 'global';
   allowUserOnboarding: boolean;
+  accountCreationPaused: boolean;
+  accountCreationPausedUntil: number;
+  accountCreationPauseReason: string;
   updatedAtMs: number;
   updatedBy: string;
   updatedByUid: string;

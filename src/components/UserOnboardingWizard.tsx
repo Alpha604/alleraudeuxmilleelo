@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Award,
@@ -15,6 +16,7 @@ import {
   Flame,
   Loader2,
   Lock,
+  PauseCircle,
   Search,
   Sparkles,
   Target,
@@ -32,10 +34,12 @@ import {
 } from '../types/chess';
 import { fetchChessComData } from '../utils/chessApi';
 import {
+  checkChessUsernameAvailability,
   createPersonalAccountWithInitialSync,
   resolveBestFromRatings,
   sanitizeChessUsername,
 } from '../utils/personalAccounts';
+import { formatParisTimestamp, formatSuspensionRemaining } from '../utils/avatarPresets';
 import { BrandLogo } from './BrandLogo';
 
 const CHESSCOM_LOGO_URL = 'https://img.icons8.com/color/1200/chess-com.jpg';
@@ -47,6 +51,9 @@ interface UserOnboardingWizardProps {
   email: string;
   googleDisplayName: string;
   googlePhotoUrl: string;
+  creationPaused?: boolean;
+  creationPausedUntil?: number;
+  creationPauseReason?: string;
   onComplete: (result: {
     account: PersonalEloAccount;
     initialHistory: SyncRecord[];
@@ -102,12 +109,25 @@ export const UserOnboardingWizard: React.FC<UserOnboardingWizardProps> = ({
   email,
   googleDisplayName,
   googlePhotoUrl,
+  creationPaused = false,
+  creationPausedUntil = 0,
+  creationPauseReason = '',
   onComplete,
   onStayReadOnly,
 }) => {
   const [step, setStep] = useState<WizardStep>('welcome');
   const [selectedPlatform, setSelectedPlatform] = useState<'chesscom'>('chesscom');
   const [lichessHint, setLichessHint] = useState(false);
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    if (!creationPaused || !creationPausedUntil || creationPausedUntil <= 0) return;
+    const id = window.setInterval(() => setNowTick(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [creationPaused, creationPausedUntil]);
+
+  const effectiveCreationPaused =
+    Boolean(creationPaused) && (!creationPausedUntil || creationPausedUntil > nowTick);
 
   // Chess.com verification state
   const [usernameInput, setUsernameInput] = useState('');
@@ -179,6 +199,18 @@ export const UserOnboardingWizard: React.FC<UserOnboardingWizardProps> = ({
       }
 
       const confirmedUser = sanitizeChessUsername(res.profile?.username || cleaned) || cleaned;
+      const availability = await checkChessUsernameAvailability(confirmedUser, uid);
+      if (!availability.available) {
+        setVerifiedUsername(null);
+        setVerifiedProfile(null);
+        setVerifiedStats(null);
+        setVerifyError(
+          availability.reason ||
+            `Le compte Chess.com @${confirmedUser} est déjà lié à un autre espace. Demandez à l’administrateur de le délier.`
+        );
+        return;
+      }
+
       setVerifiedUsername(confirmedUser);
       setVerifiedProfile(res.profile || { username: confirmedUser });
       setVerifiedStats(res.stats);
@@ -227,6 +259,13 @@ export const UserOnboardingWizard: React.FC<UserOnboardingWizardProps> = ({
 
   const handleCreateAccount = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (effectiveCreationPaused) {
+      setGoalsError(
+        creationPauseReason ||
+          'La création de nouveaux espaces personnels est temporairement suspendue par l’administrateur.'
+      );
+      return;
+    }
     if (!verifiedUsername || !verifiedStats) {
       setStep('chess_profile');
       return;
@@ -384,14 +423,45 @@ export const UserOnboardingWizard: React.FC<UserOnboardingWizardProps> = ({
                 </div>
               </div>
 
+              {effectiveCreationPaused && (
+                <div className="mb-6 rounded-2xl border border-amber-400/35 bg-amber-500/10 p-4 text-left space-y-2 onboard-fade-up-delay-1">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
+                    <PauseCircle className="w-4 h-4 shrink-0" />
+                    <span>Création de comptes temporairement suspendue</span>
+                  </div>
+                  <p className="text-xs text-slate-200 leading-relaxed">
+                    {creationPauseReason ||
+                      "L'administrateur a momentanément mis en pause la création de nouveaux espaces personnels. Les comptes déjà existants restent accessibles."}
+                  </p>
+                  {creationPausedUntil > nowTick && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/25 bg-black/35 px-3 py-2 text-[11px] font-mono text-amber-200">
+                      <span>Réouverture : {formatParisTimestamp(creationPausedUntil)}</span>
+                      <span className="font-bold text-white tabular-nums">
+                        {formatSuspensionRemaining(creationPausedUntil, nowTick)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 onboard-fade-up-delay-2">
                 <button
                   type="button"
+                  disabled={effectiveCreationPaused}
                   onClick={() => setStep('platform')}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-semibold text-sm transition-all shadow-lg shadow-yellow-400/15 cursor-pointer whitespace-nowrap"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 disabled:bg-slate-800 disabled:text-slate-400 text-slate-950 font-semibold text-sm transition-all shadow-lg shadow-yellow-400/15 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
                 >
-                  <span>Créer mon compte Road to 2000</span>
-                  <ArrowRight className="w-4 h-4" />
+                  {effectiveCreationPaused ? (
+                    <>
+                      <Lock className="w-4 h-4" />
+                      <span>Créations suspendues</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Créer mon compte Road to 2000</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
                 </button>
                 <button
                   type="button"
@@ -636,11 +706,15 @@ export const UserOnboardingWizard: React.FC<UserOnboardingWizardProps> = ({
                           )}
                           <p className="text-[11px] text-slate-400 mt-0.5">
                             {verifiedProfile?.league
-                              ? `Ligue ${verifiedProfile.league}`
-                              : 'Compte Chess.com actif'}
+                              ? `Ligue ${verifiedProfile.league} · Compte disponible`
+                              : 'Compte Chess.com actif et disponible'}
                           </p>
                         </div>
                       </div>
+                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-300 bg-white/[0.04] border border-white/10 px-2.5 py-1 rounded-lg">
+                        <Lock className="w-3 h-3 text-yellow-400" />
+                        <span>Liaison exclusive 1:1</span>
+                      </span>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2.5 mt-4">
@@ -855,6 +929,15 @@ export const UserOnboardingWizard: React.FC<UserOnboardingWizardProps> = ({
                 </div>
               </div>
 
+              {effectiveCreationPaused && (
+                <div className="mt-4 rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>
+                    La création de comptes vient d&apos;être suspendue par l&apos;administrateur.
+                  </span>
+                </div>
+              )}
+
               {goalsError && (
                 <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200 flex items-center gap-2">
                   <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
@@ -874,13 +957,18 @@ export const UserOnboardingWizard: React.FC<UserOnboardingWizardProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={savingAccount}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-semibold text-sm transition-all disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                  disabled={savingAccount || effectiveCreationPaused}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-semibold text-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
                 >
                   {savingAccount ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
                       <span>Création en cours...</span>
+                    </>
+                  ) : effectiveCreationPaused ? (
+                    <>
+                      <Lock className="w-4 h-4" />
+                      <span>Créations suspendues</span>
                     </>
                   ) : (
                     <>

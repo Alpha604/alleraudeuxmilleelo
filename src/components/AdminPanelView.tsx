@@ -24,6 +24,7 @@ import {
   Mail,
   Monitor,
   PauseCircle,
+  Play,
   Plus,
   Power,
   PowerOff,
@@ -39,6 +40,7 @@ import {
   Tag,
   Terminal,
   Trash2,
+  Unlink,
   Unlock,
   UserCheck,
   Users,
@@ -50,6 +52,8 @@ import {
   BroadcastMessageRecord,
   GameMode,
   GoogleAccountRecord,
+  PersonalEloAccount,
+  PlatformFeatureConfig,
   TrajectoryModel,
 } from '../types/chess';
 import {
@@ -116,6 +120,12 @@ import {
   resolveEffectiveAccountName,
   UserAvatar,
 } from '../utils/avatarPresets';
+import {
+  DEFAULT_PLATFORM_CONFIG,
+  isAccountCreationCurrentlyBlocked,
+  PlatformConfigPatch,
+  subscribeAllPersonalAccountsFirestore,
+} from '../utils/personalAccounts';
 import { GoogleAccountManageModal } from './GoogleAccountManageModal';
 
 interface AdminPanelViewProps {
@@ -139,6 +149,9 @@ interface AdminPanelViewProps {
     patch: GoogleAccountAdminPatch
   ) => Promise<{ success: boolean; error?: string }>;
   onDeleteGoogleAccount?: (uid: string) => Promise<{ success: boolean; error?: string }>;
+  platformConfig?: PlatformFeatureConfig;
+  onSavePlatformConfig?: (patch: PlatformConfigPatch) => Promise<void>;
+  isSavingPlatformConfig?: boolean;
 }
 
 type AdminWorkspaceTab =
@@ -184,6 +197,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   onGlobalDisconnectAllA2f,
   onUpdateGoogleAccountMeta,
   onDeleteGoogleAccount,
+  platformConfig = DEFAULT_PLATFORM_CONFIG,
+  onSavePlatformConfig,
+  isSavingPlatformConfig = false,
 }) => {
   const [workspace, setWorkspace] = useState<AdminWorkspaceTab>('activity');
   const [accounts, setAccounts] = useState<{ username: string; status: AccountStatus; isMaster: boolean }[]>([]);
@@ -267,18 +283,50 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [copiedGoogleKey, setCopiedGoogleKey] = useState<string | null>(null);
   const [isCleaningExpired, setIsCleaningExpired] = useState(false);
 
-  // Tick every 5s (or 1s when timed suspensions exist) for crisp live countdowns & relative times
+  // Linked Chess.com Personal Accounts & Account Creation Pause Controls
+  const [personalAccountsByUid, setPersonalAccountsByUid] = useState<
+    Record<string, PersonalEloAccount>
+  >({});
+  const [creationPauseMinutes, setCreationPauseMinutes] = useState<number>(60);
+  const [creationPauseReasonDraft, setCreationPauseReasonDraft] = useState<string>(
+    platformConfig?.accountCreationPauseReason || ''
+  );
+
+  useEffect(() => {
+    setCreationPauseReasonDraft(platformConfig?.accountCreationPauseReason || '');
+  }, [platformConfig?.accountCreationPauseReason]);
+
+  useEffect(() => {
+    if (!isAdmin) {
+      setPersonalAccountsByUid({});
+      return;
+    }
+    const unsub = subscribeAllPersonalAccountsFirestore(setPersonalAccountsByUid);
+    return () => unsub();
+  }, [isAdmin]);
+
+  // Tick every 1s when timed suspensions or timed creation pause exist, otherwise 10s
   useEffect(() => {
     if (!isAdmin) return;
     const hasTimedSuspension = googleAccounts.some(
       (a) => a.status === 'suspended' && (a.suspendedUntil || 0) > Date.now()
     );
+    const hasTimedCreationPause = Boolean(
+      platformConfig?.accountCreationPaused &&
+        platformConfig?.accountCreationPausedUntil > Date.now()
+    );
     const interval = window.setInterval(
       () => setNowTick(Date.now()),
-      hasTimedSuspension && workspace === 'players' ? 1000 : 10000
+      (hasTimedSuspension || hasTimedCreationPause) && workspace === 'players' ? 1000 : 10000
     );
     return () => window.clearInterval(interval);
-  }, [isAdmin, googleAccounts, workspace]);
+  }, [
+    isAdmin,
+    googleAccounts,
+    workspace,
+    platformConfig?.accountCreationPaused,
+    platformConfig?.accountCreationPausedUntil,
+  ]);
 
   useEffect(() => {
     const syncCount = () => setConsoleErrorsCount(getUnresolvedConsoleErrorsCount());
@@ -468,11 +516,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       if (googleFilter === 'pending' && (isVal || isRestr)) return false;
       if (googleFilter === 'restricted' && !isRestr) return false;
       if (!q) return true;
+      const linkedChess = personalAccountsByUid[acc.uid]?.chessUsername || '';
       return (
         (acc.email || '').toLowerCase().includes(q) ||
         (acc.googleDisplayName || '').toLowerCase().includes(q) ||
         (acc.customName || '').toLowerCase().includes(q) ||
         (acc.customTag || '').toLowerCase().includes(q) ||
+        linkedChess.toLowerCase().includes(q) ||
         (acc.lastIp || '').toLowerCase().includes(q) ||
         (acc.uid || '').toLowerCase().includes(q) ||
         (acc.lastOs || '').toLowerCase().includes(q) ||
@@ -508,7 +558,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       if (Boolean(a.isOnline) !== Boolean(b.isOnline)) return a.isOnline ? -1 : 1;
       return (b.lastSeenAt || 0) - (a.lastSeenAt || 0);
     });
-  }, [googleAccounts, googleFilter, googleSearch, googleSort, nowTick]);
+  }, [googleAccounts, googleFilter, googleSearch, googleSort, nowTick, personalAccountsByUid]);
 
   const managingGoogleAccount = useMemo(
     () => (managingGoogleUid ? googleAccountsByUid.get(managingGoogleUid) || null : null),
@@ -1205,8 +1255,155 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       {/* ===================================================================== */}
       {/* WORKSPACE: GOOGLE ACCOUNTS DIRECTORY (SORT, FILTER, VALIDATE & MANAGE) */}
       {/* ===================================================================== */}
-      {workspace === 'players' && (
+      {workspace === 'players' && (() => {
+        const creationPausedNow = isAccountCreationCurrentlyBlocked(platformConfig, nowTick);
+        return (
         <div className="space-y-5">
+          {/* Quick Creation Pause & Chess.com Uniqueness Control Card */}
+          <section className="rounded-2xl border border-neutral-800/90 bg-[#0b0e14] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <PauseCircle
+                    className={`h-4 w-4 ${
+                      creationPausedNow ? 'text-amber-400' : 'text-[#10b981]'
+                    }`}
+                  />
+                  <h3 className="text-sm font-bold text-white">
+                    Contrôle des Créations &amp; Liaisons Chess.com
+                  </h3>
+                  {!platformConfig.allowUserOnboarding ? (
+                    <span className="px-2 py-0.5 rounded-md bg-neutral-800 border border-neutral-700 text-neutral-300 text-[10px] font-bold">
+                      Onboarding global désactivé
+                    </span>
+                  ) : creationPausedNow ? (
+                    <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[10px] font-bold">
+                      Créations suspendues
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-[#10b981] text-[10px] font-bold">
+                      Créations ouvertes
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-neutral-400">
+                  Bloque temporairement les nouvelles créations de comptes personnels (les espaces existants gardent leur accès). Chaque pseudo Chess.com reste lié à 1 seul compte Google sauf déliage via{' '}
+                  <strong className="text-neutral-200">Gérer → Journal Sync &amp; Objectif</strong>.
+                </p>
+              </div>
+
+              {onSavePlatformConfig && (
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {creationPausedNow ? (
+                    <button
+                      type="button"
+                      disabled={isSavingPlatformConfig}
+                      onClick={() =>
+                        onSavePlatformConfig({
+                          accountCreationPaused: false,
+                          accountCreationPausedUntil: 0,
+                          accountCreationPauseReason: '',
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-extrabold transition-colors disabled:opacity-50 min-h-[38px]"
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                      <span>Réactiver les créations</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isSavingPlatformConfig || !platformConfig.allowUserOnboarding}
+                      onClick={() =>
+                        onSavePlatformConfig({
+                          accountCreationPaused: true,
+                          accountCreationPausedUntil:
+                            creationPauseMinutes > 0
+                              ? Date.now() + creationPauseMinutes * 60 * 1000
+                              : 0,
+                          accountCreationPauseReason: creationPauseReasonDraft.trim(),
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-extrabold transition-colors disabled:opacity-50 min-h-[38px]"
+                    >
+                      <PauseCircle className="h-3.5 w-3.5" />
+                      <span>Bloquer les créations</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {creationPausedNow && (
+              <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-200">
+                <div className="space-y-0.5">
+                  <p className="font-bold">
+                    {platformConfig.accountCreationPausedUntil > 0
+                      ? `Pause active jusqu'au ${formatParisTimestamp(platformConfig.accountCreationPausedUntil)}`
+                      : 'Pause active pour une durée indéterminée (jusqu’à réactivation manuelle)'}
+                  </p>
+                  {platformConfig.accountCreationPauseReason && (
+                    <p className="text-[11px] text-amber-100/80">
+                      Motif affiché : {platformConfig.accountCreationPauseReason}
+                    </p>
+                  )}
+                </div>
+                {platformConfig.accountCreationPausedUntil > 0 && (
+                  <span className="font-mono font-bold text-amber-300 tabular-nums shrink-0">
+                    {formatSuspensionRemaining(platformConfig.accountCreationPausedUntil, nowTick)}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {onSavePlatformConfig && !creationPausedNow && platformConfig.allowUserOnboarding && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end pt-1">
+                <div className="lg:col-span-6 space-y-1.5">
+                  <span className="text-[11px] font-semibold text-neutral-400 block">
+                    Durée du blocage temporaire
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { label: 'Illimité', mins: 0 },
+                      { label: '15 min', mins: 15 },
+                      { label: '1 heure', mins: 60 },
+                      { label: '6 heures', mins: 360 },
+                      { label: '24 heures', mins: 1440 },
+                      { label: '7 jours', mins: 10080 },
+                    ].map((opt) => (
+                      <button
+                        key={opt.mins}
+                        type="button"
+                        onClick={() => setCreationPauseMinutes(opt.mins)}
+                        className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-colors ${
+                          creationPauseMinutes === opt.mins
+                            ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                            : 'border-neutral-800 bg-[#07090e] text-neutral-400 hover:text-white'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="lg:col-span-6 space-y-1.5">
+                  <label className="text-[11px] font-semibold text-neutral-400 block">
+                    Motif affiché aux nouveaux utilisateurs (optionnel)
+                  </label>
+                  <input
+                    type="text"
+                    value={creationPauseReasonDraft}
+                    onChange={(e) => setCreationPauseReasonDraft(e.target.value)}
+                    maxLength={240}
+                    placeholder="Ex : Pause des inscriptions pendant la maintenance..."
+                    className="w-full rounded-xl border border-neutral-800 bg-[#07090e] px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-amber-400 focus:outline-none min-h-[36px]"
+                  />
+                </div>
+              </div>
+            )}
+          </section>
+
           <section className="rounded-2xl border border-neutral-800/90 bg-[#0b0e14] p-4 sm:p-6 space-y-5">
             {/* Header + Utilities */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-neutral-800/80">
@@ -1364,6 +1561,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   const isBusy = busyGoogleUid === acc.uid;
                   const effectiveName = resolveEffectiveAccountName(acc);
                   const effectiveAvatar = resolveEffectiveAccountAvatar(acc);
+                  const linkedPersonal = personalAccountsByUid[acc.uid];
                   const suspendedNow = isGoogleAccountSuspendedNow(acc, nowTick);
                   const suspensionExpired = isGoogleAccountSuspensionExpired(acc, nowTick);
                   const DeviceIcon =
@@ -1503,6 +1701,17 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                                 <span>Suspension expirée</span>
                               </span>
                             )}
+
+                            {!isOwnerAccount && linkedPersonal?.chessUsername ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[10px] font-bold">
+                                <span>@{linkedPersonal.chessUsername}</span>
+                              </span>
+                            ) : !isOwnerAccount && linkedPersonal && !linkedPersonal.chessUsername ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[10px] font-bold">
+                                <Unlink className="h-2.5 w-2.5" />
+                                <span>Chess.com délié</span>
+                              </span>
+                            ) : null}
                           </div>
                         </div>
                       </div>
@@ -1603,7 +1812,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             )}
           </section>
         </div>
-      )}
+        );
+      })()}
 
       {/* ===================================================================== */}
       {/* WORKSPACE: LIVE VISITORS, ONLINE STATUS & BLOCKING                    */}

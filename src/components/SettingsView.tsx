@@ -8,6 +8,7 @@ import {
   Bell,
   Check,
   CheckCircle2,
+  Clock,
   Cloud,
   Copy,
   Crown,
@@ -23,7 +24,9 @@ import {
   Lock,
   Moon,
   Palette,
+  PauseCircle,
   Pencil,
+  Play,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -81,6 +84,8 @@ import {
 } from '../utils/cloudSync';
 import { MobileNotificationPrefs } from '../utils/notifications';
 import { LiquidGlassDurationSlider } from './LiquidGlassDurationSlider';
+import { isAccountCreationCurrentlyBlocked, PlatformConfigPatch } from '../utils/personalAccounts';
+import { formatParisTimestamp, formatSuspensionRemaining } from '../utils/avatarPresets';
 
 type SettingsSection = 'preferences' | 'project' | 'updates' | 'security' | 'cloud' | 'firebase';
 
@@ -100,8 +105,8 @@ interface SettingsViewProps {
   notifPrefs?: MobileNotificationPrefs;
   onUpdateNotifPrefs?: (next: MobileNotificationPrefs) => void;
   platformConfig?: PlatformFeatureConfig;
-  onToggleUserOnboarding?: (enabled: boolean) => Promise<void>;
-  isTogglingUserOnboarding?: boolean;
+  onSavePlatformConfig?: (patch: PlatformConfigPatch) => Promise<void>;
+  isSavingPlatformConfig?: boolean;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -120,14 +125,35 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   notifPrefs,
   onUpdateNotifPrefs,
   platformConfig,
-  onToggleUserOnboarding,
-  isTogglingUserOnboarding = false,
+  onSavePlatformConfig,
+  isSavingPlatformConfig = false,
 }) => {
   const [activeSection, setActiveSection] = useState<SettingsSection>('preferences');
   const [form, setForm] = useState<AppSettings>(settings);
   const [isSaved, setIsSaved] = useState(false);
   const [secureModalOpen, setSecureModalOpen] = useState(false);
   const [secureModalAction, setSecureModalAction] = useState<'purge' | 'reset'>('purge');
+
+  // Temporary account creation pause drafts
+  const [pauseDurationMinutes, setPauseDurationMinutes] = useState<number>(60);
+  const [pauseReasonInput, setPauseReasonInput] = useState<string>(
+    () => platformConfig?.accountCreationPauseReason || ''
+  );
+  const [pauseTick, setPauseTick] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    if (platformConfig?.accountCreationPauseReason !== undefined) {
+      setPauseReasonInput(platformConfig.accountCreationPauseReason);
+    }
+  }, [platformConfig?.accountCreationPauseReason]);
+
+  useEffect(() => {
+    if (!platformConfig?.accountCreationPaused || !platformConfig?.accountCreationPausedUntil) {
+      return;
+    }
+    const id = window.setInterval(() => setPauseTick(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [platformConfig?.accountCreationPaused, platformConfig?.accountCreationPausedUntil]);
 
   // Multiple Trusted IPs state
   const [trustedIps, setTrustedIpsState] = useState<string[]>(() => getTrustedIps());
@@ -799,74 +825,203 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             )}
           </div>
 
-          {/* Admin Feature Flag: Multi-User Onboarding & Personal Accounts */}
-          {platformConfig && onToggleUserOnboarding && (
-            <div className="rounded-2xl border border-yellow-400/25 bg-[#0e131d] p-4 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-yellow-400">
-                  <Sparkles className="h-4 w-4" />
-                  <span>Expérience Nouveaux Comptes & Onboarding</span>
+          {/* Admin Feature Flag: Multi-User Onboarding & Account Creation Pause */}
+          {platformConfig && onSavePlatformConfig && (() => {
+            const creationBlockedNow = isAccountCreationCurrentlyBlocked(platformConfig, pauseTick);
+            return (
+              <div className="rounded-2xl border border-yellow-400/25 bg-[#0e131d] p-4 sm:p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-yellow-400">
+                    <Sparkles className="h-4 w-4" />
+                    <span>Expérience Nouveaux Comptes &amp; Onboarding</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {creationBlockedNow && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-amber-500/15 border-amber-400/40 text-amber-300">
+                        <PauseCircle className="h-3.5 w-3.5" />
+                        <span>Créations bloquées</span>
+                      </span>
+                    )}
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                        platformConfig.allowUserOnboarding
+                          ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                          : 'bg-slate-800 border-white/10 text-slate-300'
+                      }`}
+                    >
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          platformConfig.allowUserOnboarding ? 'bg-emerald-400' : 'bg-slate-400'
+                        }`}
+                      />
+                      <span>
+                        {platformConfig.allowUserOnboarding ? 'Activé' : 'Désactivé (Lecture seule)'}
+                      </span>
+                    </span>
+                  </div>
                 </div>
-                <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
-                    platformConfig.allowUserOnboarding
-                      ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
-                      : 'bg-slate-800 border-white/10 text-slate-300'
-                  }`}
-                >
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      platformConfig.allowUserOnboarding ? 'bg-emerald-400' : 'bg-slate-400'
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <p className="text-xs font-semibold text-white">
+                      Autoriser la création d&apos;espaces personnels Road to 2000 Elo
+                    </p>
+                    <p className="text-[11px] text-slate-400 leading-relaxed">
+                      Lorsqu&apos;activé, chaque nouveau compte Google est accueilli par un assistant
+                      animé (liaison unique 1:1 Chess.com, objectifs et échéance) dans un espace
+                      100 % isolé du vôtre.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={isSavingPlatformConfig}
+                    onClick={() => {
+                      if (!isAdmin) {
+                        onOpenSecurityModal?.(
+                          'Activer / Désactiver l’onboarding multi-utilisateurs'
+                        );
+                        return;
+                      }
+                      void onSavePlatformConfig({
+                        allowUserOnboarding: !platformConfig.allowUserOnboarding,
+                      });
+                    }}
+                    className={`shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap ${
+                      platformConfig.allowUserOnboarding
+                        ? 'border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300'
+                        : 'border border-yellow-400/40 bg-yellow-400 hover:bg-yellow-300 text-slate-950'
                     }`}
-                  />
-                  <span>
-                    {platformConfig.allowUserOnboarding ? 'Activé' : 'Désactivé (Lecture seule)'}
-                  </span>
-                </span>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <p className="text-xs font-semibold text-white">
-                    Autoriser la création d&apos;espaces personnels Road to 2000 Elo
-                  </p>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
-                    Lorsqu&apos;activé, tout nouveau compte Google est accueilli par un assistant
-                    animé (choix Chess.com, vérification API + photo de profil, cadence et objectif
-                    Elo) dans un espace 100 % isolé du vôtre. Désactivé, tous les visiteurs restent
-                    en consultation lecture seule sur @alpharomeo1500.
-                  </p>
+                  >
+                    {isSavingPlatformConfig ? (
+                      <span>Mise à jour...</span>
+                    ) : platformConfig.allowUserOnboarding ? (
+                      <span>Désactiver l&apos;onboarding</span>
+                    ) : (
+                      <span>Activer l&apos;onboarding</span>
+                    )}
+                  </button>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={isTogglingUserOnboarding}
-                  onClick={() => {
-                    if (!isAdmin) {
-                      onOpenSecurityModal?.(
-                        'Activer / Désactiver l’onboarding multi-utilisateurs'
-                      );
-                      return;
-                    }
-                    void onToggleUserOnboarding(!platformConfig.allowUserOnboarding);
-                  }}
-                  className={`shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap ${
-                    platformConfig.allowUserOnboarding
-                      ? 'border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300'
-                      : 'border border-yellow-400/40 bg-yellow-400 hover:bg-yellow-300 text-slate-950'
-                  }`}
-                >
-                  {isTogglingUserOnboarding ? (
-                    <span>Mise à jour...</span>
-                  ) : platformConfig.allowUserOnboarding ? (
-                    <span>Désactiver l&apos;onboarding</span>
-                  ) : (
-                    <span>Activer l&apos;onboarding</span>
-                  )}
-                </button>
+                {/* Temporary Creation Pause Sub-Panel */}
+                {platformConfig.allowUserOnboarding && (
+                  <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-4 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                          <PauseCircle className="h-3.5 w-3.5 text-amber-400" />
+                          <span>Bloquer temporairement la création de nouveaux comptes</span>
+                        </p>
+                        <p className="text-[11px] text-slate-400 mt-0.5">
+                          Les utilisateurs ayant déjà un espace gardent leur accès normal. Seules les
+                          nouvelles créations et liaisons Chess.com sont bloquées.
+                        </p>
+                      </div>
+                      {creationBlockedNow && (
+                        <button
+                          type="button"
+                          disabled={isSavingPlatformConfig}
+                          onClick={() => {
+                            if (!isAdmin) {
+                              onOpenSecurityModal?.('Réactiver la création de comptes');
+                              return;
+                            }
+                            void onSavePlatformConfig({
+                              accountCreationPaused: false,
+                              accountCreationPausedUntil: 0,
+                              accountCreationPauseReason: '',
+                            });
+                          }}
+                          className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                        >
+                          <Play className="h-3.5 w-3.5" />
+                          <span>Réactiver les créations</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {creationBlockedNow ? (
+                      <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-3 space-y-1.5 text-[11px]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-amber-200 font-semibold">
+                          <span>Blocage actif</span>
+                          <span className="font-mono text-white tabular-nums">
+                            {platformConfig.accountCreationPausedUntil > pauseTick
+                              ? `Fin : ${formatParisTimestamp(platformConfig.accountCreationPausedUntil)} (${formatSuspensionRemaining(platformConfig.accountCreationPausedUntil, pauseTick)})`
+                              : 'Jusqu’à réactivation manuelle'}
+                          </span>
+                        </div>
+                        {platformConfig.accountCreationPauseReason && (
+                          <p className="text-slate-300">
+                            Motif : {platformConfig.accountCreationPauseReason}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-3 pt-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {[
+                            { mins: 0, label: 'Jusqu’à reprise manuelle' },
+                            { mins: 15, label: '15 min' },
+                            { mins: 60, label: '1 heure' },
+                            { mins: 360, label: '6 heures' },
+                            { mins: 1440, label: '24 heures' },
+                            { mins: 10080, label: '7 jours' },
+                          ].map((opt) => (
+                            <button
+                              key={opt.mins}
+                              type="button"
+                              onClick={() => setPauseDurationMinutes(opt.mins)}
+                              className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
+                                pauseDurationMinutes === opt.mins
+                                  ? 'border-amber-400 bg-amber-400/15 text-amber-300'
+                                  : 'border-white/10 bg-[#0e131d] text-slate-300 hover:text-white'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <input
+                            type="text"
+                            value={pauseReasonInput}
+                            onChange={(e) => setPauseReasonInput(e.target.value)}
+                            maxLength={240}
+                            placeholder="Motif affiché aux nouveaux visiteurs (optionnel)"
+                            className="flex-1 rounded-xl border border-white/10 bg-[#0e131d] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            disabled={isSavingPlatformConfig}
+                            onClick={() => {
+                              if (!isAdmin) {
+                                onOpenSecurityModal?.('Bloquer temporairement les créations de comptes');
+                                return;
+                              }
+                              const untilMs =
+                                pauseDurationMinutes > 0
+                                  ? Date.now() + pauseDurationMinutes * 60 * 1000
+                                  : 0;
+                              void onSavePlatformConfig({
+                                accountCreationPaused: true,
+                                accountCreationPausedUntil: untilMs,
+                                accountCreationPauseReason: pauseReasonInput.trim(),
+                              });
+                            }}
+                            className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-amber-400/45 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                          >
+                            <Clock className="h-3.5 w-3.5" />
+                            <span>Bloquer les créations</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           <div className="flex items-center justify-between pt-2">
             {isSaved ? (

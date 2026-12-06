@@ -67,7 +67,9 @@ import {
   getCachedPersonalAccount,
   getCachedPersonalHistory,
   getCachedPlatformConfig,
+  isAccountCreationCurrentlyBlocked,
   personalAccountToAppSettings,
+  PlatformConfigPatch,
   savePersonalSyncHistoryExact,
   savePlatformConfigFirestore,
   subscribePersonalAccountFirestore,
@@ -693,6 +695,7 @@ export default function App() {
     !accountRestriction &&
     platformConfig.allowUserOnboarding &&
     Boolean(personalAccount?.onboardingCompleted) &&
+    Boolean(personalAccount?.chessUsername) &&
     !reopenOnboarding;
 
   const shouldShowOnboarding =
@@ -705,7 +708,7 @@ export default function App() {
     platformConfig.allowUserOnboarding &&
     (reopenOnboarding ||
       (personalAccountLoaded &&
-        !personalAccount?.onboardingCompleted &&
+        (!personalAccount?.onboardingCompleted || !personalAccount?.chessUsername) &&
         !onboardingDismissedToReadOnly));
 
   // Auto-fetch Chess.com profile & stats when in isolated Personal Account mode
@@ -813,19 +816,33 @@ export default function App() {
     };
   }, [refreshSiteActivity]);
 
-  // Live 1-second tick for countdown & scheduled auto-resume timers
+  // Live 1-second tick for countdown & scheduled auto-resume timers (plus timed account creation pause)
   useEffect(() => {
+    const hasTimedCreationPause =
+      platformConfig.accountCreationPaused && platformConfig.accountCreationPausedUntil > 0;
     const needsLiveTick =
       siteActivityConfig.enabled ||
       siteActivityConfig.scheduleType !== 'immediate' ||
-      siteActivityConfig.autoResume;
+      siteActivityConfig.autoResume ||
+      hasTimedCreationPause;
     if (!needsLiveTick) return;
 
     const timer = setInterval(() => {
       setActivityNowTick(Date.now());
     }, 1000);
     return () => clearInterval(timer);
-  }, [siteActivityConfig.enabled, siteActivityConfig.scheduleType, siteActivityConfig.autoResume]);
+  }, [
+    siteActivityConfig.enabled,
+    siteActivityConfig.scheduleType,
+    siteActivityConfig.autoResume,
+    platformConfig.accountCreationPaused,
+    platformConfig.accountCreationPausedUntil,
+  ]);
+
+  const isAccountCreationPausedNow = useMemo(
+    () => isAccountCreationCurrentlyBlocked(platformConfig, activityNowTick + serverClockOffsetMs),
+    [platformConfig, activityNowTick, serverClockOffsetMs]
+  );
 
   const siteActivityEvaluation = useMemo(() => {
     return evaluateSiteActivity(siteActivityConfig, {
@@ -1553,8 +1570,8 @@ export default function App() {
     );
   }, [googleAuthState.isOwner, isAdmin, showToast]);
 
-  const handleToggleUserOnboarding = useCallback(
-    async (enabled: boolean) => {
+  const handleSavePlatformConfig = useCallback(
+    async (patch: PlatformConfigPatch) => {
       if (!googleAuthState.isOwner || !isAdmin) {
         showToast("Déverrouillez l'A2F Admin pour modifier cette option.", 'warning');
         return;
@@ -1565,15 +1582,27 @@ export default function App() {
           currentGoogleAccount?.customName ||
           googleAuthState.displayName ||
           'Admin';
-        const nextCfg = await savePlatformConfigFirestore(enabled, actorName);
+        const nextCfg = await savePlatformConfigFirestore(patch, actorName);
         setPlatformConfig(nextCfg);
-        showToast(
-          enabled
-            ? 'Onboarding & espaces personnels activés pour les nouveaux comptes Google.'
-            : 'Onboarding désactivé : les autres comptes Google basculent en mode lecture seule.',
-          'success',
-          'Expérience Multi-Comptes'
-        );
+        if (patch.allowUserOnboarding !== undefined && patch.accountCreationPaused === undefined) {
+          showToast(
+            nextCfg.allowUserOnboarding
+              ? 'Onboarding & espaces personnels activés pour les nouveaux comptes Google.'
+              : 'Onboarding désactivé : les autres comptes Google basculent en mode lecture seule.',
+            'success',
+            'Expérience Multi-Comptes'
+          );
+        } else if (patch.accountCreationPaused !== undefined) {
+          showToast(
+            nextCfg.accountCreationPaused
+              ? 'Création de nouveaux comptes personnels temporairement bloquée (les espaces existants restent actifs).'
+              : 'Création de nouveaux comptes personnels réactivée.',
+            nextCfg.accountCreationPaused ? 'warning' : 'success',
+            'Contrôle des créations'
+          );
+        } else {
+          showToast('Configuration de la plateforme mise à jour.', 'success');
+        }
       } catch (err: any) {
         showToast(
           err?.message || 'Impossible de mettre à jour la configuration.',
@@ -2316,6 +2345,8 @@ export default function App() {
           authError={googleAuthState.error}
           siteVersion={settings.siteVersion}
           allowUserOnboarding={platformConfig.allowUserOnboarding}
+          creationPaused={isAccountCreationPausedNow}
+          creationPauseReason={platformConfig.accountCreationPauseReason}
           onClearAuthError={() => setGoogleAuthState((prev) => ({ ...prev, error: null }))}
           onLoginSuccess={handleLoginSuccess}
         />
@@ -2337,6 +2368,9 @@ export default function App() {
           googlePhotoUrl={
             currentGoogleAccount?.customPhotoUrl || googleAuthState.photoUrl || ''
           }
+          creationPaused={isAccountCreationPausedNow}
+          creationPausedUntil={platformConfig.accountCreationPausedUntil}
+          creationPauseReason={platformConfig.accountCreationPauseReason}
           onComplete={({
             account,
             initialHistory,
@@ -2793,8 +2827,8 @@ export default function App() {
             notifPrefs={notifPrefs}
             onUpdateNotifPrefs={handleUpdateNotifPrefs}
             platformConfig={platformConfig}
-            onToggleUserOnboarding={handleToggleUserOnboarding}
-            isTogglingUserOnboarding={isTogglingUserOnboarding}
+            onSavePlatformConfig={handleSavePlatformConfig}
+            isSavingPlatformConfig={isTogglingUserOnboarding}
             onPreviewReleasePopup={() => {
               setReleaseIsFirstVisit(false);
               setReleaseModalTab('latest');
@@ -2819,6 +2853,8 @@ export default function App() {
             canEnablePersonalMode={
               !googleAuthState.isOwner && platformConfig.allowUserOnboarding && !isPersonalAccountMode
             }
+            creationPaused={isAccountCreationPausedNow}
+            creationPauseReason={platformConfig.accountCreationPauseReason}
             onUpdatePersonalGoals={isPersonalAccountMode ? handleUpdatePersonalGoals : undefined}
             onReopenOnboarding={
               !googleAuthState.isOwner && platformConfig.allowUserOnboarding
@@ -2858,6 +2894,9 @@ export default function App() {
             onGlobalDisconnectAllA2f={handleGlobalDisconnectAllA2f}
             onUpdateGoogleAccountMeta={updateGoogleAccountAdminMeta}
             onDeleteGoogleAccount={deleteGoogleAccountRecord}
+            platformConfig={platformConfig}
+            onSavePlatformConfig={handleSavePlatformConfig}
+            isSavingPlatformConfig={isTogglingUserOnboarding}
           />
         )}
       </main>

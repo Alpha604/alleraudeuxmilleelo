@@ -37,6 +37,7 @@ import {
   Tag,
   Target,
   Trash2,
+  Unlink,
   Unlock,
   UserCheck,
   UserX,
@@ -70,6 +71,7 @@ import {
   VisitorRecord,
 } from '../utils/visitors';
 import {
+  checkChessUsernameAvailability,
   createPersonalAccountWithInitialSync,
   resetPersonalAccountFirestore,
   sanitizeChessUsername,
@@ -77,6 +79,7 @@ import {
   subscribePersonalAccountFirestore,
   subscribePersonalDailyRecordsFirestore,
   syncPersonalAccountFromChessCom,
+  unlinkChessUsernameFromAccount,
   updatePersonalAccountSettings,
 } from '../utils/personalAccounts';
 import { fetchChessComData } from '../utils/chessApi';
@@ -188,6 +191,7 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
   const [draftTargetDate, setDraftTargetDate] = useState<string>('');
   const [initChessInput, setInitChessInput] = useState('');
   const [confirmResetPersonal, setConfirmResetPersonal] = useState(false);
+  const [confirmUnlinkChess, setConfirmUnlinkChess] = useState(false);
 
   // Reset form drafts whenever opening a different account
   useEffect(() => {
@@ -201,6 +205,7 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
     setConfirmPermanentBan(false);
     setConfirmDelete(false);
     setConfirmResetPersonal(false);
+    setConfirmUnlinkChess(false);
     setInitChessInput('');
     setSuspendUntilInput(
       account.suspendedUntil && account.suspendedUntil > Date.now()
@@ -441,7 +446,11 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
             id: 'synclog' as ManageModalTab,
             label: 'Journal Sync & Objectif',
             icon: <History className="h-4 w-4" />,
-            badge: personalAcc ? `@${personalAcc.chessUsername}` : undefined,
+            badge: personalAcc?.chessUsername
+              ? `@${personalAcc.chessUsername}`
+              : personalAcc
+                ? 'Délié'
+                : undefined,
           },
         ]
       : []),
@@ -1655,17 +1664,21 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
                     <Loader2 className="h-4 w-4 animate-spin text-[#facc15]" />
                     <span>Chargement du profil personnel et du Journal Sync...</span>
                   </div>
-                ) : !personalAcc ? (
+                ) : !personalAcc || !personalAcc.chessUsername ? (
                   <div className="rounded-2xl border border-neutral-800 bg-[#101622] p-5 space-y-4">
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <h3 className="text-sm font-bold text-white flex items-center gap-2">
                         <Target className="h-4 w-4 text-[#facc15]" />
-                        <span>Aucun espace Road to 2000 configuré pour ce compte</span>
+                        <span>
+                          {personalAcc
+                            ? 'Compte Chess.com délié — Aucun pseudo lié actuellement'
+                            : 'Aucun espace Road to 2000 configuré pour ce compte'}
+                        </span>
                       </h3>
                       <p className="text-xs text-neutral-400 leading-relaxed">
-                        Cet utilisateur n&apos;a pas encore complété son assistant de bienvenue. Vous
-                        pouvez lui pré-configurer son compte Chess.com ici pour gérer son Journal
-                        Sync immédiatement.
+                        {personalAcc
+                          ? `Le compte Chess.com de cet utilisateur a été délié (${personalHistory.length} journée(s) conservée(s)). L’utilisateur devra lier un compte disponible lors de sa prochaine connexion (si les créations sont ouvertes), ou vous pouvez lui associer un nouveau pseudo exclusif ci-dessous.`
+                          : 'Cet utilisateur n’a pas encore complété son assistant de bienvenue. Vous pouvez lui associer un pseudo Chess.com disponible ici pour gérer son Journal Sync immédiatement.'}
                       </p>
                     </div>
 
@@ -1674,7 +1687,7 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
                         type="text"
                         value={initChessInput}
                         onChange={(e) => setInitChessInput(e.target.value)}
-                        placeholder="Pseudo Chess.com (ex: hikaru)"
+                        placeholder="Pseudo Chess.com disponible (ex: hikaru)"
                         className="flex-1 rounded-xl border border-neutral-700 bg-[#07090e] px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 focus:border-[#facc15] focus:outline-none"
                       />
                       <button
@@ -1696,6 +1709,19 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
                               );
                               return;
                             }
+                            const resolvedUsername = res.profile?.username || clean;
+                            const avail = await checkChessUsernameAvailability(
+                              resolvedUsername,
+                              account.uid
+                            );
+                            if (!avail.available) {
+                              onShowMessage(
+                                avail.reason ||
+                                  `@${clean} est déjà associé à un autre compte.`,
+                                'warning'
+                              );
+                              return;
+                            }
                             const rapid = res.stats.chess_rapid?.last?.rating ?? 0;
                             const blitz = res.stats.chess_blitz?.last?.rating ?? 0;
                             const bullet = res.stats.chess_bullet?.last?.rating ?? 0;
@@ -1705,16 +1731,22 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
                             await createPersonalAccountWithInitialSync({
                               uid: account.uid,
                               email: account.email,
-                              chessUsername: res.profile?.username || clean,
+                              chessUsername: resolvedUsername,
                               chessAvatarUrl: res.profile?.avatar || '',
                               stats: res.stats,
-                              selectedMode: rapid ? 'rapid' : blitz ? 'blitz' : 'auto',
-                              startElo: best,
-                              targetElo: 2000,
-                              targetDate: `${nextYear.toISOString().slice(0, 10)}T23:59:59`,
+                              selectedMode:
+                                personalAcc?.selectedMode ||
+                                (rapid ? 'rapid' : blitz ? 'blitz' : 'auto'),
+                              startElo: personalAcc?.startElo || best,
+                              targetElo: personalAcc?.targetElo || 2000,
+                              targetDate:
+                                personalAcc?.targetDate ||
+                                `${nextYear.toISOString().slice(0, 10)}T23:59:59`,
+                              isAdminOverride: true,
                             });
+                            setInitChessInput('');
                             onShowMessage(
-                              `Espace personnel créé pour ${effectiveName} (@${clean}).`,
+                              `Espace personnel associé à @${resolvedUsername} pour ${effectiveName}.`,
                               'success'
                             );
                           } catch (err: any) {
@@ -1732,14 +1764,14 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
                         <span>
                           {busyAction === 'admin_init_personal'
                             ? 'Vérification...'
-                            : 'Vérifier & Créer l’espace'}
+                            : 'Vérifier & Lier l’espace'}
                         </span>
                       </button>
                     </div>
                   </div>
                 ) : (
                   <>
-                    {/* Personal Account Identity + Quick Chess.com Sync */}
+                    {/* Personal Account Identity + Quick Chess.com Sync + Unlink */}
                     <div className="rounded-2xl border border-neutral-800 bg-[#101622] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex items-center gap-3 min-w-0">
                         <UserAvatar
@@ -1754,7 +1786,7 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
                               @{personalAcc.chessUsername}
                             </span>
                             <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">
-                              Chess.com
+                              Chess.com · Liaison 1:1
                             </span>
                             <span className="px-2 py-0.5 rounded bg-[#facc15]/15 border border-[#facc15]/30 text-[#facc15] text-[10px] font-bold tabular-nums">
                               {personalAcc.bestRating} Elo ({personalAcc.bestMode})
@@ -1800,10 +1832,63 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
                           <span>Sync Chess.com</span>
                         </button>
 
+                        {!confirmUnlinkChess ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmResetPersonal(false);
+                              setConfirmUnlinkChess(true);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-bold whitespace-nowrap"
+                          >
+                            <Unlink className="h-3.5 w-3.5" />
+                            <span>Délier Chess.com</span>
+                          </button>
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={busyAction === 'unlink_chess'}
+                              onClick={async () => {
+                                const prevUsername = personalAcc.chessUsername;
+                                setBusyAction('unlink_chess');
+                                try {
+                                  await unlinkChessUsernameFromAccount(account.uid, personalAcc);
+                                  setConfirmUnlinkChess(false);
+                                  onShowMessage(
+                                    `@${prevUsername} délié : ce compte Chess.com peut maintenant être utilisé par un autre compte.`,
+                                    'info'
+                                  );
+                                } catch (err: any) {
+                                  onShowMessage(
+                                    err?.message || 'Erreur lors du déliage.',
+                                    'warning'
+                                  );
+                                } finally {
+                                  setBusyAction(null);
+                                }
+                              }}
+                              className="px-3 py-2 rounded-xl bg-amber-500 text-black font-bold disabled:opacity-50"
+                            >
+                              {busyAction === 'unlink_chess' ? 'Déliage...' : 'Confirmer délier'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmUnlinkChess(false)}
+                              className="px-2.5 py-2 rounded-xl border border-neutral-700 text-neutral-300"
+                            >
+                              Annuler
+                            </button>
+                          </div>
+                        )}
+
                         {!confirmResetPersonal ? (
                           <button
                             type="button"
-                            onClick={() => setConfirmResetPersonal(true)}
+                            onClick={() => {
+                              setConfirmUnlinkChess(false);
+                              setConfirmResetPersonal(true);
+                            }}
                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-bold whitespace-nowrap"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />

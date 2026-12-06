@@ -58,6 +58,8 @@ interface LoginPageProps {
   authError?: string | null;
   siteVersion?: string;
   allowUserOnboarding?: boolean;
+  creationPaused?: boolean;
+  creationPauseReason?: string;
   onClearAuthError?: () => void;
   onLoginSuccess: (
     username: string,
@@ -73,6 +75,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   authError = null,
   siteVersion,
   allowUserOnboarding = true,
+  creationPaused = false,
+  creationPauseReason = '',
   onClearAuthError,
   onLoginSuccess,
 }) => {
@@ -460,16 +464,29 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               ) : (
                 <>
                   {allowUserOnboarding ? (
-                    <div className="rounded-2xl border border-yellow-400/30 bg-yellow-400/10 p-4 space-y-1.5 text-xs">
-                      <div className="font-bold text-yellow-300 flex items-center gap-1.5">
-                        <ShieldCheck className="h-3.5 w-3.5" />
-                        <span>Espace Personnel Road to 2000 Elo</span>
+                    creationPaused ? (
+                      <div className="rounded-2xl border border-amber-400/35 bg-amber-500/10 p-4 space-y-1.5 text-xs">
+                        <div className="font-bold text-amber-300 flex items-center gap-1.5">
+                          <Lock className="h-3.5 w-3.5" />
+                          <span>Création de nouveaux comptes suspendue</span>
+                        </div>
+                        <p className="text-neutral-200 leading-relaxed">
+                          {creationPauseReason ||
+                            "La création de nouveaux espaces personnels est temporairement bloquée par l'administrateur. Les espaces existants restent accessibles et vous pouvez consulter en lecture seule."}
+                        </p>
                       </div>
-                      <p className="text-neutral-200 leading-relaxed">
-                        Configurez votre propre suivi connecté à votre compte Chess.com avec vos
-                        objectifs Elo et votre échéance, ou consultez en lecture seule.
-                      </p>
-                    </div>
+                    ) : (
+                      <div className="rounded-2xl border border-yellow-400/30 bg-yellow-400/10 p-4 space-y-1.5 text-xs">
+                        <div className="font-bold text-yellow-300 flex items-center gap-1.5">
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          <span>Espace Personnel Road to 2000 Elo</span>
+                        </div>
+                        <p className="text-neutral-200 leading-relaxed">
+                          Configurez votre propre suivi connecté à votre compte Chess.com avec vos
+                          objectifs Elo et votre échéance, ou consultez en lecture seule.
+                        </p>
+                      </div>
+                    )
                   ) : (
                     <div className="rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 space-y-1.5 text-xs">
                       <div className="font-bold text-sky-300 flex items-center gap-1.5">

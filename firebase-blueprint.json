@@ -815,6 +815,12 @@
           "enum": ["global"]
         },
         "allowUserOnboarding": { "type": "boolean" },
+        "accountCreationPaused": { "type": "boolean" },
+        "accountCreationPausedUntil": { "type": "number" },
+        "accountCreationPauseReason": {
+          "type": "string",
+          "maxLength": 240
+        },
         "updatedAtMs": { "type": "number" },
         "updatedBy": {
           "type": "string",
@@ -868,9 +874,9 @@
         },
         "chessUsername": {
           "type": "string",
-          "minLength": 2,
+          "minLength": 0,
           "maxLength": 40,
-          "pattern": "^[a-z0-9_\\-]+$"
+          "pattern": "^(|[a-z0-9_\\-]{2,40})$"
         },
         "chessAvatarUrl": {
           "type": "string",
@@ -1008,6 +1014,46 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "ChessUsernameClaim": {
+      "title": "ChessUsernameClaim",
+      "description": "Non-PII uniqueness lock ensuring each Chess.com account is linked to at most one personal space unless explicitly unlinked by Admin.",
+      "type": "object",
+      "properties": {
+        "chessUsername": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["chesscom", "lichess"]
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "linkedAtMs": { "type": "number" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "chessUsername",
+        "platform",
+        "ownerUid",
+        "linkedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1058,6 +1104,10 @@
     "/personalAccounts/{userId}/dailyRecords/{dayKey}": {
       "schema": { "$ref": "#/entities/PersonalDailyRecord" },
       "description": "Strictly isolated personal daily sync log records owned by userId or manageable by Admin."
+    },
+    "/chessUsernames/{chessUsername}": {
+      "schema": { "$ref": "#/entities/ChessUsernameClaim" },
+      "description": "Uniqueness registry enforcing 1-to-1 binding between a Chess.com account and a Google personal space until unlinked by Admin."
     }
   }
 }

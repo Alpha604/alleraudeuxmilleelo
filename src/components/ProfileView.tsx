@@ -57,6 +57,8 @@ interface ProfileViewProps {
   currentGoogleAccount?: GoogleAccountRecord | null;
   personalAccount?: PersonalEloAccount | null;
   canEnablePersonalMode?: boolean;
+  creationPaused?: boolean;
+  creationPauseReason?: string;
   onUpdatePersonalGoals?: (patch: {
     selectedMode: 'auto' | GameMode;
     startElo: number;
@@ -83,6 +85,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   currentGoogleAccount = null,
   personalAccount = null,
   canEnablePersonalMode = false,
+  creationPaused = false,
+  creationPauseReason = '',
   onUpdatePersonalGoals,
   onReopenOnboarding,
   onUpdateOwnProfile,
@@ -340,16 +344,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 Profil Chess.com lié : <strong className="text-emerald-300">@{personalAccount.chessUsername}</strong>
               </p>
             </div>
-            {onReopenOnboarding && (
-              <button
-                type="button"
-                onClick={onReopenOnboarding}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-[11px] font-semibold text-slate-200 transition-colors cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5 text-yellow-400" />
-                <span>Changer de compte Chess.com</span>
-              </button>
-            )}
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-400/25 bg-emerald-500/10 text-[11px] font-semibold text-emerald-300">
+              <Lock className="h-3.5 w-3.5" />
+              <span>Lié exclusivement (déliable par l&apos;admin)</span>
+            </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
@@ -421,23 +419,50 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       )}
 
       {!isOwner && !personalAccount && canEnablePersonalMode && onReopenOnboarding && (
-        <div className="rounded-3xl border border-yellow-400/30 bg-yellow-400/[0.06] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div
+          className={`rounded-3xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+            creationPaused
+              ? 'border-amber-400/35 bg-amber-500/[0.07]'
+              : 'border-yellow-400/30 bg-yellow-400/[0.06]'
+          }`}
+        >
           <div className="space-y-1">
             <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-yellow-400" />
-              <span>Créer votre propre espace Road to 2000 Elo</span>
+              {creationPaused ? (
+                <Lock className="h-4 w-4 text-amber-400" />
+              ) : (
+                <Sparkles className="h-4 w-4 text-yellow-400" />
+              )}
+              <span>
+                {creationPaused
+                  ? 'Création de nouveaux comptes temporairement suspendue'
+                  : 'Créer votre propre espace Road to 2000 Elo'}
+              </span>
             </h2>
             <p className="text-xs text-slate-300">
-              Liez votre propre compte Chess.com pour suivre votre progression et vos objectifs personnels.
+              {creationPaused
+                ? creationPauseReason ||
+                  "L'administrateur a suspendu temporairement la création de nouveaux comptes personnels."
+                : 'Liez votre propre compte Chess.com pour suivre votre progression et vos objectifs personnels.'}
             </p>
           </div>
           <button
             type="button"
+            disabled={creationPaused}
             onClick={onReopenOnboarding}
-            className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+            className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 disabled:bg-slate-800 disabled:text-slate-400 text-slate-950 text-xs font-bold transition-colors disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
           >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Configurer mon compte</span>
+            {creationPaused ? (
+              <>
+                <Lock className="h-3.5 w-3.5" />
+                <span>Créations suspendues</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Configurer mon compte</span>
+              </>
+            )}
           </button>
         </div>
       )}

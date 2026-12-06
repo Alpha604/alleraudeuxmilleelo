@@ -411,6 +411,22 @@ service cloud.firestore {
         );
     }
 
+    function isPersonalAccountCreationAllowed() {
+      return !exists(/databases/$(database)/documents/platformConfig/global) ||
+        (
+          get(/databases/$(database)/documents/platformConfig/global).data.allowUserOnboarding == true &&
+          (
+            !('accountCreationPaused' in get(/databases/$(database)/documents/platformConfig/global).data) ||
+            get(/databases/$(database)/documents/platformConfig/global).data.accountCreationPaused == false ||
+            (
+              'accountCreationPausedUntil' in get(/databases/$(database)/documents/platformConfig/global).data &&
+              get(/databases/$(database)/documents/platformConfig/global).data.accountCreationPausedUntil > 0 &&
+              get(/databases/$(database)/documents/platformConfig/global).data.accountCreationPausedUntil <= request.time.toMillis()
+            )
+          )
+        );
+    }
+
     function isValidPlatformConfig(data, configId) {
       return configId == 'global' &&
         data.keys().hasAll([
@@ -418,15 +434,37 @@ service cloud.firestore {
           'updatedBy', 'updatedByUid', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'configId', 'allowUserOnboarding', 'updatedAtMs',
-          'updatedBy', 'updatedByUid', 'createdAt', 'updatedAt'
+          'configId', 'allowUserOnboarding', 'accountCreationPaused',
+          'accountCreationPausedUntil', 'accountCreationPauseReason',
+          'updatedAtMs', 'updatedBy', 'updatedByUid', 'createdAt', 'updatedAt'
         ]) &&
         data.configId == 'global' &&
         data.allowUserOnboarding is bool &&
+        (!('accountCreationPaused' in data) || data.accountCreationPaused is bool) &&
+        (!('accountCreationPausedUntil' in data) || ((data.accountCreationPausedUntil is int || data.accountCreationPausedUntil is float) && data.accountCreationPausedUntil >= 0)) &&
+        (!('accountCreationPauseReason' in data) || (data.accountCreationPauseReason is string && data.accountCreationPauseReason.size() <= 240)) &&
         (data.updatedAtMs is int || data.updatedAtMs is float) && data.updatedAtMs >= 0 &&
         data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 80 &&
         isValidId(data.updatedByUid) &&
         data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidChessUsernameClaim(data, chessUsername) {
+      return data.keys().hasAll([
+          'chessUsername', 'platform', 'ownerUid', 'linkedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'chessUsername', 'platform', 'ownerUid', 'linkedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidPlayerId(data.chessUsername) &&
+        data.chessUsername == chessUsername &&
+        data.platform in ['chesscom', 'lichess'] &&
+        isValidId(data.ownerUid) &&
+        (data.ownerUid == request.auth.uid || isAdmin()) &&
+        (data.linkedAtMs is int || data.linkedAtMs is float) && data.linkedAtMs >= 0 &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&
         data.updatedAt == request.time;
@@ -453,7 +491,10 @@ service cloud.firestore {
         (data.uid == request.auth.uid || isAdmin()) &&
         data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
         data.platform in ['chesscom', 'lichess'] &&
-        isValidPlayerId(data.chessUsername) &&
+        (
+          (data.onboardingCompleted == true && isValidPlayerId(data.chessUsername)) ||
+          (data.onboardingCompleted == false && data.chessUsername == '')
+        ) &&
         isValidAvatarString(data.chessAvatarUrl) &&
         data.selectedMode in ['auto', 'bullet', 'blitz', 'rapid'] &&
         isValidRatingField(data.startElo) &&
@@ -823,7 +864,7 @@ service cloud.firestore {
       allow delete: if configId == 'global' && isAdmin();
     }
 
-    // Global Admin Toggle for Multi-User Onboarding & Personal Accounts
+    // Global Admin Toggle for Multi-User Onboarding & Account Creation Pause
     match /platformConfig/{configId} {
       allow get: if configId == 'global' && isVerifiedUser();
       allow list: if false;
@@ -837,9 +878,41 @@ service cloud.firestore {
         incoming().configId == existing().configId &&
         incoming().createdAt == existing().createdAt &&
         incoming().diff(existing()).affectedKeys().hasOnly([
-          'allowUserOnboarding', 'updatedAtMs', 'updatedBy', 'updatedByUid', 'updatedAt'
+          'allowUserOnboarding', 'accountCreationPaused',
+          'accountCreationPausedUntil', 'accountCreationPauseReason',
+          'updatedAtMs', 'updatedBy', 'updatedByUid', 'updatedAt'
         ]);
       allow delete: if configId == 'global' && isAdmin();
+    }
+
+    // Unique Chess.com Username Registry (1 Chess.com account = 1 personal space unless unlinked by Admin)
+    match /chessUsernames/{chessUsername} {
+      allow get: if isValidPlayerId(chessUsername) && isVerifiedUser();
+      allow list: if isAdmin();
+      allow create: if isValidPlayerId(chessUsername) &&
+        isVerifiedUser() &&
+        isValidChessUsernameClaim(incoming(), chessUsername) &&
+        incoming().createdAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().ownerUid == request.auth.uid &&
+            !isGoogleAccountRestricted() &&
+            chessUsername != 'alpharomeo1500' &&
+            isPersonalAccountCreationAllowed() &&
+            existsAfter(/databases/$(database)/documents/personalAccounts/$(incoming().ownerUid)) &&
+            getAfter(/databases/$(database)/documents/personalAccounts/$(incoming().ownerUid)).data.chessUsername == chessUsername
+          )
+        );
+      allow update: if isValidPlayerId(chessUsername) &&
+        isAdmin() &&
+        isValidChessUsernameClaim(incoming(), chessUsername) &&
+        incoming().chessUsername == existing().chessUsername &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'platform', 'ownerUid', 'linkedAtMs', 'updatedAt'
+        ]);
+      allow delete: if isValidPlayerId(chessUsername) && isAdmin();
     }
 
     // Strictly Isolated Personal Road-to-2000 Accounts (keyed by Firebase UID)
@@ -853,14 +926,45 @@ service cloud.firestore {
         isVerifiedUser() &&
         isValidPersonalAccount(incoming(), userId) &&
         incoming().createdAt == request.time &&
-        (isAdmin() || (userId == request.auth.uid && !isGoogleAccountRestricted()));
+        (
+          isAdmin() ||
+          (
+            userId == request.auth.uid &&
+            !isGoogleAccountRestricted() &&
+            isPersonalAccountCreationAllowed() &&
+            incoming().onboardingCompleted == true &&
+            incoming().chessUsername != 'alpharomeo1500' &&
+            existsAfter(/databases/$(database)/documents/chessUsernames/$(incoming().chessUsername)) &&
+            getAfter(/databases/$(database)/documents/chessUsernames/$(incoming().chessUsername)).data.ownerUid == request.auth.uid
+          )
+        );
       allow update: if isValidId(userId) &&
         isVerifiedUser() &&
         isValidPersonalAccount(incoming(), userId) &&
         incoming().uid == existing().uid &&
         incoming().email == existing().email &&
         incoming().createdAt == existing().createdAt &&
-        (isAdmin() || (userId == request.auth.uid && !isGoogleAccountRestricted())) &&
+        (
+          isAdmin() ||
+          (
+            userId == request.auth.uid &&
+            !isGoogleAccountRestricted() &&
+            (
+              (
+                existing().chessUsername != '' &&
+                incoming().chessUsername == existing().chessUsername
+              ) ||
+              (
+                existing().chessUsername == '' &&
+                isPersonalAccountCreationAllowed() &&
+                incoming().onboardingCompleted == true &&
+                incoming().chessUsername != 'alpharomeo1500' &&
+                existsAfter(/databases/$(database)/documents/chessUsernames/$(incoming().chessUsername)) &&
+                getAfter(/databases/$(database)/documents/chessUsernames/$(incoming().chessUsername)).data.ownerUid == request.auth.uid
+              )
+            )
+          )
+        ) &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'platform', 'chessUsername', 'chessAvatarUrl', 'selectedMode',
           'startElo', 'targetElo', 'startDate', 'targetDate',
