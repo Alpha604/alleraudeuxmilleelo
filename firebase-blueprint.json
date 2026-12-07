@@ -1059,6 +1059,141 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Direct messaging thread between a verified Google account user and the platform Admin, with blocking and anti-spam metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "userDisplayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "userPhotoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "maxLength": 220
+        },
+        "lastMessageAtMs": { "type": "number" },
+        "lastSenderRole": {
+          "type": "string",
+          "enum": ["admin", "user"]
+        },
+        "lastUserMessageAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "unreadByAdmin": { "type": "number" },
+        "unreadByUser": { "type": "number" },
+        "chatBlocked": { "type": "boolean" },
+        "chatBlockedAt": { "type": "number" },
+        "chatBlockReason": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "spamMutedUntilMs": { "type": "number" },
+        "spamStrikeCount": { "type": "number" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "userEmail",
+        "userDisplayName",
+        "userPhotoUrl",
+        "lastMessagePreview",
+        "lastMessageAtMs",
+        "lastSenderRole",
+        "unreadByAdmin",
+        "unreadByUser",
+        "chatBlocked",
+        "chatBlockedAt",
+        "chatBlockReason",
+        "spamMutedUntilMs",
+        "spamStrikeCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual real-time message inside a user-admin conversation thread.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["admin", "user"]
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "senderAvatar": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "createdAtMs": { "type": "number" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "messageId",
+        "conversationId",
+        "senderUid",
+        "senderRole",
+        "senderName",
+        "senderAvatar",
+        "text",
+        "createdAtMs",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -1113,6 +1248,14 @@
     "/chessUsernames/{chessUsername}": {
       "schema": { "$ref": "#/entities/ChessUsernameClaim" },
       "description": "Uniqueness registry enforcing 1-to-1 binding between a Chess.com account and a Google personal space until unlinked by Admin."
+    },
+    "/conversations/{userId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Direct messaging conversation state, unread counters, blocking and anti-spam enforcement per user."
+    },
+    "/conversations/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to the direct conversation between userId and Admin."
     }
   }
 }

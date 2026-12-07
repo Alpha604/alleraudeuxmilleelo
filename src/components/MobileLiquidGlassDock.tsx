@@ -28,9 +28,10 @@ interface MobileLiquidGlassDockProps {
   isSpectator: boolean;
   isMoreSheetOpen: boolean;
   onOpenMoreSheet: () => void;
+  unreadMessagesCount?: number;
 }
 
-const MORE_SUB_TABS: NavTab[] = ['admin', 'settings', 'profile', 'iframe'];
+const MORE_SUB_TABS: NavTab[] = ['messages', 'admin', 'settings', 'profile', 'iframe'];
 
 export const MobileLiquidGlassDock: React.FC<MobileLiquidGlassDockProps> = ({
   currentTab,
@@ -38,6 +39,7 @@ export const MobileLiquidGlassDock: React.FC<MobileLiquidGlassDockProps> = ({
   isSpectator,
   isMoreSheetOpen,
   onOpenMoreSheet,
+  unreadMessagesCount = 0,
 }) => {
   const items: DockItem[] = useMemo(() => {
     const list: DockItem[] = [
@@ -290,8 +292,15 @@ export const MobileLiquidGlassDock: React.FC<MobileLiquidGlassDockProps> = ({
               >
                 <div className="relative flex items-center justify-center">
                   {item.icon}
-                  {item.key === 'more' && isMoreSubTabActive && (
-                    <span className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.85)]" />
+                  {item.key === 'more' && unreadMessagesCount > 0 ? (
+                    <span className="absolute -top-1 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-[#facc15] text-black text-[9px] font-black leading-none flex items-center justify-center tabular-nums">
+                      {unreadMessagesCount > 9 ? '9+' : unreadMessagesCount}
+                    </span>
+                  ) : (
+                    item.key === 'more' &&
+                    isMoreSubTabActive && (
+                      <span className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.85)]" />
+                    )
                   )}
                 </div>
                 <span

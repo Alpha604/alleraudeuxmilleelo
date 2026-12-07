@@ -1118,11 +1118,11 @@ export const SyncLog: React.FC<SyncLogProps> = ({
           role="dialog"
           aria-modal="true"
           onClick={() => setManualModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-stretch justify-center p-0 bg-black/85 modal-backdrop-enter"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm modal-backdrop-enter"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full h-full max-w-none max-h-none rounded-none border-0 bg-[#0c0f14] flex flex-col overflow-hidden modal-fullscreen-enter"
+            className="relative w-full max-w-md max-h-[90vh] rounded-3xl border border-neutral-800 bg-[#0c0f14] shadow-2xl flex flex-col overflow-hidden modal-panel-enter"
           >
             <div className="flex items-center justify-between border-b border-neutral-800 px-4 sm:px-8 py-4 bg-[#080b11] shrink-0">
               <div className="flex items-center gap-2.5">

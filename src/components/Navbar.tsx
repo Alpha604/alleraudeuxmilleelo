@@ -32,7 +32,7 @@ import { resolveEffectiveAccountAvatar, resolveEffectiveAccountName, UserAvatar 
 import { BrandLogo } from './BrandLogo';
 import { UserDropdown } from './UserDropdown';
 
-export type NavTab = 'dashboard' | 'charts' | 'calendar' | 'history' | 'iframe' | 'settings' | 'profile' | 'admin';
+export type NavTab = 'dashboard' | 'charts' | 'calendar' | 'history' | 'messages' | 'iframe' | 'settings' | 'profile' | 'admin';
 
 interface NavbarGoogleUserInfo {
   displayName?: string | null;

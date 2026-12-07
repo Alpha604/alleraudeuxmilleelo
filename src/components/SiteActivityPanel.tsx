@@ -1302,11 +1302,11 @@ export const SiteActivityPanel: React.FC<SiteActivityPanelProps> = ({
           aria-modal="true"
           aria-label="Aperçu écran visiteur"
           onClick={() => setPreviewOpen(false)}
-          className="fixed inset-0 z-[130] flex items-stretch justify-center p-0 bg-[#080b11]/95 modal-backdrop-enter"
+          className="fixed inset-0 z-[130] flex items-center justify-center p-3 sm:p-5 bg-[#080b11]/85 backdrop-blur-sm modal-backdrop-enter"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full h-full max-w-none max-h-none rounded-none border-0 bg-[#0e131d] flex flex-col overflow-hidden text-center modal-fullscreen-enter"
+            className="relative w-full max-w-lg max-h-[88vh] rounded-3xl border border-white/[0.1] bg-[#0e131d] shadow-2xl flex flex-col overflow-hidden text-center modal-panel-enter"
           >
             <div className="flex items-center justify-between border-b border-white/[0.08] px-4 sm:px-8 py-4 bg-[#0c1018] text-left shrink-0">
               <span className="text-xs sm:text-sm font-semibold text-sky-400 flex items-center gap-2">

@@ -489,11 +489,11 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
       role="dialog"
       aria-modal="true"
       onClick={onClose}
-      className="fixed inset-0 z-[120] flex items-stretch justify-center bg-black/85 p-0 modal-backdrop-enter"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-5 modal-backdrop-enter"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full h-full max-w-none max-h-none rounded-none border-0 bg-[#0c1019] flex flex-col overflow-hidden modal-fullscreen-enter"
+        className="relative w-full max-w-md max-h-[90vh] rounded-3xl border border-neutral-800 bg-[#0c1019] shadow-2xl flex flex-col overflow-hidden modal-panel-enter"
       >
         {/* Top Pinned Header */}
         <div className="flex items-center justify-between gap-3 px-4 sm:px-8 py-4 border-b border-neutral-800/90 bg-[#080b11] shrink-0">

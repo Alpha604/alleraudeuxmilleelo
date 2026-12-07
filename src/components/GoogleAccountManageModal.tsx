@@ -23,6 +23,7 @@ import {
   Loader2,
   Lock,
   LogOut,
+  MessageSquare,
   Milestone,
   Monitor,
   PauseCircle,
@@ -105,6 +106,7 @@ interface GoogleAccountManageModalProps {
   ) => Promise<{ success: boolean; error?: string }>;
   onDeleteAccount?: (uid: string) => Promise<{ success: boolean; error?: string }>;
   onNavigateToVisitors?: (searchQuery?: string) => void;
+  onOpenMessages?: (uid: string) => void;
   onShowMessage: (msg: string, type?: 'info' | 'success' | 'warning', title?: string) => void;
 }
 
@@ -162,6 +164,7 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
   onSaveMeta,
   onDeleteAccount,
   onNavigateToVisitors,
+  onOpenMessages,
   onShowMessage,
 }) => {
   const [activeTab, setActiveTab] = useState<ManageModalTab>('profil');
@@ -583,14 +586,31 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer la gestion du compte"
-            className="h-10 w-10 rounded-xl border border-neutral-800 bg-[#101622] hover:bg-neutral-800 text-neutral-300 hover:text-white flex items-center justify-center shrink-0 transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {onOpenMessages && !isOwnerAccount && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenMessages(account.uid);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-xs font-bold transition-colors min-h-[40px] cursor-pointer"
+                title="Ouvrir la messagerie directe avec cet utilisateur"
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Messagerie</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fermer la gestion du compte"
+              className="h-10 w-10 rounded-xl border border-neutral-800 bg-[#101622] hover:bg-neutral-800 text-neutral-300 hover:text-white flex items-center justify-center shrink-0 transition-colors"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </header>
 
         {/* BODY: SIDEBAR (MD+) OR HORIZONTAL TABS (MOBILE) + SCROLLABLE CONTENT */}

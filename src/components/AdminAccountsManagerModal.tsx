@@ -94,11 +94,11 @@ export const AdminAccountsManagerModal: React.FC<AdminAccountsManagerModalProps>
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-stretch justify-center p-0 bg-black/85 modal-backdrop-enter"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm modal-backdrop-enter"
       onClick={onClose}
     >
       <div
-        className="w-full h-full max-w-none max-h-none rounded-none border-0 bg-[#0e131d] overflow-hidden flex flex-col modal-fullscreen-enter"
+        className="w-full max-w-3xl max-h-[88vh] rounded-3xl border border-white/[0.1] bg-[#0e131d] shadow-2xl overflow-hidden flex flex-col modal-panel-enter"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

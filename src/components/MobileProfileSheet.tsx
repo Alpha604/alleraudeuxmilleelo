@@ -341,7 +341,7 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
         opacity: entered ? dragOpacityFactor : 0,
         transition: isDragging ? 'none' : 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
-      className="sm:hidden fixed inset-0 z-[125] flex items-stretch justify-center bg-black/85 p-0"
+      className="sm:hidden fixed inset-0 z-[125] flex items-end justify-center bg-black/75 backdrop-blur-sm p-0"
       onClick={requestAnimatedClose}
     >
       <div
@@ -358,7 +358,7 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
             ? 'none'
             : 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className="w-full h-full max-w-none max-h-none flex flex-col rounded-none border-0 bg-[#0a0e16] overflow-hidden text-left will-change-transform"
+        className="w-full max-h-[86vh] flex flex-col rounded-t-[30px] border-t border-x border-white/[0.1] bg-[#0a0e16] shadow-2xl overflow-hidden text-left will-change-transform"
       >
         {/* Top Handle & Header Banner (Swipe down to close) */}
         <div

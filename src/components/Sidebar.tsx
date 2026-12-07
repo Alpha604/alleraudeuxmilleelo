@@ -15,6 +15,7 @@ import {
   GripHorizontal,
   GripVertical,
   Lock,
+  MessageSquare,
   Move,
   PanelBottom,
   PanelLeft,
@@ -90,6 +91,7 @@ interface SidebarProps {
   onQuickSwitchAccount?: (targetUsername: string) => void;
   dockConfig?: SidebarDockConfig;
   onChangeDockConfig?: (next: SidebarDockConfig) => void;
+  unreadMessagesCount?: number;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -123,6 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   hasAdminAccess = false,
   dockConfig = { mode: 'left', x: 10, y: 10 },
   onChangeDockConfig,
+  unreadMessagesCount = 0,
 }) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [isCustomizing, setIsCustomizing] = useState(false);
@@ -181,6 +184,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     shortLabel: string;
     icon: React.ReactNode;
     protected?: boolean;
+    badge?: number;
   }[] = useMemo(
     () => [
       { key: 'dashboard', label: 'Tableau de bord', shortLabel: 'Accueil', icon: <Activity className="h-4 w-4" /> },
@@ -188,6 +192,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
       { key: 'calendar', label: 'Calendrier', shortLabel: 'Calendrier', icon: <Calendar className="h-4 w-4" /> },
       ...(!isSpectator
         ? [{ key: 'history' as NavTab, label: 'Journal Syncs', shortLabel: 'Journal', icon: <RefreshCw className="h-4 w-4" /> }]
+        : []),
+      ...(!isSpectator
+        ? [
+            {
+              key: 'messages' as NavTab,
+              label: 'Messagerie',
+              shortLabel: 'Messages',
+              icon: <MessageSquare className="h-4 w-4" />,
+              badge: unreadMessagesCount,
+            },
+          ]
         : []),
       ...(!isSpectator && !isReadOnlyViewer && hasAdminAccess
         ? [{ key: 'iframe' as NavTab, label: 'Iframe', shortLabel: 'Iframe', icon: <Code2 className="h-4 w-4" /> }]
@@ -199,7 +214,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ? [{ key: 'admin' as NavTab, label: 'Panel Admin', shortLabel: 'Admin', icon: <ShieldAlert className="h-4 w-4" />, protected: true }]
         : []),
     ],
-    [canAccessAdminTabs, hasAdminAccess, isReadOnlyViewer, isSpectator]
+    [canAccessAdminTabs, hasAdminAccess, isReadOnlyViewer, isSpectator, unreadMessagesCount]
   );
 
   const navItems = useMemo(() => {
@@ -1011,6 +1026,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         {item.protected && !isAdmin && (
                           <Lock className="h-2.5 w-2.5 text-[#facc15] absolute -top-1 -right-2.5" />
                         )}
+                        {item.badge !== undefined && item.badge > 0 && (
+                          <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#facc15] text-black text-[9px] font-black leading-none flex items-center justify-center tabular-nums">
+                            {item.badge > 9 ? '9+' : item.badge}
+                          </span>
+                        )}
                       </div>
                       <span
                         className={`mt-0.5 text-[10px] leading-tight whitespace-nowrap truncate max-w-full ${
@@ -1370,6 +1390,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               isHighlighted ? 'text-[#fde047]' : 'text-[#facc15]/90'
                             } ${!isExpanded ? 'absolute top-1.5 right-1.5' : ''}`}
                           />
+                        )}
+
+                        {item.badge !== undefined && item.badge > 0 && (
+                          <span
+                            className={`min-w-[18px] h-[18px] px-1 rounded-full bg-[#facc15] text-black text-[10px] font-black leading-none flex items-center justify-center tabular-nums shrink-0 ${
+                              !isExpanded ? 'absolute top-1 right-1' : ''
+                            }`}
+                          >
+                            {item.badge > 9 ? '9+' : item.badge}
+                          </span>
                         )}
 
                         {isCustomizing && isExpanded && (

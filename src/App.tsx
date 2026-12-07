@@ -29,10 +29,13 @@ import { SecurityModal } from './components/SecurityModal';
 import { SettingsView } from './components/SettingsView';
 import { SyncLog } from './components/SyncLog';
 import { UserOnboardingWizard } from './components/UserOnboardingWizard';
+import { GlobalContextMenu } from './components/GlobalContextMenu';
+import { MessagesView } from './components/MessagesView';
 import {
   AppSettings,
   AppTheme,
   BroadcastMessageRecord,
+  ChatConversationRecord,
   ChessComProfileResponse,
   ChessComStatsResponse,
   GameMode,
@@ -45,7 +48,7 @@ import {
   TrajectoryModel,
 } from './types/chess';
 import { onAuthStateChanged } from 'firebase/auth';
-import { auth, isAuthorizedOwnerUser, isVerifiedGoogleUser, signOutFirebase } from './firebase';
+import { auth, isAuthorizedOwnerUser, isVerifiedGoogleUser, signInWithGoogleFirebase, signOutFirebase } from './firebase';
 import {
   deleteGoogleAccountRecord,
   recordGoogleAccountConnection,
@@ -56,7 +59,15 @@ import {
   updateGoogleAccountAdminMeta,
   updateOwnGoogleProfile,
 } from './utils/googleAccounts';
-import { isGoogleAccountSuspendedNow } from './utils/avatarPresets';
+import {
+  isGoogleAccountSuspendedNow,
+  resolveEffectiveAccountAvatar,
+  resolveEffectiveAccountName,
+} from './utils/avatarPresets';
+import {
+  subscribeAllConversationsAdmin,
+  subscribeUserConversation,
+} from './utils/messaging';
 import {
   FirebaseMirrorStatus,
   getFirebaseMirrorStatus,
@@ -218,6 +229,11 @@ export default function App() {
   const [onboardingDismissedToReadOnly, setOnboardingDismissedToReadOnly] = useState<boolean>(false);
   const [reopenOnboarding, setReopenOnboarding] = useState<boolean>(false);
   const personalChessFetchedKeyRef = useRef<string>('');
+
+  // Real-time Messagerie state (user 1-to-1 + admin all-conversations)
+  const [userConversation, setUserConversation] = useState<ChatConversationRecord | null>(null);
+  const [adminConversations, setAdminConversations] = useState<ChatConversationRecord[]>([]);
+  const [messagesTargetUid, setMessagesTargetUid] = useState<string | null>(null);
 
   // Session state (5h maximum duration)
   const [userSession, setUserSession] = useState<UserSession | null>(() => getActiveUserSession());
@@ -629,6 +645,32 @@ export default function App() {
     });
     return () => unsub();
   }, [readOnlyEmbed, googleAuthState.ready, googleAuthState.signedIn]);
+
+  // Subscribe to Messagerie conversations in real time (User single thread OR Admin inbox)
+  useEffect(() => {
+    if (!googleAuthState.ready || !googleAuthState.signedIn || !googleAuthState.uid) {
+      setUserConversation(null);
+      setAdminConversations([]);
+      return;
+    }
+
+    if (googleAuthState.isOwner) {
+      setUserConversation(null);
+      const unsub = subscribeAllConversationsAdmin(
+        (list) => setAdminConversations(list),
+        () => {}
+      );
+      return () => unsub();
+    }
+
+    setAdminConversations([]);
+    const unsub = subscribeUserConversation(
+      googleAuthState.uid,
+      (conv) => setUserConversation(conv),
+      () => {}
+    );
+    return () => unsub();
+  }, [googleAuthState.ready, googleAuthState.signedIn, googleAuthState.isOwner, googleAuthState.uid]);
 
   // Subscribe to isolated personal account & daily records for non-owner Google users
   useEffect(() => {
@@ -2438,6 +2480,9 @@ export default function App() {
   ).length;
   const lastFirebaseSyncTime =
     syncDiagnostics.firebase.lastWriteAt || syncDiagnostics.firebase.lastReadAt;
+  const unreadMessagesCount = googleAuthState.isOwner
+    ? adminConversations.reduce((sum, c) => sum + (c.unreadByAdmin || 0), 0)
+    : userConversation?.unreadByUser || 0;
 
   return (
     <div
@@ -2498,6 +2543,7 @@ export default function App() {
         onQuickSwitchAccount={handleQuickSwitchAccount}
         dockConfig={sidebarDock}
         onChangeDockConfig={handleChangeSidebarDock}
+        unreadMessagesCount={unreadMessagesCount}
       />
 
       {/* Top Bar Navigation (with Quick Switcher & Account Dropdown) */}
@@ -2817,6 +2863,35 @@ export default function App() {
           />
         )}
 
+        {/* TAB 5: DIRECT MESSAGERIE */}
+        {currentTab === 'messages' && (
+          <MessagesView
+            isSignedIn={googleAuthState.signedIn}
+            isOwnerAdmin={googleAuthState.isOwner}
+            currentUid={googleAuthState.uid}
+            currentEmail={googleAuthState.email}
+            currentDisplayName={
+              currentGoogleAccount
+                ? resolveEffectiveAccountName(currentGoogleAccount)
+                : googleAuthState.displayName || googleAuthState.email?.split('@')[0] || 'Utilisateur'
+            }
+            currentPhotoUrl={
+              currentGoogleAccount
+                ? resolveEffectiveAccountAvatar(currentGoogleAccount)
+                : googleAuthState.photoUrl || ''
+            }
+            userConversation={userConversation}
+            adminConversations={adminConversations}
+            googleAccounts={adminGoogleAccounts}
+            initialSelectedUserId={messagesTargetUid}
+            onClearInitialSelectedUser={() => setMessagesTargetUid(null)}
+            onGoogleLogin={() => {
+              signInWithGoogleFirebase().catch(() => {});
+            }}
+            onNotify={showToast}
+          />
+        )}
+
         {/* TAB 6: IFRAME GUIDE */}
         {currentTab === 'iframe' && googleAuthState.isOwner && <IframeEmbedGuide />}
 
@@ -2914,6 +2989,10 @@ export default function App() {
             platformConfig={platformConfig}
             onSavePlatformConfig={handleSavePlatformConfig}
             isSavingPlatformConfig={isTogglingUserOnboarding}
+            onOpenMessagesWithUser={(uid) => {
+              setMessagesTargetUid(uid);
+              setCurrentTab('messages');
+            }}
           />
         )}
       </main>
@@ -3222,6 +3301,7 @@ export default function App() {
         hasAdminAccess={hasAdminAccess}
         isSyncing={effectiveIsSyncing}
         unreadNotificationsCount={totalUnreadNotifications}
+        unreadMessagesCount={unreadMessagesCount}
         jsonBinStatus={jsonBinStatus}
         firebaseStatus={firebaseIndicatorStatus}
         firebaseIssuesCount={firebaseIssuesCount}
@@ -3244,6 +3324,26 @@ export default function App() {
         isSpectator={isSpectator}
         isMoreSheetOpen={moreSheetOpen}
         onOpenMoreSheet={() => setMoreSheetOpen(true)}
+        unreadMessagesCount={unreadMessagesCount}
+      />
+
+      {/* Global Right-Click Context Menu Across All Pages & Actions */}
+      <GlobalContextMenu
+        currentTab={currentTab}
+        onSelectTab={setCurrentTab}
+        onSync={() => performSync(true)}
+        isSyncing={effectiveIsSyncing}
+        onOpenNotificationCenter={() => setNotificationCenterOpen(true)}
+        unreadNotificationsCount={totalUnreadNotifications}
+        unreadMessagesCount={unreadMessagesCount}
+        isAdmin={isAdmin && googleAuthState.isOwner}
+        isIframe={effectiveIsIframe}
+        isSpectator={isSpectator}
+        isReadOnlyViewer={isReadOnlyViewer}
+        hasAdminAccess={hasAdminAccess}
+        onOpenSecurityModal={handleOpenSecurityModal}
+        onLockAdmin={handleLockAdmin}
+        onNotify={showToast}
       />
     </div>
   );

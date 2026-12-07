@@ -152,6 +152,7 @@ interface AdminPanelViewProps {
   platformConfig?: PlatformFeatureConfig;
   onSavePlatformConfig?: (patch: PlatformConfigPatch) => Promise<void>;
   isSavingPlatformConfig?: boolean;
+  onOpenMessagesWithUser?: (uid: string) => void;
 }
 
 type AdminWorkspaceTab =
@@ -200,6 +201,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   platformConfig = DEFAULT_PLATFORM_CONFIG,
   onSavePlatformConfig,
   isSavingPlatformConfig = false,
+  onOpenMessagesWithUser,
 }) => {
   const [workspace, setWorkspace] = useState<AdminWorkspaceTab>('activity');
   const [accounts, setAccounts] = useState<{ username: string; status: AccountStatus; isMaster: boolean }[]>([]);
@@ -2868,6 +2870,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           if (q) setVisitorSearch(q);
           setWorkspace('visitors');
         }}
+        onOpenMessages={onOpenMessagesWithUser}
         onShowMessage={onShowMessage}
       />
     </div>

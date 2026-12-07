@@ -1048,11 +1048,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Extra-Large Avatar Lightbox Modal */}
       {showAvatarLightbox && profile?.avatar && (
         <div
-          className="fixed inset-0 z-50 flex items-stretch justify-center p-0 bg-black/95 modal-backdrop-enter"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-sm modal-backdrop-enter"
           onClick={() => setShowAvatarLightbox(false)}
         >
           <div
-            className="relative w-full h-full max-w-none max-h-none rounded-none border-0 bg-[#0e131d] flex flex-col overflow-hidden modal-fullscreen-enter"
+            className="relative w-full max-w-lg max-h-[90vh] rounded-3xl border border-white/[0.1] bg-[#0e131d] shadow-2xl flex flex-col overflow-hidden modal-panel-enter"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-full flex items-center justify-between px-4 sm:px-8 py-4 border-b border-white/[0.08] bg-[#0c1018] shrink-0">

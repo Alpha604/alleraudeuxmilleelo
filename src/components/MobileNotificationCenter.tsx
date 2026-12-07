@@ -372,7 +372,7 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
         opacity: entered ? dragOpacityFactor : 0,
         transition: isDragging ? 'none' : 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
-      className="fixed inset-0 z-[125] flex items-stretch justify-center bg-black/85 p-0"
+      className="fixed inset-0 z-[125] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4"
       onClick={requestAnimatedClose}
     >
       <div
@@ -389,7 +389,7 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
             ? 'none'
             : 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className="w-full h-full max-w-none max-h-none flex flex-col rounded-none border-0 bg-[#0e131d] overflow-hidden text-left will-change-transform"
+        className="w-full sm:max-w-xl max-h-[86vh] flex flex-col rounded-t-[30px] sm:rounded-3xl border border-white/[0.1] bg-[#0e131d] shadow-2xl overflow-hidden text-left will-change-transform"
       >
         {/* Top Drag Handle & Header Zone (swipe down anywhere here to close) */}
         <div

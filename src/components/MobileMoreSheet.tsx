@@ -11,6 +11,7 @@ import {
   Database,
   Flame,
   Lock,
+  MessageSquare,
   RefreshCw,
   Settings,
   ShieldAlert,
@@ -36,6 +37,7 @@ interface MobileMoreSheetProps {
   hasAdminAccess: boolean;
   isSyncing: boolean;
   unreadNotificationsCount: number;
+  unreadMessagesCount?: number;
   jsonBinStatus?: JsonBinSyncState;
   firebaseStatus?: FirebaseIndicatorStatus;
   firebaseIssuesCount?: number;
@@ -60,6 +62,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   hasAdminAccess,
   isSyncing,
   unreadNotificationsCount,
+  unreadMessagesCount = 0,
   jsonBinStatus = 'pending_keys',
   firebaseStatus = 'auth_required',
   firebaseIssuesCount = 0,
@@ -332,7 +335,20 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
     protectedTab?: boolean;
     visible: boolean;
     accent?: string;
+    badge?: number;
   }[] = [
+    {
+      key: 'messages',
+      label: 'Messagerie Directe',
+      subtitle:
+        unreadMessagesCount > 0
+          ? `${unreadMessagesCount} nouveau(x) message(s)`
+          : "Discuter en direct avec l'administration",
+      icon: <MessageSquare className="h-4.5 w-4.5" />,
+      visible: !isSpectator,
+      accent: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30',
+      badge: unreadMessagesCount,
+    },
     {
       key: 'settings',
       label: 'Paramètres & Réglages',
@@ -376,7 +392,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         opacity: entered ? dragOpacityFactor : 0,
         transition: isDragging ? 'none' : 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
-      className="fixed inset-0 z-[120] flex items-stretch justify-center bg-black/85 p-0"
+      className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4"
     >
       <div
         role="dialog"
@@ -392,7 +408,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
             ? 'none'
             : 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className="w-full h-full max-w-none max-h-none flex flex-col rounded-none border-0 bg-[#0a0e16] overflow-hidden text-left will-change-transform"
+        className="w-full sm:max-w-lg max-h-[86vh] flex flex-col rounded-t-[30px] sm:rounded-3xl border border-white/[0.1] bg-[#0a0e16] shadow-2xl overflow-hidden text-left will-change-transform"
       >
         {/* Top Swipe Handle & Header */}
         <div
@@ -646,6 +662,11 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                         </span>
                         {item.protectedTab && !isAdmin && (
                           <Lock className="h-3 w-3 text-[#facc15] shrink-0" />
+                        )}
+                        {item.badge !== undefined && item.badge > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-[#facc15] text-black text-[10px] font-black leading-none tabular-nums">
+                            {item.badge > 9 ? '9+' : item.badge}
+                          </span>
                         )}
                       </div>
                       <p className="text-[11px] text-neutral-400 truncate">{item.subtitle}</p>

@@ -268,3 +268,35 @@ export interface PersonalEloAccount {
   lastSyncedAt?: string;
 }
 
+export type ChatSenderRole = 'admin' | 'user';
+
+export interface ChatConversationRecord {
+  userId: string;
+  userEmail: string;
+  userDisplayName: string;
+  userPhotoUrl: string;
+  lastMessagePreview: string;
+  lastMessageAtMs: number;
+  lastSenderRole: ChatSenderRole;
+  unreadByAdmin: number;
+  unreadByUser: number;
+  chatBlocked: boolean;
+  chatBlockedAt: number;
+  chatBlockReason: string;
+  spamMutedUntilMs: number;
+  spamStrikeCount: number;
+  lastUserMessageAtMs?: number;
+}
+
+export interface ChatMessageRecord {
+  messageId: string;
+  conversationId: string;
+  senderUid: string;
+  senderRole: ChatSenderRole;
+  senderName: string;
+  senderAvatar: string;
+  text: string;
+  createdAtMs: number;
+}
+
+

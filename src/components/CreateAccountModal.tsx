@@ -167,10 +167,10 @@ export const CreateAccountModal: React.FC<CreateAccountModalProps> = ({
       role="dialog"
       aria-modal="true"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-stretch justify-center p-0 bg-black/85 modal-backdrop-enter"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm modal-backdrop-enter"
     >
       <div
-        className="relative w-full h-full max-w-none max-h-none rounded-none border-0 bg-[#0e131d] overflow-hidden flex flex-col modal-fullscreen-enter"
+        className="relative w-full max-w-xl max-h-[90vh] rounded-3xl border border-white/[0.1] bg-[#0e131d] shadow-2xl overflow-hidden flex flex-col modal-panel-enter"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

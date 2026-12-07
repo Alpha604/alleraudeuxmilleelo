@@ -553,6 +553,65 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
+    function isValidConversation(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'userEmail', 'userDisplayName', 'userPhotoUrl',
+          'lastMessagePreview', 'lastMessageAtMs', 'lastSenderRole',
+          'unreadByAdmin', 'unreadByUser', 'chatBlocked', 'chatBlockedAt',
+          'chatBlockReason', 'spamMutedUntilMs', 'spamStrikeCount',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'userEmail', 'userDisplayName', 'userPhotoUrl',
+          'lastMessagePreview', 'lastMessageAtMs', 'lastSenderRole',
+          'lastUserMessageAt', 'unreadByAdmin', 'unreadByUser',
+          'chatBlocked', 'chatBlockedAt', 'chatBlockReason',
+          'spamMutedUntilMs', 'spamStrikeCount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.userId == userId &&
+        data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 160 &&
+        data.userDisplayName is string && data.userDisplayName.size() >= 1 && data.userDisplayName.size() <= 80 &&
+        isValidAvatarString(data.userPhotoUrl) &&
+        data.lastMessagePreview is string && data.lastMessagePreview.size() <= 220 &&
+        (data.lastMessageAtMs is int || data.lastMessageAtMs is float) && data.lastMessageAtMs >= 0 &&
+        data.lastSenderRole in ['admin', 'user'] &&
+        (!('lastUserMessageAt' in data) || data.lastUserMessageAt is timestamp) &&
+        (data.unreadByAdmin is int || data.unreadByAdmin is float) && data.unreadByAdmin >= 0 && data.unreadByAdmin <= 9999 &&
+        (data.unreadByUser is int || data.unreadByUser is float) && data.unreadByUser >= 0 && data.unreadByUser <= 9999 &&
+        data.chatBlocked is bool &&
+        (data.chatBlockedAt is int || data.chatBlockedAt is float) && data.chatBlockedAt >= 0 &&
+        data.chatBlockReason is string && data.chatBlockReason.size() <= 200 &&
+        (data.spamMutedUntilMs is int || data.spamMutedUntilMs is float) && data.spamMutedUntilMs >= 0 &&
+        (data.spamStrikeCount is int || data.spamStrikeCount is float) && data.spamStrikeCount >= 0 && data.spamStrikeCount <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidChatMessage(data, userId, messageId) {
+      return data.keys().hasAll([
+          'messageId', 'conversationId', 'senderUid', 'senderRole',
+          'senderName', 'senderAvatar', 'text', 'createdAtMs', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'messageId', 'conversationId', 'senderUid', 'senderRole',
+          'senderName', 'senderAvatar', 'text', 'createdAtMs', 'createdAt'
+        ]) &&
+        isValidId(data.messageId) &&
+        data.messageId == messageId &&
+        isValidId(data.conversationId) &&
+        data.conversationId == userId &&
+        isValidId(data.senderUid) &&
+        data.senderRole in ['admin', 'user'] &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+        isValidAvatarString(data.senderAvatar) &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+        (data.createdAtMs is int || data.createdAtMs is float) && data.createdAtMs >= 0 &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
     // 4. Collection Rules
     match /players/{playerId} {
       allow get: if isValidPlayerId(playerId) && isVerifiedUser() && (
@@ -1027,6 +1086,113 @@ service cloud.firestore {
     match /test/{docId} {
       allow get: if isValidId(docId) && isVerifiedUser();
       allow list, create, update, delete: if false;
+    }
+
+    // Direct Messagerie Conversations (Admin <-> User, with Blocking & Server Anti-Spam)
+    match /conversations/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser() && (
+        isAdmin() ||
+        (userId == request.auth.uid && !isGoogleAccountRestricted())
+      );
+      allow list: if isVerifiedUser() && (
+        isAdmin() ||
+        (resource.data.userId == request.auth.uid && !isGoogleAccountRestricted())
+      );
+      allow create: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isValidConversation(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            userId == request.auth.uid &&
+            !isGoogleAccountRestricted() &&
+            incoming().chatBlocked == false &&
+            incoming().chatBlockedAt == 0 &&
+            incoming().chatBlockReason == '' &&
+            incoming().spamMutedUntilMs == 0 &&
+            incoming().spamStrikeCount == 0 &&
+            incoming().unreadByUser == 0 &&
+            incoming().lastSenderRole == 'user' &&
+            incoming().lastUserMessageAt == request.time
+          )
+        );
+      allow update: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isValidConversation(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isAdmin() ||
+          (
+            userId == request.auth.uid &&
+            !isGoogleAccountRestricted() &&
+            incoming().chatBlocked == existing().chatBlocked &&
+            incoming().chatBlockedAt == existing().chatBlockedAt &&
+            incoming().chatBlockReason == existing().chatBlockReason &&
+            (
+              // Case A: User marks messages as read
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['unreadByUser', 'updatedAt']) &&
+                incoming().unreadByUser == 0
+              ) ||
+              // Case B: User sends a message (enforces block, mute, and 2-second server rate limit)
+              (
+                existing().chatBlocked == false &&
+                existing().spamMutedUntilMs <= request.time.toMillis() &&
+                incoming().lastSenderRole == 'user' &&
+                incoming().lastUserMessageAt == request.time &&
+                (
+                  !('lastUserMessageAt' in existing()) ||
+                  request.time >= existing().lastUserMessageAt + duration.value(2, 's')
+                ) &&
+                incoming().spamMutedUntilMs >= existing().spamMutedUntilMs &&
+                incoming().spamStrikeCount >= existing().spamStrikeCount &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'userEmail', 'userDisplayName', 'userPhotoUrl',
+                  'lastMessagePreview', 'lastMessageAtMs', 'lastSenderRole',
+                  'lastUserMessageAt', 'unreadByAdmin',
+                  'spamMutedUntilMs', 'spamStrikeCount', 'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /messages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isVerifiedUser() && (
+          isAdmin() ||
+          (userId == request.auth.uid && !isGoogleAccountRestricted())
+        );
+        allow list: if isValidId(userId) && isVerifiedUser() && (
+          isAdmin() ||
+          (userId == request.auth.uid && !isGoogleAccountRestricted())
+        );
+        allow create: if isValidId(userId) &&
+          isValidId(messageId) &&
+          isVerifiedUser() &&
+          isValidChatMessage(incoming(), userId, messageId) &&
+          incoming().createdAt == request.time &&
+          (
+            (
+              isAdmin() &&
+              incoming().senderUid == request.auth.uid &&
+              incoming().senderRole == 'admin'
+            ) ||
+            (
+              userId == request.auth.uid &&
+              incoming().senderUid == request.auth.uid &&
+              incoming().senderRole == 'user' &&
+              !isGoogleAccountRestricted() &&
+              existsAfter(/databases/$(database)/documents/conversations/$(userId)) &&
+              getAfter(/databases/$(database)/documents/conversations/$(userId)).data.chatBlocked == false &&
+              getAfter(/databases/$(database)/documents/conversations/$(userId)).data.lastUserMessageAt == request.time
+            )
+          );
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(messageId) && isAdmin();
+      }
     }
   }
 }

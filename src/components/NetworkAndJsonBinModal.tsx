@@ -248,11 +248,11 @@ export const NetworkAndJsonBinModal: React.FC<NetworkAndJsonBinModalProps> = ({
       aria-modal="true"
       aria-labelledby="network-modal-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-stretch justify-center p-0 bg-black/85 modal-backdrop-enter"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm modal-backdrop-enter"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full h-full max-w-none max-h-none flex flex-col rounded-none border-0 bg-[#0e131d] text-slate-100 overflow-hidden modal-fullscreen-enter"
+        className="relative w-full max-w-xl max-h-[88vh] flex flex-col rounded-3xl border border-white/[0.1] bg-[#0e131d] shadow-2xl text-slate-100 overflow-hidden modal-panel-enter"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/[0.08] px-4 sm:px-8 py-4 bg-[#0c1018] shrink-0">

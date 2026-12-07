@@ -357,11 +357,11 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
           aria-modal="true"
           aria-label="Déverrouillage Administrateur A2F"
           onClick={() => setAdminDrawerOpen(false)}
-          className="fixed inset-0 z-[120] flex items-stretch justify-center p-0 bg-black/85 modal-backdrop-enter"
+          className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm modal-backdrop-enter"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full h-full max-w-none max-h-none rounded-none border-0 bg-[#0b0e14] flex flex-col overflow-hidden text-left modal-fullscreen-enter"
+            className="relative w-full max-w-md max-h-[90vh] rounded-3xl border border-neutral-800 bg-[#0b0e14] shadow-2xl flex flex-col overflow-hidden text-left modal-panel-enter"
           >
             <div className="flex items-center justify-between gap-3 border-b border-neutral-800 px-4 sm:px-8 py-4 bg-[#07090e] shrink-0">
               <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-[#facc15]">
