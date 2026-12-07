@@ -132,6 +132,7 @@ export interface AppSettings {
   milestoneStep?: number; // Configurable Elo step for milestones (e.g. 50, 100)
   theme: AppTheme;
   customColors?: SiteColorPreferences;
+  enableContextMenu?: boolean;
   siteVersion?: string;
   siteVersionUpdatedAt?: string;
   siteVersionNote?: string;
@@ -201,6 +202,7 @@ export interface NotificationItem {
 export type GoogleAccountStatus = 'active' | 'suspended' | 'blocked';
 export type GoogleAccountRole = 'owner' | 'viewer';
 export type GoogleAccountTagColor = 'gold' | 'emerald' | 'sky' | 'purple' | 'rose' | 'neutral';
+export type ChatVerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
 
 export interface GoogleAccountRecord {
   uid: string;
@@ -231,6 +233,10 @@ export interface GoogleAccountRecord {
   lastVisitorId: string;
   lastOrigin: string;
   isOnline?: boolean;
+  chatVerified?: boolean;
+  chatVerificationStatus?: ChatVerificationStatus;
+  chatVerificationNote?: string;
+  chatVerificationRequestedAt?: number;
 }
 
 export interface SecurityControlState {
@@ -244,6 +250,7 @@ export interface SecurityControlState {
 }
 
 export type ChessPlatform = 'chesscom' | 'lichess';
+export type BannedWordsPolicyMode = 'block' | 'warn' | 'none';
 
 export interface PlatformFeatureConfig {
   configId: 'global';
@@ -251,9 +258,20 @@ export interface PlatformFeatureConfig {
   accountCreationPaused: boolean;
   accountCreationPausedUntil: number;
   accountCreationPauseReason: string;
+  bannedWordsMode?: BannedWordsPolicyMode;
+  bannedWords?: string[];
   updatedAtMs: number;
   updatedBy: string;
   updatedByUid: string;
+}
+
+export interface TrustedIpTagRecord {
+  ipHash: string;
+  ip: string;
+  isHabitual: boolean;
+  label?: string;
+  updatedAt: number;
+  updatedByUid?: string;
 }
 
 export interface PersonalEloAccount {
@@ -318,6 +336,65 @@ export interface ChatMessageRecord {
   replyToText?: string;
   reactionAdmin?: string;
   reactionUser?: string;
+}
+
+export type ChatGroupKind = 'group' | 'community';
+
+export interface ChatGroupRecord {
+  id: string;
+  groupId: string;
+  kind: ChatGroupKind;
+  name: string;
+  description: string;
+  avatarUrl: string;
+  communityId: string;
+  createdByUid: string;
+  createdByName: string;
+  isPublic: boolean;
+  allowMemberMessages: boolean;
+  memberUids: string[];
+  lastMessageText: string;
+  lastMessageAt: number;
+  lastSenderName: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ChatGroupMessageRecord {
+  id: string;
+  messageId: string;
+  groupId: string;
+  senderUid: string;
+  senderName: string;
+  senderPhotoUrl: string;
+  senderRole: ChatSenderRole;
+  text: string;
+  createdAt: number;
+  deleted: boolean;
+  replyToId?: string;
+  replyToPreview?: string;
+  replyToSenderName?: string;
+  reactions?: Record<string, string[]>;
+}
+
+export interface ModerationAlertRecord {
+  id: string;
+  alertId: string;
+  uid: string;
+  email: string;
+  displayName: string;
+  photoUrl: string;
+  threadType: 'dm' | 'group';
+  threadId: string;
+  threadName: string;
+  messagePreview: string;
+  matchedWords: string[];
+  actionTaken: 'blocked' | 'flagged';
+  modeAtTime: 'block' | 'warn';
+  status: 'open' | 'resolved';
+  createdAt: number;
+  resolvedAt?: number;
+  resolvedBy?: string;
 }
 
 

@@ -2688,6 +2688,7 @@ function verifyServerTotpCode(candidate: string, secret?: string): boolean {
     firstSeen: number;
     lastSeen: number;
     connectionCount: number;
+    isOnline?: boolean;
     blocked: boolean;
     blockedAt: number | null;
     blockReason: string | null;
@@ -2794,6 +2795,7 @@ function verifyServerTotpCode(candidate: string, secret?: string): boolean {
         firstSeen: now,
         lastSeen: now,
         connectionCount: 1,
+        isOnline: true,
         blocked: false,
         blockedAt: null,
         blockReason: null,
@@ -2823,6 +2825,7 @@ function verifyServerTotpCode(candidate: string, secret?: string): boolean {
         isAdminActive: isVerifiedAdmin,
         lastSeen: now,
         connectionCount: existing.connectionCount + (returnedAfterOffline ? 1 : 0),
+        isOnline: true,
         userAgent,
       };
     }
@@ -2847,6 +2850,24 @@ function verifyServerTotpCode(candidate: string, secret?: string): boolean {
     });
   });
 
+  app.post('/api/visitors/offline', (req: Request, res: Response) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const rawId = typeof body.visitorId === 'string' ? body.visitorId.trim() : '';
+    if (!isValidVisitorId(rawId)) {
+      res.status(400).json({ error: 'visitorId invalide' });
+      return;
+    }
+
+    const existing = visitorStore.visitors[rawId];
+    if (existing) {
+      existing.isOnline = false;
+      existing.lastSeen = Date.now();
+      saveVisitorStore(false);
+    }
+
+    res.json({ ok: true, isOnline: false });
+  });
+
   app.get('/api/visitors', (req: Request, res: Response) => {
     if (!verifyAdminToken(req)) {
       res.status(401).json({ error: 'Authentification Administrateur A2F requise' });
@@ -2858,7 +2879,7 @@ function verifyServerTotpCode(candidate: string, secret?: string): boolean {
       .map((v) => {
         const ipBlockEntry = v.ip ? visitorStore.blockedIps[v.ip] : undefined;
         const effectiveBlocked = Boolean(v.blocked || ipBlockEntry);
-        const isOnline = now - v.lastSeen <= ONLINE_TTL_MS;
+        const isOnline = v.isOnline !== false && now - v.lastSeen <= ONLINE_TTL_MS;
         return {
           ...v,
           isOnline,

@@ -36,17 +36,20 @@ import {
   AppTheme,
   BroadcastMessageRecord,
   ChatConversationRecord,
+  ChatGroupRecord,
   ChessComProfileResponse,
   ChessComStatsResponse,
   GameMode,
   GoogleAccountRecord,
   GoogleAccountStatus,
   GoogleAccountTagColor,
+  ModerationAlertRecord,
   PersonalEloAccount,
   PlatformFeatureConfig,
   SiteColorPreferences,
   SyncRecord,
   TrajectoryModel,
+  TrustedIpTagRecord,
 } from './types/chess';
 import {
   applySiteColorPreferences,
@@ -58,6 +61,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { auth, isAuthorizedOwnerUser, isVerifiedGoogleUser, signInWithGoogleFirebase, signOutFirebase } from './firebase';
 import {
   deleteGoogleAccountRecord,
+  markGoogleAccountOffline,
   recordGoogleAccountConnection,
   subscribeAllGoogleAccountsFirestore,
   subscribeCurrentGoogleAccount,
@@ -73,6 +77,8 @@ import {
 } from './utils/avatarPresets';
 import {
   subscribeAllConversationsAdmin,
+  subscribeChatGroups,
+  subscribeModerationAlertsAdmin,
   subscribeUserConversation,
 } from './utils/messaging';
 import {
@@ -116,7 +122,11 @@ import {
   saveServerData,
   verifyJsonBinSync,
 } from './utils/cloudSync';
-import { sendVisitorHeartbeat } from './utils/visitors';
+import {
+  markVisitorOffline,
+  sendVisitorHeartbeat,
+  subscribeTrustedIpTagsFirestore,
+} from './utils/visitors';
 import { fetchChessComData } from './utils/chessApi';
 import {
   calculateDailyObjective,
@@ -237,10 +247,15 @@ export default function App() {
   const [reopenOnboarding, setReopenOnboarding] = useState<boolean>(false);
   const personalChessFetchedKeyRef = useRef<string>('');
 
-  // Real-time Messagerie state (user 1-to-1 + admin all-conversations)
+  // Real-time Messagerie state (user 1-to-1 + admin all-conversations + groups/communities + moderation)
   const [userConversation, setUserConversation] = useState<ChatConversationRecord | null>(null);
   const [adminConversations, setAdminConversations] = useState<ChatConversationRecord[]>([]);
+  const [chatGroups, setChatGroups] = useState<ChatGroupRecord[]>([]);
+  const [moderationAlerts, setModerationAlerts] = useState<ModerationAlertRecord[]>([]);
+  const [trustedIpTags, setTrustedIpTags] = useState<Record<string, TrustedIpTagRecord>>({});
   const [messagesTargetUid, setMessagesTargetUid] = useState<string | null>(null);
+  const seenAlertIdsRef = useRef<Set<string> | null>(null);
+  const seenPendingChatUidsRef = useRef<Set<string> | null>(null);
 
   // Session state (5h maximum duration)
   const [userSession, setUserSession] = useState<UserSession | null>(() => getActiveUserSession());
@@ -695,6 +710,34 @@ export default function App() {
     return () => unsub();
   }, [googleAuthState.ready, googleAuthState.signedIn, googleAuthState.isOwner, googleAuthState.uid]);
 
+  // Subscribe to WhatsNews Groups & Communities
+  useEffect(() => {
+    if (!googleAuthState.ready || !googleAuthState.signedIn || !googleAuthState.uid) {
+      setChatGroups([]);
+      return;
+    }
+    const unsub = subscribeChatGroups({
+      isOwnerAdmin: googleAuthState.isOwner,
+      currentUid: googleAuthState.uid,
+      onUpdate: setChatGroups,
+      onError: () => {},
+    });
+    return () => unsub();
+  }, [googleAuthState.ready, googleAuthState.signedIn, googleAuthState.isOwner, googleAuthState.uid]);
+
+  // Subscribe to Admin Trusted/Habitual IP Tags when Admin A2F is unlocked
+  useEffect(() => {
+    if (!googleAuthState.isOwner || !isAdmin) {
+      setTrustedIpTags({});
+      return;
+    }
+    const unsub = subscribeTrustedIpTagsFirestore({
+      onUpdate: setTrustedIpTags,
+      onError: () => {},
+    });
+    return () => unsub();
+  }, [googleAuthState.isOwner, isAdmin]);
+
   // Subscribe to isolated personal account & daily records for non-owner Google users
   useEffect(() => {
     if (
@@ -1008,7 +1051,7 @@ export default function App() {
     googleAuthState.signedIn,
   ]);
 
-  // Visitor Live Heartbeat, Google Account Presence Heartbeat & Block Status Polling
+  // Visitor Live Heartbeat, Instant Offline Detection on Page Leave, & Google Account Presence
   useEffect(() => {
     let active = true;
 
@@ -1037,17 +1080,36 @@ export default function App() {
       }
     };
 
+    const markOfflineNow = () => {
+      markVisitorOffline(undefined, false);
+      if (googleAuthState.signedIn && auth.currentUser?.uid) {
+        markGoogleAccountOffline(auth.currentUser.uid, false);
+      }
+    };
+
     ping();
     const interval = setInterval(ping, 15000);
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') ping();
+      if (document.visibilityState === 'hidden') {
+        markOfflineNow();
+      } else if (document.visibilityState === 'visible') {
+        ping();
+      }
     };
+    const onPageHide = () => {
+      markOfflineNow();
+    };
+
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('beforeunload', onPageHide);
 
     return () => {
       active = false;
       clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('beforeunload', onPageHide);
     };
   }, [currentTab, settings.username, googleAuthState.signedIn, googleAuthState.isOwner, isAdmin]);
 
@@ -2129,9 +2191,15 @@ export default function App() {
     [showToast]
   );
 
-  // User logout / lock session & sign out Google Firebase
+  // User logout / lock session & sign out Google Firebase (mark offline immediately before signOut)
   const handleLogout = useCallback(async () => {
     try {
+      await Promise.allSettled([
+        markVisitorOffline(undefined, true),
+        auth.currentUser?.uid
+          ? markGoogleAccountOffline(auth.currentUser.uid, true)
+          : Promise.resolve(),
+      ]);
       await signOutFirebase();
     } catch {}
     clearUserSession();
@@ -2589,6 +2657,7 @@ export default function App() {
         dockConfig={sidebarDock}
         onChangeDockConfig={handleChangeSidebarDock}
         unreadMessagesCount={unreadMessagesCount}
+        enableContextMenu={effectiveSettings.enableContextMenu !== false}
       />
 
       {/* Top Bar Navigation (with Quick Switcher & Account Dropdown) */}
@@ -2926,9 +2995,13 @@ export default function App() {
                 ? resolveEffectiveAccountAvatar(currentGoogleAccount)
                 : googleAuthState.photoUrl || ''
             }
+            currentGoogleAccount={currentGoogleAccount}
             userConversation={userConversation}
             adminConversations={adminConversations}
             googleAccounts={adminGoogleAccounts}
+            chatGroups={chatGroups}
+            moderationAlerts={moderationAlerts}
+            platformConfig={platformConfig}
             initialSelectedUserId={messagesTargetUid}
             onClearInitialSelectedUser={() => setMessagesTargetUid(null)}
             onGoogleLogin={() => {
@@ -3040,6 +3113,8 @@ export default function App() {
               setMessagesTargetUid(uid);
               setCurrentTab('messages');
             }}
+            trustedIpTags={trustedIpTags}
+            moderationAlerts={moderationAlerts}
           />
         )}
       </main>
@@ -3392,6 +3467,7 @@ export default function App() {
         onOpenSecurityModal={handleOpenSecurityModal}
         onLockAdmin={handleLockAdmin}
         onNotify={showToast}
+        enabled={effectiveSettings.enableContextMenu !== false}
       />
     </div>
   );

@@ -76,6 +76,7 @@ export interface FirestorePlayerDoc {
   milestoneStep?: number;
   theme: string;
   customColorsJson?: string;
+  enableContextMenu?: boolean;
   bestRating: number;
   bestMode: GameMode;
   bullet?: number;
@@ -333,6 +334,7 @@ export async function mirrorDataToFirestore(params: {
       milestoneStep: sanitizeMilestoneStep(params.settings?.milestoneStep),
       theme,
       ...(customColorsJson && customColorsJson.length <= 1200 ? { customColorsJson } : {}),
+      enableContextMenu: params.settings?.enableContextMenu !== false,
       bestRating: sanitizeRating(latest?.bestRating) ?? startElo,
       bestMode: isValidMode(latest?.bestMode),
       createdAt: existingPlayerCreatedAt || serverTimestamp(),
@@ -562,6 +564,7 @@ export function subscribePlayerFirestoreExplorer(
         milestoneStep: typeof d.milestoneStep === 'number' ? d.milestoneStep : undefined,
         theme: d.theme,
         customColorsJson: typeof d.customColorsJson === 'string' ? d.customColorsJson : undefined,
+        enableContextMenu: d.enableContextMenu !== false,
         bestRating: d.bestRating,
         bestMode: d.bestMode,
         bullet: d.bullet,
@@ -743,6 +746,9 @@ export async function fetchPlayerDataFromFirestore(username: string): Promise<{
       username: playerId,
       theme: 'dark',
       ...(parsedColors ? { customColors: parsedColors } : {}),
+      ...(typeof pData.enableContextMenu === 'boolean'
+        ? { enableContextMenu: pData.enableContextMenu }
+        : {}),
       ...(typeof pData.startElo === 'number' ? { startElo: pData.startElo } : {}),
       ...(typeof pData.targetElo === 'number' ? { targetElo: pData.targetElo } : {}),
       ...(typeof pData.startDate === 'string' ? { startDate: pData.startDate } : {}),
@@ -876,6 +882,9 @@ export function subscribePlayerDataRealtime(
         username: playerId,
         theme: 'dark',
         ...(parsedColors ? { customColors: parsedColors } : {}),
+        ...(typeof pData.enableContextMenu === 'boolean'
+          ? { enableContextMenu: pData.enableContextMenu }
+          : {}),
         ...(typeof pData.startElo === 'number' ? { startElo: pData.startElo } : {}),
         ...(typeof pData.targetElo === 'number' ? { targetElo: pData.targetElo } : {}),
         ...(typeof pData.startDate === 'string' ? { startDate: pData.startDate } : {}),

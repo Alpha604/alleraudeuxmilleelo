@@ -5,6 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import {
+  Ban,
   Bell,
   Check,
   CheckCircle2,
@@ -24,6 +25,7 @@ import {
   Lock,
   Milestone,
   Moon,
+  MousePointerClick,
   Palette,
   PauseCircle,
   Pencil,
@@ -34,6 +36,7 @@ import {
   Save,
   Server,
   Settings as SettingsIcon,
+  ShieldAlert,
   ShieldCheck,
   Sliders,
   Smartphone,
@@ -49,6 +52,7 @@ import {
 import {
   AppSettings,
   AppTheme,
+  BannedWordsPolicyMode,
   GameMode,
   PlatformFeatureConfig,
   ReleaseCategory,
@@ -93,11 +97,173 @@ import {
 } from '../utils/cloudSync';
 import { MobileNotificationPrefs } from '../utils/notifications';
 import { LiquidGlassDurationSlider } from './LiquidGlassDurationSlider';
-import { isAccountCreationCurrentlyBlocked, PlatformConfigPatch } from '../utils/personalAccounts';
+import {
+  isAccountCreationCurrentlyBlocked,
+  normalizeBannedWordsList,
+  PlatformConfigPatch,
+} from '../utils/personalAccounts';
 import { formatParisTimestamp, formatSuspensionRemaining } from '../utils/avatarPresets';
 import { DEFAULT_MILESTONE_STEP, sanitizeMilestoneStep } from '../utils/eloEngine';
 
 type SettingsSection = 'preferences' | 'project' | 'updates' | 'security' | 'cloud' | 'firebase';
+
+const SITE_BG_SWATCHES = [
+  '#080b11',
+  '#0e131d',
+  '#090d16',
+  '#111827',
+  '#071318',
+  '#13111c',
+  '#16110d',
+  '#141923',
+];
+
+const ACCENT_CHART_SWATCHES = [
+  '#facc15',
+  '#38bdf8',
+  '#34d399',
+  '#818cf8',
+  '#f43f5e',
+  '#fb923c',
+  '#22d3ee',
+  '#a78bfa',
+  '#f8fafc',
+  '#94a3b8',
+  '#334155',
+  '#1e293b',
+];
+
+interface ColorPickerFieldProps {
+  label: string;
+  value: string;
+  swatches: string[];
+  compact?: boolean;
+  onChange: (nextHex: string) => void;
+}
+
+const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
+  label,
+  value,
+  swatches,
+  compact = false,
+  onChange,
+}) => {
+  const [open, setOpen] = useState(false);
+  const [hexDraft, setHexDraft] = useState(value);
+
+  useEffect(() => {
+    setHexDraft(value);
+  }, [value]);
+
+  const handleHexInput = (raw: string) => {
+    const cleaned = raw.trim();
+    setHexDraft(cleaned);
+    if (/^#[0-9a-fA-F]{6}$/.test(cleaned)) {
+      onChange(cleaned.toLowerCase());
+    }
+  };
+
+  const commitHexOnBlur = () => {
+    let candidate = hexDraft.trim();
+    if (!candidate.startsWith('#')) candidate = `#${candidate}`;
+    if (/^#[0-9a-fA-F]{6}$/.test(candidate)) {
+      const lower = candidate.toLowerCase();
+      setHexDraft(lower);
+      onChange(lower);
+    } else {
+      setHexDraft(value);
+    }
+  };
+
+  return (
+    <div className="rounded-xl bg-[#0e131d] border border-white/[0.07] hover:border-white/20 transition-colors">
+      <div
+        className={`flex items-center justify-between gap-2 ${
+          compact ? 'px-2.5 py-2' : 'px-3 py-2'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => setOpen((prev) => !prev)}
+          className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+        >
+          <span
+            className="h-5 w-5 rounded-md border border-white/25 shrink-0 shadow-inner"
+            style={{ backgroundColor: value }}
+          />
+          <span
+            className={`${
+              compact ? 'text-[11px]' : 'text-xs'
+            } text-slate-200 font-medium truncate`}
+          >
+            {label}
+          </span>
+        </button>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <input
+            type="text"
+            value={hexDraft.toUpperCase()}
+            onChange={(e) => handleHexInput(e.target.value)}
+            onBlur={commitHexOnBlur}
+            maxLength={7}
+            aria-label={`Code hex ${label}`}
+            className="w-[70px] rounded-md border border-white/10 bg-[#080b11] px-1.5 py-1 text-[10px] font-mono text-slate-200 text-center focus:border-sky-400 focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => setOpen((prev) => !prev)}
+            title="Choisir une nuance"
+            className="px-2 py-1 rounded-md border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-200 cursor-pointer"
+          >
+            {open ? 'OK' : 'Nuances'}
+          </button>
+        </div>
+      </div>
+
+      {open && (
+        <div className="px-2.5 pb-2.5 pt-1.5 border-t border-white/[0.06] space-y-2">
+          <div className="flex flex-wrap gap-1.5">
+            {swatches.map((hex) => {
+              const selected = hex.toLowerCase() === value.toLowerCase();
+              return (
+                <button
+                  key={hex}
+                  type="button"
+                  onClick={() => {
+                    onChange(hex);
+                    setHexDraft(hex);
+                  }}
+                  title={hex.toUpperCase()}
+                  className={`h-6 w-6 rounded-md border transition-transform hover:scale-110 cursor-pointer ${
+                    selected
+                      ? 'border-white ring-2 ring-white/40 scale-105'
+                      : 'border-white/20'
+                  }`}
+                  style={{ backgroundColor: hex }}
+                  aria-label={`Couleur ${hex}`}
+                />
+              );
+            })}
+          </div>
+          <div className="flex items-center justify-between gap-2 pt-1 text-[10px] text-slate-400">
+            <span>Sélecteur libre :</span>
+            <input
+              type="color"
+              value={value}
+              onChange={(e) => {
+                onChange(e.target.value);
+                setHexDraft(e.target.value);
+              }}
+              aria-label={`Sélecteur complet ${label}`}
+              className="h-6 w-16 rounded cursor-pointer bg-transparent border border-white/15 p-0"
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 interface SettingsViewProps {
   settings: AppSettings;
@@ -166,6 +332,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     const id = window.setInterval(() => setPauseTick(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, [platformConfig?.accountCreationPaused, platformConfig?.accountCreationPausedUntil]);
+
+  // WhatsNews Banned Words / Abbreviations draft
+  const [bannedWordsModeDraft, setBannedWordsModeDraft] = useState<BannedWordsPolicyMode>(
+    () => platformConfig?.bannedWordsMode || 'warn'
+  );
+  const [bannedWordsDraft, setBannedWordsDraft] = useState<string[]>(
+    () => platformConfig?.bannedWords || []
+  );
+  const [bannedWordInput, setBannedWordInput] = useState<string>('');
+
+  useEffect(() => {
+    if (platformConfig) {
+      setBannedWordsModeDraft(platformConfig.bannedWordsMode || 'warn');
+      setBannedWordsDraft(platformConfig.bannedWords || []);
+    }
+  }, [platformConfig?.bannedWordsMode, platformConfig?.bannedWords]);
+
+  const handleAddBannedWords = () => {
+    const tokens = bannedWordInput
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (tokens.length === 0) return;
+    const merged = normalizeBannedWordsList([...bannedWordsDraft, ...tokens]);
+    setBannedWordsDraft(merged);
+    setBannedWordInput('');
+  };
 
   // Multiple Trusted IPs state
   const [trustedIps, setTrustedIpsState] = useState<string[]>(() => getTrustedIps());
@@ -939,37 +1132,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
                 {(
                   [
-                    { key: 'bgPrimary', label: 'Fond principal du site' },
-                    { key: 'bgCard', label: 'Fond des cartes & panneaux' },
-                    { key: 'accentColor', label: 'Couleur d’accent principale' },
-                  ] as { key: keyof SiteColorPreferences; label: string }[]
-                ).map((item) => {
-                  const val = String(activeColors[item.key]);
-                  return (
-                    <label
-                      key={item.key}
-                      className="flex items-center justify-between gap-3 rounded-lg bg-[#0e131d] border border-white/[0.06] px-3 py-2 text-xs cursor-pointer hover:border-white/20"
-                    >
-                      <span className="text-slate-200 font-medium">{item.label}</span>
-                      <span className="flex items-center gap-2 shrink-0">
-                        <span className="font-mono text-[11px] text-slate-400 uppercase">{val}</span>
-                        <input
-                          type="color"
-                          value={val}
-                          onChange={(e) =>
-                            handleUpdateCustomColors({
-                              ...activeColors,
-                              presetId: 'custom',
-                              [item.key]: e.target.value,
-                            })
-                          }
-                          className="h-7 w-9 rounded cursor-pointer bg-transparent border-0 p-0"
-                          aria-label={item.label}
-                        />
-                      </span>
-                    </label>
-                  );
-                })}
+                    { key: 'bgPrimary', label: 'Fond principal du site', swatches: SITE_BG_SWATCHES },
+                    { key: 'bgCard', label: 'Fond des cartes & panneaux', swatches: SITE_BG_SWATCHES },
+                    { key: 'accentColor', label: 'Couleur d’accent principale', swatches: ACCENT_CHART_SWATCHES },
+                  ] as { key: keyof SiteColorPreferences; label: string; swatches: string[] }[]
+                ).map((item) => (
+                  <ColorPickerField
+                    key={item.key}
+                    label={item.label}
+                    value={String(activeColors[item.key])}
+                    swatches={item.swatches}
+                    onChange={(nextHex) =>
+                      handleUpdateCustomColors({
+                        ...activeColors,
+                        presetId: 'custom',
+                        [item.key]: nextHex,
+                      })
+                    }
+                  />
+                ))}
               </div>
 
               {/* Graph Colors */}
@@ -987,34 +1168,115 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       { key: 'chartBehindColor', label: 'Ligne Retard' },
                       { key: 'chartGridColor', label: 'Grille & Repères' },
                     ] as { key: keyof SiteColorPreferences; label: string }[]
-                  ).map((item) => {
-                    const val = String(activeColors[item.key]);
-                    return (
-                      <label
-                        key={item.key}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-[#0e131d] border border-white/[0.06] px-2.5 py-2 text-[11px] cursor-pointer hover:border-white/20"
-                      >
-                        <span className="text-slate-200 font-medium truncate">{item.label}</span>
-                        <span className="flex items-center gap-1.5 shrink-0">
-                          <input
-                            type="color"
-                            value={val}
-                            onChange={(e) =>
-                              handleUpdateCustomColors({
-                                ...activeColors,
-                                presetId: 'custom',
-                                [item.key]: e.target.value,
-                              })
-                            }
-                            className="h-6 w-7 rounded cursor-pointer bg-transparent border-0 p-0"
-                            aria-label={item.label}
-                          />
-                        </span>
-                      </label>
-                    );
-                  })}
+                  ).map((item) => (
+                    <ColorPickerField
+                      key={item.key}
+                      compact
+                      label={item.label}
+                      value={String(activeColors[item.key])}
+                      swatches={ACCENT_CHART_SWATCHES}
+                      onChange={(nextHex) =>
+                        handleUpdateCustomColors({
+                          ...activeColors,
+                          presetId: 'custom',
+                          [item.key]: nextHex,
+                        })
+                      }
+                    />
+                  ))}
                 </div>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <span className="text-[11px] text-slate-400">
+                Cliquez sur une couleur ou saisissez un code HEX pour prévisualiser instantanément.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isIframe) {
+                    onShowMessage('Mode Iframe : modification interdite.', 'warning');
+                    return;
+                  }
+                  if (!isAdmin) {
+                    onOpenSecurityModal?.('Enregistrer les couleurs du site et du graphique');
+                    return;
+                  }
+                  const nextSettings: AppSettings = {
+                    ...form,
+                    milestoneStep: sanitizeMilestoneStep(form.milestoneStep),
+                    customColors: normalizeSiteColorPreferences(activeColors),
+                    theme: 'dark',
+                  };
+                  setForm(nextSettings);
+                  onPreviewColors?.(null);
+                  onSettingsUpdate(nextSettings);
+                  onShowMessage('Couleurs du site et du graphique enregistrées.', 'success');
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 px-3.5 py-2 text-xs font-bold text-white transition-colors cursor-pointer"
+              >
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                <span>Enregistrer ces couleurs</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Right-Click Context Menu Preference */}
+          <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-4 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-400">
+                  <MousePointerClick className="h-4 w-4" />
+                  <span>Menu clic droit contextuel (PC)</span>
+                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Active ou désactive les menus contextuels personnalisés lors d&apos;un clic droit
+                  sur les pages, graphiques, messages ou la barre de navigation.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isIframe) {
+                    onShowMessage('Mode Iframe : modification interdite.', 'warning');
+                    return;
+                  }
+                  if (!isAdmin) {
+                    onOpenSecurityModal?.('Modifier le menu clic droit');
+                    return;
+                  }
+                  const nextEnabled = form.enableContextMenu === false;
+                  const nextSettings: AppSettings = {
+                    ...form,
+                    enableContextMenu: nextEnabled,
+                    customColors: normalizeSiteColorPreferences(form.customColors),
+                    theme: 'dark',
+                  };
+                  setForm(nextSettings);
+                  onSettingsUpdate(nextSettings);
+                  onShowMessage(
+                    nextEnabled
+                      ? 'Menu clic droit contextuel activé.'
+                      : 'Menu clic droit contextuel désactivé.',
+                    'info'
+                  );
+                }}
+                className={`shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  form.enableContextMenu !== false
+                    ? 'border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300'
+                    : 'border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-slate-300'
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    form.enableContextMenu !== false ? 'bg-emerald-400' : 'bg-slate-500'
+                  }`}
+                />
+                <span>
+                  {form.enableContextMenu !== false ? 'Clic droit activé' : 'Clic droit désactivé'}
+                </span>
+              </button>
             </div>
           </div>
 
@@ -1279,6 +1541,169 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             );
           })()}
+
+          {/* WhatsNews Banned Words & Abbreviations Moderation Policy */}
+          {platformConfig && onSavePlatformConfig && (
+            <div className="rounded-2xl border border-rose-400/20 bg-[#0e131d] p-4 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-400">
+                  <ShieldAlert className="h-4 w-4" />
+                  <span>Modération WhatsNews · Mots &amp; Abréviations Interdits</span>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-lg border border-white/10 bg-white/[0.04] text-[11px] font-mono text-slate-300 tabular-nums">
+                  {bannedWordsDraft.length} terme{bannedWordsDraft.length > 1 ? 's' : ''}
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Définissez les mots ou abréviations surveillés dans les discussions WhatsNews et
+                  le comportement à appliquer lorsqu&apos;un utilisateur en utilise un.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {(
+                    [
+                      {
+                        mode: 'block',
+                        title: 'Bloquer + Alerte Admin',
+                        desc: 'Empêche l’envoi et vous notifie.',
+                        icon: <Ban className="h-3.5 w-3.5 text-rose-400" />,
+                      },
+                      {
+                        mode: 'warn',
+                        title: 'Laisser + Signaler',
+                        desc: 'Laisse passer le message et vous alerte.',
+                        icon: <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />,
+                      },
+                      {
+                        mode: 'none',
+                        title: 'Ne rien faire',
+                        desc: 'Désactive temporairement ce filtre.',
+                        icon: <EyeOff className="h-3.5 w-3.5 text-slate-400" />,
+                      },
+                    ] as {
+                      mode: BannedWordsPolicyMode;
+                      title: string;
+                      desc: string;
+                      icon: React.ReactNode;
+                    }[]
+                  ).map((opt) => {
+                    const active = bannedWordsModeDraft === opt.mode;
+                    return (
+                      <button
+                        key={opt.mode}
+                        type="button"
+                        onClick={() => setBannedWordsModeDraft(opt.mode)}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                          active
+                            ? 'border-sky-400/60 bg-sky-500/10'
+                            : 'border-white/[0.08] bg-[#080b11] hover:border-white/20'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
+                            {opt.icon}
+                            <span>{opt.title}</span>
+                          </span>
+                          {active && <Check className="h-3.5 w-3.5 text-sky-400 shrink-0" />}
+                        </div>
+                        <p className="text-[10px] text-slate-400 mt-1">{opt.desc}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Add word / abbreviation */}
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={bannedWordInput}
+                  onChange={(e) => setBannedWordInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddBannedWords();
+                    }
+                  }}
+                  placeholder="Ajouter des mots ou abréviations (séparés par des virgules)..."
+                  className="flex-1 rounded-xl border border-white/10 bg-[#080b11] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddBannedWords}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-white transition-colors cursor-pointer shrink-0"
+                >
+                  <Plus className="h-3.5 w-3.5 text-sky-400" />
+                  <span>Ajouter</span>
+                </button>
+              </div>
+
+              {bannedWordsDraft.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5 p-3 rounded-xl border border-white/[0.06] bg-[#080b11] max-h-40 overflow-y-auto">
+                  {bannedWordsDraft.map((word) => (
+                    <span
+                      key={word}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-rose-400/30 bg-rose-500/10 text-[11px] font-mono text-rose-200"
+                    >
+                      <span>{word}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBannedWordsDraft((prev) => prev.filter((w) => w !== word))
+                        }
+                        className="text-rose-300/70 hover:text-white cursor-pointer"
+                        title={`Retirer ${word}`}
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-white/10 bg-[#080b11] px-3 py-3 text-[11px] text-slate-500 text-center">
+                  Aucun mot ou abréviation dans la liste pour le moment.
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                {bannedWordsDraft.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setBannedWordsDraft([])}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 text-[11px] font-semibold text-slate-400 hover:text-rose-300 hover:border-rose-400/30 cursor-pointer"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    <span>Vider la liste</span>
+                  </button>
+                ) : (
+                  <span />
+                )}
+
+                <button
+                  type="button"
+                  disabled={isSavingPlatformConfig}
+                  onClick={() => {
+                    if (!isAdmin) {
+                      onOpenSecurityModal?.('Enregistrer les règles de modération WhatsNews');
+                      return;
+                    }
+                    void onSavePlatformConfig({
+                      bannedWordsMode: bannedWordsModeDraft,
+                      bannedWords: bannedWordsDraft,
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-xs font-bold text-rose-200 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  <span>
+                    {isSavingPlatformConfig ? 'Enregistrement...' : 'Enregistrer la modération'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="flex items-center justify-between pt-2">
             {isSaved ? (

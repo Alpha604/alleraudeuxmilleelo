@@ -274,6 +274,7 @@ export function computeClientDataSignature(
     autoSyncMinutes: s.autoSyncMinutes,
     theme: s.theme,
     customColors: s.customColors,
+    enableContextMenu: s.enableContextMenu !== false,
     siteVersion: s.siteVersion,
     siteVersionTitle: s.siteVersionTitle,
     siteVersionCategory: s.siteVersionCategory,

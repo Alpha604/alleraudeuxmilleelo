@@ -312,6 +312,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   milestoneStep: DEFAULT_MILESTONE_STEP,
   theme: 'dark',
   customColors: DEFAULT_SITE_COLORS,
+  enableContextMenu: true,
   siteVersion: '1.0.0',
   siteVersionUpdatedAt: '',
   siteVersionNote: '',
@@ -360,6 +361,7 @@ export function getStoredSettings(username?: string): AppSettings {
       ...parsed,
       theme: 'dark',
       customColors: resolvedColors,
+      enableContextMenu: parsed.enableContextMenu !== false,
       username: sanitizedUser,
       milestoneStep: sanitizeMilestoneStep(parsed.milestoneStep),
       siteVersion: normalizeSiteVersion(parsed.siteVersion),
@@ -393,6 +395,7 @@ export function saveStoredSettings(settings: AppSettings): boolean {
     ...settings,
     theme: 'dark',
     customColors: normalizedColors,
+    enableContextMenu: settings.enableContextMenu !== false,
     username: cleanUser,
   };
   const serialized = JSON.stringify(clean);

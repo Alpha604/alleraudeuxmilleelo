@@ -4,10 +4,13 @@
  */
 
 import {
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   limit,
   onSnapshot,
   orderBy,
@@ -16,14 +19,20 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
+  where,
   writeBatch,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import {
+  BannedWordsPolicyMode,
   ChatConversationRecord,
+  ChatGroupKind,
+  ChatGroupMessageRecord,
+  ChatGroupRecord,
   ChatMessageRecord,
   ChatSenderRole,
   GoogleAccountRecord,
+  ModerationAlertRecord,
 } from '../types/chess';
 
 export const CHAT_MAX_MESSAGE_LENGTH = 1000;
@@ -731,4 +740,623 @@ export async function deleteChatMessage(userId: string, messageId: string): Prom
       `conversations/${userId}/messages/${messageId}`
     );
   }
+}
+
+// =====================================================================
+// Banned Words / Abbreviations Filter & Moderation Alerts
+// =====================================================================
+
+export function normalizeModerationText(text: string): string {
+  return (text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function findBannedWordsInText(
+  text: string,
+  bannedWords: string[] | undefined
+): string[] {
+  if (!text || !Array.isArray(bannedWords) || bannedWords.length === 0) return [];
+  const normText = normalizeModerationText(text);
+  if (!normText) return [];
+  // Collapsed token view ignoring repeated symbols/punctuation inside words
+  const tokens = normText.split(/[^a-z0-9]+/).filter(Boolean);
+  const matched: string[] = [];
+
+  for (const rawTerm of bannedWords) {
+    const cleanOrig = String(rawTerm || '').trim();
+    const normTerm = normalizeModerationText(cleanOrig);
+    if (!normTerm) continue;
+
+    let hit = false;
+    if (/^[a-z0-9]+$/.test(normTerm)) {
+      if (tokens.includes(normTerm)) {
+        hit = true;
+      }
+    } else {
+      const re = new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(normTerm)}(?:$|[^a-z0-9])`);
+      if (re.test(normText)) {
+        hit = true;
+      }
+    }
+
+    if (hit && !matched.includes(cleanOrig)) {
+      matched.push(cleanOrig);
+      if (matched.length >= 10) break;
+    }
+  }
+
+  return matched;
+}
+
+function parseModerationAlertDoc(id: string, raw: Record<string, any>): ModerationAlertRecord {
+  return {
+    id,
+    alertId: typeof raw.alertId === 'string' && raw.alertId ? raw.alertId : id,
+    uid: String(raw.uid || ''),
+    email: String(raw.email || ''),
+    displayName: String(raw.displayName || 'Utilisateur'),
+    photoUrl: String(raw.photoUrl || ''),
+    threadType: raw.threadType === 'group' ? 'group' : 'dm',
+    threadId: String(raw.threadId || ''),
+    threadName: String(raw.threadName || ''),
+    messagePreview: String(raw.messagePreview || ''),
+    matchedWords: Array.isArray(raw.matchedWords)
+      ? raw.matchedWords.map((w: unknown) => String(w)).slice(0, 12)
+      : [],
+    actionTaken: raw.actionTaken === 'blocked' ? 'blocked' : 'flagged',
+    modeAtTime: raw.modeAtTime === 'block' ? 'block' : 'warn',
+    status: raw.status === 'resolved' ? 'resolved' : 'open',
+    createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : 0,
+    resolvedAt: typeof raw.resolvedAt === 'number' ? raw.resolvedAt : undefined,
+    resolvedBy: typeof raw.resolvedBy === 'string' ? raw.resolvedBy : undefined,
+  };
+}
+
+export async function createModerationAlert(params: {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoUrl: string;
+  threadType: 'dm' | 'group';
+  threadId: string;
+  threadName: string;
+  messagePreview: string;
+  matchedWords: string[];
+  actionTaken: 'blocked' | 'flagged';
+  modeAtTime: Exclude<BannedWordsPolicyMode, 'none'>;
+}): Promise<void> {
+  const currentUser = auth.currentUser;
+  if (!currentUser || currentUser.uid !== params.uid) return;
+
+  const alertId = `mod_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const ref = doc(db, 'moderationAlerts', alertId);
+  try {
+    await setDoc(ref, {
+      alertId,
+      uid: params.uid,
+      email: params.email.slice(0, 160),
+      displayName: sanitizeDisplayNameForRule(params.displayName, 'Utilisateur'),
+      photoUrl: sanitizeAvatarForRule(params.photoUrl),
+      threadType: params.threadType,
+      threadId: params.threadId.slice(0, 128),
+      threadName: params.threadName.slice(0, 100),
+      messagePreview: sanitizePreviewForRule(params.messagePreview),
+      matchedWords: params.matchedWords.map((w) => String(w).slice(0, 40)).slice(0, 10),
+      actionTaken: params.actionTaken,
+      modeAtTime: params.modeAtTime,
+      status: 'open',
+      createdAt: Date.now(),
+    });
+  } catch {
+    // Non-blocking safeguard so chat UX doesn't crash on race
+  }
+}
+
+export function subscribeModerationAlertsAdmin(
+  onUpdate: (alerts: ModerationAlertRecord[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const path = 'moderationAlerts';
+  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(120));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs.map((d) =>
+        parseModerationAlertDoc(d.id, d.data() as Record<string, any>)
+      );
+      onUpdate(items);
+    },
+    (err) => {
+      if (onError) onError(err);
+      else handleFirestoreError(err, OperationType.LIST, path);
+    }
+  );
+}
+
+export async function resolveModerationAlert(
+  alertId: string,
+  resolvedBy: string
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'moderationAlerts', alertId), {
+      status: 'resolved',
+      resolvedAt: Date.now(),
+      resolvedBy: resolvedBy.slice(0, 80),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `moderationAlerts/${alertId}`);
+  }
+}
+
+export async function deleteModerationAlert(alertId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'moderationAlerts', alertId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `moderationAlerts/${alertId}`);
+  }
+}
+
+// =====================================================================
+// WhatsNews Groupes & Communautés
+// =====================================================================
+
+function parseChatGroupDoc(id: string, raw: Record<string, any>): ChatGroupRecord {
+  return {
+    id,
+    groupId: typeof raw.groupId === 'string' && raw.groupId ? raw.groupId : id,
+    kind: raw.kind === 'community' ? 'community' : 'group',
+    name: String(raw.name || 'Groupe'),
+    description: String(raw.description || ''),
+    avatarUrl: String(raw.avatarUrl || ''),
+    communityId: typeof raw.communityId === 'string' ? raw.communityId : '',
+    createdByUid: String(raw.createdByUid || ''),
+    createdByName: String(raw.createdByName || 'Administration'),
+    isPublic: raw.isPublic !== false,
+    allowMemberMessages: raw.allowMemberMessages !== false,
+    memberUids: Array.isArray(raw.memberUids)
+      ? raw.memberUids.map((u: unknown) => String(u)).filter(Boolean)
+      : [],
+    lastMessageText: String(raw.lastMessageText || ''),
+    lastMessageAt: typeof raw.lastMessageAt === 'number' ? raw.lastMessageAt : 0,
+    lastSenderName: String(raw.lastSenderName || ''),
+    createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : 0,
+    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0,
+  };
+}
+
+function parseChatGroupMessageDoc(id: string, raw: Record<string, any>): ChatGroupMessageRecord {
+  const reactions: Record<string, string[]> = {};
+  if (raw.reactions && typeof raw.reactions === 'object') {
+    for (const [emoji, uids] of Object.entries(raw.reactions as Record<string, unknown>)) {
+      if (Array.isArray(uids)) {
+        const clean = uids.map((u) => String(u)).filter(Boolean);
+        if (clean.length > 0) reactions[emoji] = clean;
+      }
+    }
+  }
+  return {
+    id,
+    messageId: typeof raw.messageId === 'string' && raw.messageId ? raw.messageId : id,
+    groupId: String(raw.groupId || ''),
+    senderUid: String(raw.senderUid || ''),
+    senderName: String(raw.senderName || 'Membre'),
+    senderPhotoUrl: String(raw.senderPhotoUrl || ''),
+    senderRole: raw.senderRole === 'admin' ? 'admin' : 'user',
+    text: String(raw.text || ''),
+    createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : 0,
+    deleted: Boolean(raw.deleted),
+    replyToId: typeof raw.replyToId === 'string' && raw.replyToId ? raw.replyToId : undefined,
+    replyToPreview:
+      typeof raw.replyToPreview === 'string' && raw.replyToPreview ? raw.replyToPreview : undefined,
+    replyToSenderName:
+      typeof raw.replyToSenderName === 'string' && raw.replyToSenderName
+        ? raw.replyToSenderName
+        : undefined,
+    reactions,
+  };
+}
+
+export function subscribeChatGroups(
+  isAdmin: boolean,
+  currentUid: string | null,
+  onUpdate: (groups: ChatGroupRecord[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  if (!currentUid) {
+    onUpdate([]);
+    return () => {};
+  }
+
+  if (isAdmin) {
+    const q = query(collection(db, 'chatGroups'), orderBy('updatedAt', 'desc'), limit(120));
+    return onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs.map((d) =>
+          parseChatGroupDoc(d.id, d.data() as Record<string, any>)
+        );
+        onUpdate(list);
+      },
+      (err) => {
+        if (onError) onError(err);
+        else handleFirestoreError(err, OperationType.LIST, 'chatGroups');
+      }
+    );
+  }
+
+  // Non-admin: merge public groups + private groups where user is a member so Firestore list rules succeed
+  const publicMap = new Map<string, ChatGroupRecord>();
+  const memberMap = new Map<string, ChatGroupRecord>();
+
+  const emitMerged = () => {
+    const merged = new Map<string, ChatGroupRecord>();
+    publicMap.forEach((v, k) => merged.set(k, v));
+    memberMap.forEach((v, k) => merged.set(k, v));
+    const list = Array.from(merged.values()).sort((a, b) => b.updatedAt - a.updatedAt);
+    onUpdate(list);
+  };
+
+  const qPublic = query(
+    collection(db, 'chatGroups'),
+    where('isPublic', '==', true),
+    limit(80)
+  );
+  const qMember = query(
+    collection(db, 'chatGroups'),
+    where('memberUids', 'array-contains', currentUid),
+    limit(80)
+  );
+
+  const unsubPublic = onSnapshot(
+    qPublic,
+    (snap) => {
+      publicMap.clear();
+      snap.docs.forEach((d) => {
+        publicMap.set(d.id, parseChatGroupDoc(d.id, d.data() as Record<string, any>));
+      });
+      emitMerged();
+    },
+    (err) => {
+      if (onError) onError(err);
+    }
+  );
+
+  const unsubMember = onSnapshot(
+    qMember,
+    (snap) => {
+      memberMap.clear();
+      snap.docs.forEach((d) => {
+        memberMap.set(d.id, parseChatGroupDoc(d.id, d.data() as Record<string, any>));
+      });
+      emitMerged();
+    },
+    (err) => {
+      if (onError) onError(err);
+    }
+  );
+
+  return () => {
+    unsubPublic();
+    unsubMember();
+  };
+}
+
+export async function createChatGroup(params: {
+  kind: ChatGroupKind;
+  name: string;
+  description?: string;
+  avatarUrl?: string;
+  communityId?: string;
+  isPublic?: boolean;
+  allowMemberMessages?: boolean;
+  memberUids?: string[];
+  createdByName?: string;
+}): Promise<{ success: boolean; group?: ChatGroupRecord; error?: string }> {
+  const user = auth.currentUser;
+  if (!user) {
+    return { success: false, error: 'Connexion Google requise.' };
+  }
+  const cleanName = sanitizeDisplayNameForRule(params.name, '');
+  if (cleanName.length < 2) {
+    return { success: false, error: 'Le nom doit contenir au moins 2 caractères.' };
+  }
+  const now = Date.now();
+  const prefix = params.kind === 'community' ? 'com' : 'grp';
+  const groupId = `${prefix}_${now}_${Math.random().toString(36).slice(2, 7)}`;
+  const uniqueMembers = Array.from(
+    new Set([user.uid, ...(params.memberUids || []).filter(Boolean)])
+  ).slice(0, 200);
+
+  const payload = {
+    groupId,
+    kind: params.kind,
+    name: cleanName.slice(0, 80),
+    description: (params.description || '').trim().slice(0, 300),
+    avatarUrl: sanitizeAvatarForRule(params.avatarUrl),
+    communityId: params.kind === 'group' ? (params.communityId || '').trim().slice(0, 80) : '',
+    createdByUid: user.uid,
+    createdByName: sanitizeDisplayNameForRule(params.createdByName, 'Administration'),
+    isPublic: params.isPublic !== false,
+    allowMemberMessages: params.allowMemberMessages !== false,
+    memberUids: uniqueMembers,
+    lastMessageText: '',
+    lastMessageAt: now,
+    lastSenderName: '',
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  try {
+    await setDoc(doc(db, 'chatGroups', groupId), payload);
+    return { success: true, group: parseChatGroupDoc(groupId, payload) };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err?.message || 'Impossible de créer le groupe ou la communauté.',
+    };
+  }
+}
+
+export async function updateChatGroup(
+  groupId: string,
+  patch: Partial<{
+    name: string;
+    description: string;
+    avatarUrl: string;
+    communityId: string;
+    isPublic: boolean;
+    allowMemberMessages: boolean;
+    memberUids: string[];
+  }>
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const updatePayload: Record<string, any> = {
+      updatedAt: Date.now(),
+    };
+    if (patch.name !== undefined) {
+      const cleanName = sanitizeDisplayNameForRule(patch.name, '');
+      if (cleanName.length < 2) {
+        return { success: false, error: 'Le nom doit contenir au moins 2 caractères.' };
+      }
+      updatePayload.name = cleanName.slice(0, 80);
+    }
+    if (patch.description !== undefined) {
+      updatePayload.description = patch.description.trim().slice(0, 300);
+    }
+    if (patch.avatarUrl !== undefined) {
+      updatePayload.avatarUrl = sanitizeAvatarForRule(patch.avatarUrl);
+    }
+    if (patch.communityId !== undefined) {
+      updatePayload.communityId = patch.communityId.trim().slice(0, 80);
+    }
+    if (patch.isPublic !== undefined) {
+      updatePayload.isPublic = Boolean(patch.isPublic);
+    }
+    if (patch.allowMemberMessages !== undefined) {
+      updatePayload.allowMemberMessages = Boolean(patch.allowMemberMessages);
+    }
+    if (patch.memberUids !== undefined) {
+      updatePayload.memberUids = Array.from(new Set(patch.memberUids.filter(Boolean))).slice(0, 200);
+    }
+    await updateDoc(doc(db, 'chatGroups', groupId), updatePayload);
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Impossible de modifier ce groupe.' };
+  }
+}
+
+export async function deleteChatGroup(groupId: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    const msgsSnap = await getDocs(collection(db, 'chatGroups', groupId, 'messages'));
+    let batch = writeBatch(db);
+    let count = 0;
+    for (const d of msgsSnap.docs) {
+      batch.delete(d.ref);
+      count++;
+      if (count >= 400) {
+        await batch.commit();
+        batch = writeBatch(db);
+        count = 0;
+      }
+    }
+    batch.delete(doc(db, 'chatGroups', groupId));
+    await batch.commit();
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Impossible de supprimer ce groupe.' };
+  }
+}
+
+export async function joinPublicChatGroup(
+  groupId: string,
+  uid: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    await updateDoc(doc(db, 'chatGroups', groupId), {
+      memberUids: arrayUnion(uid),
+      updatedAt: Date.now(),
+    });
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Impossible de rejoindre ce salon.' };
+  }
+}
+
+export async function leaveChatGroup(
+  groupId: string,
+  uid: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    await updateDoc(doc(db, 'chatGroups', groupId), {
+      memberUids: arrayRemove(uid),
+      updatedAt: Date.now(),
+    });
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Impossible de quitter ce salon.' };
+  }
+}
+
+export function subscribeChatGroupMessages(
+  groupId: string,
+  onUpdate: (messages: ChatGroupMessageRecord[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const path = `chatGroups/${groupId}/messages`;
+  const q = query(collection(db, path), orderBy('createdAt', 'asc'), limit(150));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs.map((d) =>
+        parseChatGroupMessageDoc(d.id, d.data() as Record<string, any>)
+      );
+      onUpdate(items);
+    },
+    (err) => {
+      if (onError) onError(err);
+      else handleFirestoreError(err, OperationType.LIST, path);
+    }
+  );
+}
+
+export async function sendChatGroupMessage(params: {
+  group: ChatGroupRecord;
+  senderUid: string;
+  senderRole: ChatSenderRole;
+  senderName: string;
+  senderPhotoUrl: string;
+  text: string;
+  replyTo?: ReplyQuoteRef | null;
+}): Promise<{ success: boolean; error?: string; retryAfterSec?: number }> {
+  const currentUser = auth.currentUser;
+  if (!currentUser || currentUser.uid !== params.senderUid) {
+    return { success: false, error: 'Connexion Google requise.' };
+  }
+
+  const trimmedText = params.text.trim();
+  const evalRes = evaluateAntiSpamBeforeSend(
+    params.senderUid,
+    trimmedText,
+    params.senderRole,
+    null
+  );
+  if (!evalRes.allowed) {
+    return {
+      success: false,
+      error: evalRes.reason || "Message bloqué par l'anti-spam.",
+      retryAfterSec: evalRes.retryAfterSec,
+    };
+  }
+
+  if (params.senderRole !== 'admin' && !params.group.allowMemberMessages) {
+    return {
+      success: false,
+      error: 'Seule l’administration peut publier dans ce salon.',
+    };
+  }
+
+  const now = Date.now();
+  const messageId = generateMessageId();
+  const groupRef = doc(db, 'chatGroups', params.group.groupId);
+  const msgRef = doc(db, 'chatGroups', params.group.groupId, 'messages', messageId);
+
+  const cleanSenderName = sanitizeDisplayNameForRule(
+    params.senderName,
+    params.senderRole === 'admin' ? 'Administration' : 'Membre'
+  );
+  const cleanSenderPhoto = sanitizeAvatarForRule(params.senderPhotoUrl);
+  const preview = sanitizePreviewForRule(trimmedText);
+
+  const messagePayload: Record<string, any> = {
+    messageId,
+    groupId: params.group.groupId,
+    senderUid: params.senderUid,
+    senderName: cleanSenderName,
+    senderPhotoUrl: cleanSenderPhoto,
+    senderRole: params.senderRole,
+    text: trimmedText,
+    createdAt: now,
+    deleted: false,
+    reactions: {},
+  };
+
+  if (params.replyTo && params.replyTo.messageId) {
+    messagePayload.replyToId = params.replyTo.messageId.slice(0, 80);
+    messagePayload.replyToSenderName = (params.replyTo.senderName || 'Message').slice(0, 80);
+    messagePayload.replyToPreview = (params.replyTo.text || '').replace(/\s+/g, ' ').slice(0, 240);
+  }
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(msgRef, messagePayload);
+    batch.update(groupRef, {
+      lastMessageText: preview,
+      lastMessageAt: now,
+      lastSenderName: cleanSenderName,
+      updatedAt: now,
+    });
+    await batch.commit();
+
+    if (params.senderRole === 'user') {
+      recordUserSendForSpamTracker(params.senderUid, trimmedText);
+    }
+    return { success: true };
+  } catch (err: any) {
+    return {
+      success: false,
+      error:
+        err?.message ||
+        'Impossible d’envoyer ce message (vérifiez votre adhésion et validation WhatsNews).',
+    };
+  }
+}
+
+export async function deleteChatGroupMessage(
+  groupId: string,
+  messageId: string,
+  hardDelete = false
+): Promise<void> {
+  const ref = doc(db, 'chatGroups', groupId, 'messages', messageId);
+  try {
+    if (hardDelete) {
+      await deleteDoc(ref);
+    } else {
+      await updateDoc(ref, {
+        deleted: true,
+        text: 'Message supprimé',
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `chatGroups/${groupId}/messages/${messageId}`);
+  }
+}
+
+export async function toggleChatGroupMessageReaction(params: {
+  groupId: string;
+  messageId: string;
+  uid: string;
+  emoji: string;
+  currentReactions?: Record<string, string[]>;
+}): Promise<void> {
+  const msgRef = doc(db, 'chatGroups', params.groupId, 'messages', params.messageId);
+  const nextReactions: Record<string, string[]> = { ...(params.currentReactions || {}) };
+  const list = Array.isArray(nextReactions[params.emoji]) ? [...nextReactions[params.emoji]] : [];
+  if (list.includes(params.uid)) {
+    const filtered = list.filter((u) => u !== params.uid);
+    if (filtered.length > 0) nextReactions[params.emoji] = filtered;
+    else delete nextReactions[params.emoji];
+  } else {
+    nextReactions[params.emoji] = [...list, params.uid].slice(0, 100);
+  }
+  try {
+    await updateDoc(msgRef, { reactions: nextReactions });
+  } catch {}
 }

@@ -22,6 +22,7 @@ import {
   waitForFirebaseAuthReady,
 } from '../firebase';
 import {
+  ChatVerificationStatus,
   GoogleAccountRecord,
   GoogleAccountRole,
   GoogleAccountStatus,
@@ -113,7 +114,22 @@ function mapFirestoreGoogleAccount(id: string, d: Record<string, any>): GoogleAc
     lastOs: typeof d.lastOs === 'string' && d.lastOs ? d.lastOs : 'Inconnu',
     lastVisitorId: typeof d.lastVisitorId === 'string' ? d.lastVisitorId : '',
     lastOrigin: typeof d.lastOrigin === 'string' ? d.lastOrigin : '',
-    isOnline: now - lastSeenAt <= GOOGLE_ONLINE_TTL_MS,
+    isOnline: d.isOnline !== false && now - lastSeenAt <= GOOGLE_ONLINE_TTL_MS,
+    chatVerified: role === 'owner' ? true : Boolean(d.chatVerified),
+    chatVerificationStatus:
+      role === 'owner'
+        ? 'approved'
+        : d.chatVerificationStatus === 'pending' ||
+          d.chatVerificationStatus === 'approved' ||
+          d.chatVerificationStatus === 'rejected'
+        ? d.chatVerificationStatus
+        : d.chatVerified
+        ? 'approved'
+        : 'none',
+    chatVerificationNote:
+      typeof d.chatVerificationNote === 'string' ? d.chatVerificationNote : '',
+    chatVerificationRequestedAt:
+      typeof d.chatVerificationRequestedAt === 'number' ? d.chatVerificationRequestedAt : 0,
   };
 }
 
@@ -173,6 +189,11 @@ export async function recordGoogleAccountConnection(params: {
         lastOs: sanitizeText(os, 40) || 'Inconnu',
         lastVisitorId: visitorId,
         lastOrigin: origin,
+        isOnline: true,
+        chatVerified: isOwner,
+        chatVerificationStatus: (isOwner ? 'approved' : 'none') as ChatVerificationStatus,
+        chatVerificationNote: '',
+        chatVerificationRequestedAt: 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
@@ -182,6 +203,8 @@ export async function recordGoogleAccountConnection(params: {
         payload.customTag = '';
         payload.tagColor = 'neutral';
         payload.canEditProfile = false;
+        payload.chatVerified = false;
+        payload.chatVerificationStatus = 'none';
       }
       await setDoc(ref, payload);
       return mapFirestoreGoogleAccount(user.uid, payload);
@@ -219,17 +242,63 @@ export async function recordGoogleAccountConnection(params: {
       lastOs: sanitizeText(os, 40) || 'Inconnu',
       lastVisitorId: visitorId,
       lastOrigin: origin,
+      isOnline: true,
       updatedAt: serverTimestamp(),
     };
-    if (isOwner && existing.role !== 'owner') {
+    if (isOwner && (existing.role !== 'owner' || !existing.chatVerified)) {
       updatePayload.role = 'owner';
       updatePayload.canEditProfile = true;
+      updatePayload.chatVerified = true;
+      updatePayload.chatVerificationStatus = 'approved';
     }
 
     await updateDoc(ref, updatePayload);
     return mapFirestoreGoogleAccount(user.uid, { ...existing, ...updatePayload });
   } catch {
     return null;
+  }
+}
+
+export async function markGoogleAccountOffline(
+  uid: string,
+  awaitFirestore = false
+): Promise<void> {
+  if (!uid) return;
+  try {
+    const p = updateDoc(doc(db, 'googleAccounts', uid), {
+      isOnline: false,
+      lastSeenAt: Date.now(),
+      updatedAt: serverTimestamp(),
+    }).catch(() => {});
+    if (awaitFirestore) {
+      await p;
+    }
+  } catch {}
+}
+
+export async function requestChatVerification(
+  uid: string,
+  note = ''
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    await waitForFirebaseAuthReady();
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified || user.uid !== uid) {
+      return { success: false, error: 'Connexion Google requise.' };
+    }
+    const ref = doc(db, 'googleAccounts', uid);
+    await updateDoc(ref, {
+      chatVerificationStatus: 'pending',
+      chatVerificationNote: sanitizeText(note, 240),
+      chatVerificationRequestedAt: Date.now(),
+      updatedAt: serverTimestamp(),
+    });
+    return { success: true };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err?.message || 'Impossible d’envoyer la demande de validation.',
+    };
   }
 }
 
@@ -312,6 +381,8 @@ export interface GoogleAccountAdminPatch {
   nameLocked?: boolean;
   avatarLocked?: boolean;
   forceDisconnectAt?: number;
+  chatVerified?: boolean;
+  chatVerificationStatus?: ChatVerificationStatus;
 }
 
 export async function updateGoogleAccountAdminMeta(
@@ -389,6 +460,24 @@ export async function updateGoogleAccountAdminMeta(
         return { success: false, error: 'Impossible de déconnecter de force le compte Propriétaire.' };
       }
       updatePayload.forceDisconnectAt = Math.max(0, Math.floor(Number(patch.forceDisconnectAt) || 0));
+    }
+    if (patch.chatVerified !== undefined) {
+      updatePayload.chatVerified = isTargetOwner ? true : Boolean(patch.chatVerified);
+      if (patch.chatVerificationStatus === undefined) {
+        updatePayload.chatVerificationStatus = updatePayload.chatVerified
+          ? 'approved'
+          : existing.chatVerificationStatus === 'pending'
+          ? 'rejected'
+          : 'none';
+      }
+    }
+    if (patch.chatVerificationStatus !== undefined) {
+      updatePayload.chatVerificationStatus = isTargetOwner
+        ? 'approved'
+        : patch.chatVerificationStatus;
+      if (patch.chatVerified === undefined) {
+        updatePayload.chatVerified = isTargetOwner || patch.chatVerificationStatus === 'approved';
+      }
     }
 
     await updateDoc(ref, updatePayload);

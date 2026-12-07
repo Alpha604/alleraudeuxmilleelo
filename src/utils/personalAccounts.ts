@@ -22,6 +22,7 @@ import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import {
   AppSettings,
   AppTheme,
+  BannedWordsPolicyMode,
   ChessComProfileResponse,
   ChessComStatsResponse,
   ChessPlatform,
@@ -40,12 +41,37 @@ const PERSONAL_ACCOUNT_CACHE_PREFIX = 'roadto2000_personal_profile_';
 const PERSONAL_HISTORY_CACHE_PREFIX = 'roadto2000_personal_history_';
 const RESERVED_ADMIN_CHESS_USERNAME = 'alpharomeo1500';
 
+function normalizeBannedWordsMode(raw: unknown): BannedWordsPolicyMode {
+  return raw === 'block' || raw === 'none' || raw === 'warn' ? raw : 'warn';
+}
+
+export function normalizeBannedWordsList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    const clean = String(item || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .slice(0, 40);
+    if (clean.length >= 1 && !seen.has(clean)) {
+      seen.add(clean);
+      out.push(clean);
+      if (out.length >= 120) break;
+    }
+  }
+  return out;
+}
+
 export const DEFAULT_PLATFORM_CONFIG: PlatformFeatureConfig = {
   configId: 'global',
   allowUserOnboarding: true,
   accountCreationPaused: false,
   accountCreationPausedUntil: 0,
   accountCreationPauseReason: '',
+  bannedWordsMode: 'warn',
+  bannedWords: [],
   updatedAtMs: 0,
   updatedBy: 'Système',
   updatedByUid: 'system',
@@ -77,6 +103,8 @@ export function getCachedPlatformConfig(): PlatformFeatureConfig {
           typeof parsed.accountCreationPauseReason === 'string'
             ? parsed.accountCreationPauseReason.slice(0, 240)
             : '',
+        bannedWordsMode: normalizeBannedWordsMode(parsed.bannedWordsMode),
+        bannedWords: normalizeBannedWordsList(parsed.bannedWords),
         updatedAtMs: Number(parsed.updatedAtMs) || 0,
         updatedBy: typeof parsed.updatedBy === 'string' ? parsed.updatedBy : 'Admin',
         updatedByUid: typeof parsed.updatedByUid === 'string' ? parsed.updatedByUid : 'system',
@@ -291,6 +319,8 @@ export function subscribePlatformConfigFirestore(
           typeof d.accountCreationPauseReason === 'string'
             ? d.accountCreationPauseReason.slice(0, 240)
             : '',
+        bannedWordsMode: normalizeBannedWordsMode(d.bannedWordsMode),
+        bannedWords: normalizeBannedWordsList(d.bannedWords),
         updatedAtMs: Number(d.updatedAtMs) || 0,
         updatedBy: typeof d.updatedBy === 'string' ? d.updatedBy : 'Admin',
         updatedByUid: typeof d.updatedByUid === 'string' ? d.updatedByUid : 'system',
@@ -315,6 +345,8 @@ export type PlatformConfigPatch = Partial<
     | 'accountCreationPaused'
     | 'accountCreationPausedUntil'
     | 'accountCreationPauseReason'
+    | 'bannedWordsMode'
+    | 'bannedWords'
   >
 >;
 
@@ -354,6 +386,14 @@ export async function savePlatformConfigFirestore(
         : typeof existingData.accountCreationPauseReason === 'string'
           ? existingData.accountCreationPauseReason.slice(0, 240)
           : '';
+    const nextBannedWordsMode =
+      normalizedPatch.bannedWordsMode !== undefined
+        ? normalizeBannedWordsMode(normalizedPatch.bannedWordsMode)
+        : normalizeBannedWordsMode(existingData.bannedWordsMode);
+    const nextBannedWords =
+      normalizedPatch.bannedWords !== undefined
+        ? normalizeBannedWordsList(normalizedPatch.bannedWords)
+        : normalizeBannedWordsList(existingData.bannedWords);
 
     const payloadBase: PlatformFeatureConfig = {
       configId: 'global',
@@ -361,6 +401,8 @@ export async function savePlatformConfigFirestore(
       accountCreationPaused: nextPaused,
       accountCreationPausedUntil: nextPaused ? nextPausedUntil : 0,
       accountCreationPauseReason: nextPaused ? nextPauseReason : '',
+      bannedWordsMode: nextBannedWordsMode,
+      bannedWords: nextBannedWords,
       updatedAtMs: nowMs,
       updatedBy: (actorName || 'Admin').slice(0, 80),
       updatedByUid: currentUser.uid,

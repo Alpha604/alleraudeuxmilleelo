@@ -10,6 +10,8 @@ import {
   Ban,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Copy,
   Database,
@@ -22,6 +24,7 @@ import {
   KeyRound,
   Lock,
   Mail,
+  MessageSquare,
   Monitor,
   PauseCircle,
   Play,
@@ -36,6 +39,7 @@ import {
   Sliders,
   Smartphone,
   Sparkles,
+  Star,
   Tablet,
   Tag,
   Terminal,
@@ -52,9 +56,11 @@ import {
   BroadcastMessageRecord,
   GameMode,
   GoogleAccountRecord,
+  ModerationAlertRecord,
   PersonalEloAccount,
   PlatformFeatureConfig,
   TrajectoryModel,
+  TrustedIpTagRecord,
 } from '../types/chess';
 import {
   AccountStatus,
@@ -96,12 +102,17 @@ import {
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../firebase';
 import {
+  blockIpAddressDirect,
   blockVisitor,
+  deleteTrustedIpTag,
   deleteVisitorRecord,
   fetchVisitorsList,
   getOrCreateVisitorId,
+  ipToDocKey,
   mergeVisitorLists,
+  saveTrustedIpTag,
   subscribeVisitorsFirestore,
+  unblockIpAddressDirect,
   unblockVisitor,
   VisitorRecord,
 } from '../utils/visitors';
@@ -153,6 +164,8 @@ interface AdminPanelViewProps {
   onSavePlatformConfig?: (patch: PlatformConfigPatch) => Promise<void>;
   isSavingPlatformConfig?: boolean;
   onOpenMessagesWithUser?: (uid: string) => void;
+  trustedIpTags?: Record<string, TrustedIpTagRecord>;
+  moderationAlerts?: ModerationAlertRecord[];
 }
 
 type AdminWorkspaceTab =
@@ -164,7 +177,7 @@ type AdminWorkspaceTab =
   | 'jsonbin'
   | 'security';
 
-type GoogleFilterType = 'all' | 'online' | 'validated' | 'pending' | 'restricted';
+type GoogleFilterType = 'all' | 'online' | 'validated' | 'pending' | 'chat_pending' | 'restricted';
 type GoogleSortType = 'online' | 'recent' | 'name' | 'connections' | 'status';
 
 interface EnrichedAccount {
@@ -202,6 +215,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   onSavePlatformConfig,
   isSavingPlatformConfig = false,
   onOpenMessagesWithUser,
+  trustedIpTags = {},
+  moderationAlerts = [],
 }) => {
   const [workspace, setWorkspace] = useState<AdminWorkspaceTab>('activity');
   const [accounts, setAccounts] = useState<{ username: string; status: AccountStatus; isMaster: boolean }[]>([]);
@@ -258,12 +273,17 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [visitorsError, setVisitorsError] = useState<string | null>(null);
   const [visitorsUnauthorized, setVisitorsUnauthorized] = useState<boolean>(false);
   const [visitorsFirestoreLive, setVisitorsFirestoreLive] = useState<boolean>(false);
-  const [visitorFilter, setVisitorFilter] = useState<'all' | 'online' | 'blocked'>('all');
+  const [visitorFilter, setVisitorFilter] = useState<'all' | 'online' | 'habitual' | 'blocked'>('all');
   const [visitorSearch, setVisitorSearch] = useState<string>('');
   const [blockReasonDraft, setBlockReasonDraft] = useState<Record<string, string>>({});
   const [blockIpDraft, setBlockIpDraft] = useState<Record<string, boolean>>({});
   const [visitorActionBusyId, setVisitorActionBusyId] = useState<string | null>(null);
   const [copiedVisitorId, setCopiedVisitorId] = useState<string | null>(null);
+  const [ipToHashMap, setIpToHashMap] = useState<Record<string, string>>({});
+  const [expandedIpKeys, setExpandedIpKeys] = useState<Record<string, boolean>>({});
+  const [editingIpTagKey, setEditingIpTagKey] = useState<string | null>(null);
+  const [ipTagLabelDraft, setIpTagLabelDraft] = useState<Record<string, string>>({});
+  const [busyIpKey, setBusyIpKey] = useState<string | null>(null);
   const currentAdminVisitorId = useMemo(() => getOrCreateVisitorId(), []);
   const latestExpressVisitorsRef = React.useRef<VisitorRecord[]>([]);
 
@@ -494,6 +514,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     const pending = googleAccounts.filter(
       (a) => a.role !== 'owner' && !a.canEditProfile && !isGoogleAccountSuspendedNow(a, nowTick)
     ).length;
+    const chatPending = googleAccounts.filter(
+      (a) =>
+        a.role !== 'owner' &&
+        !a.chatVerified &&
+        a.chatVerificationStatus === 'pending' &&
+        !isGoogleAccountSuspendedNow(a, nowTick)
+    ).length;
     const restricted = googleAccounts.filter((a) => isGoogleAccountSuspendedNow(a, nowTick)).length;
     const expiredCount = googleAccounts.filter((a) =>
       isGoogleAccountSuspensionExpired(a, nowTick)
@@ -503,6 +530,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       online,
       validated,
       pending,
+      chatPending,
       restricted,
       expiredCount,
     };
@@ -513,9 +541,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     const filtered = googleAccounts.filter((acc) => {
       const isRestr = isGoogleAccountSuspendedNow(acc, nowTick);
       const isVal = acc.role === 'owner' || Boolean(acc.canEditProfile);
+      const isChatPending =
+        acc.role !== 'owner' && !acc.chatVerified && acc.chatVerificationStatus === 'pending';
       if (googleFilter === 'online' && !acc.isOnline) return false;
       if (googleFilter === 'validated' && !isVal) return false;
       if (googleFilter === 'pending' && (isVal || isRestr)) return false;
+      if (googleFilter === 'chat_pending' && (!isChatPending || isRestr)) return false;
       if (googleFilter === 'restricted' && !isRestr) return false;
       if (!q) return true;
       const linkedChess = personalAccountsByUid[acc.uid]?.chessUsername || '';
@@ -581,6 +612,31 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             : `Validation profil retirée pour ${resolveEffectiveAccountName(acc)}.`,
           nextVal ? 'success' : 'info',
           'Comptes Google'
+        );
+      } else {
+        onShowMessage(res.error || 'Action impossible.', 'warning');
+      }
+    } finally {
+      setBusyGoogleUid(null);
+    }
+  };
+
+  const handleQuickChatVerify = async (acc: GoogleAccountRecord, approve: boolean) => {
+    if (!onUpdateGoogleAccountMeta) return;
+    if (acc.role === 'owner' || acc.uid === currentGoogleUid) return;
+    setBusyGoogleUid(acc.uid);
+    try {
+      const res = await onUpdateGoogleAccountMeta(acc.uid, {
+        chatVerified: approve,
+        chatVerificationStatus: approve ? 'approved' : 'rejected',
+      });
+      if (res.success) {
+        onShowMessage(
+          approve
+            ? `${resolveEffectiveAccountName(acc)} est vérifié pour chatter sur WhatsNews.`
+            : `Demande WhatsNews refusée pour ${resolveEffectiveAccountName(acc)}.`,
+          approve ? 'success' : 'info',
+          'WhatsNews'
         );
       } else {
         onShowMessage(res.error || 'Action impossible.', 'warning');
@@ -663,29 +719,231 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     }
   };
 
-  const filteredVisitors = useMemo(() => {
-    const q = visitorSearch.trim().toLowerCase();
-    return visitors.filter((v) => {
-      if (visitorFilter === 'online' && !v.isOnline) return false;
-      if (visitorFilter === 'blocked' && !v.blocked) return false;
-      if (!q) return true;
-      const linked =
-        (v.googleUid ? googleAccountsByUid.get(v.googleUid) : undefined) ||
-        (v.googleEmail ? googleAccountsByEmail.get(v.googleEmail.toLowerCase()) : undefined);
-      return (
-        (v.ip || '').toLowerCase().includes(q) ||
-        (v.username || '').toLowerCase().includes(q) ||
-        (v.browser || '').toLowerCase().includes(q) ||
-        (v.os || '').toLowerCase().includes(q) ||
-        (v.visitorId || '').toLowerCase().includes(q) ||
-        (v.sourceOrigin || '').toLowerCase().includes(q) ||
-        (v.googleEmail || '').toLowerCase().includes(q) ||
-        (v.googleDisplayName || '').toLowerCase().includes(q) ||
-        (linked?.customName || '').toLowerCase().includes(q) ||
-        (linked?.customTag || '').toLowerCase().includes(q)
-      );
+  // Resolve SHA-256 IP hash keys for all distinct visitor IPs to lookup trustedIpTags
+  useEffect(() => {
+    let active = true;
+    const uniqueIps = Array.from(
+      new Set(visitors.map((v) => (v.ip || '').trim() || 'Inconnue'))
+    );
+    const missing = uniqueIps.filter((ip) => ip !== 'Inconnue' && !ipToHashMap[ip]);
+    if (missing.length === 0) return;
+
+    Promise.all(missing.map(async (ip) => [ip, await ipToDocKey(ip)] as const)).then((pairs) => {
+      if (!active) return;
+      setIpToHashMap((prev) => {
+        const next = { ...prev };
+        for (const [ip, hash] of pairs) {
+          next[ip] = hash;
+        }
+        return next;
+      });
     });
-  }, [visitors, visitorFilter, visitorSearch, googleAccountsByUid, googleAccountsByEmail]);
+
+    return () => {
+      active = false;
+    };
+  }, [visitors, ipToHashMap]);
+
+  interface IpConnectionGroup {
+    ipKey: string;
+    ip: string;
+    ipHash: string;
+    isHabitual: boolean;
+    label: string;
+    devices: VisitorRecord[];
+    onlineCount: number;
+    blockedCount: number;
+    totalConnections: number;
+    latestSeen: number;
+    containsSelf: boolean;
+    linkedAccounts: GoogleAccountRecord[];
+  }
+
+  const allIpGroups = useMemo<IpConnectionGroup[]>(() => {
+    const byIp = new Map<string, VisitorRecord[]>();
+    for (const v of visitors) {
+      const ipNorm = (v.ip || '').trim() || 'Inconnue';
+      const list = byIp.get(ipNorm) || [];
+      list.push(v);
+      byIp.set(ipNorm, list);
+    }
+
+    const groups: IpConnectionGroup[] = [];
+    for (const [ip, rawDevices] of byIp.entries()) {
+      const devices = [...rawDevices].sort((a, b) => {
+        if (Boolean(a.isOnline) !== Boolean(b.isOnline)) return a.isOnline ? -1 : 1;
+        return (b.lastSeen || 0) - (a.lastSeen || 0);
+      });
+      const ipHash = ip !== 'Inconnue' ? ipToHashMap[ip] || '' : '';
+      const tag = ipHash ? trustedIpTags[ipHash] : undefined;
+      const isHabitual = Boolean(tag?.isHabitual);
+      const label = tag?.label || '';
+
+      const linkedMap = new Map<string, GoogleAccountRecord>();
+      for (const d of devices) {
+        const acc =
+          (d.googleUid ? googleAccountsByUid.get(d.googleUid) : undefined) ||
+          (d.googleEmail ? googleAccountsByEmail.get(d.googleEmail.toLowerCase()) : undefined);
+        if (acc) linkedMap.set(acc.uid, acc);
+      }
+
+      groups.push({
+        ipKey: ip,
+        ip,
+        ipHash,
+        isHabitual,
+        label,
+        devices,
+        onlineCount: devices.filter((d) => d.isOnline).length,
+        blockedCount: devices.filter((d) => d.blocked).length,
+        totalConnections: devices.reduce((sum, d) => sum + (d.connectionCount || 1), 0),
+        latestSeen: Math.max(...devices.map((d) => d.lastSeen || 0), 0),
+        containsSelf: devices.some((d) => d.visitorId === currentAdminVisitorId),
+        linkedAccounts: Array.from(linkedMap.values()),
+      });
+    }
+
+    // Strict priority: IP Habituée en haut -> En ligne -> Nb total de connexions -> Activité récente
+    groups.sort((a, b) => {
+      if (a.isHabitual !== b.isHabitual) return a.isHabitual ? -1 : 1;
+      const aOnline = a.onlineCount > 0;
+      const bOnline = b.onlineCount > 0;
+      if (aOnline !== bOnline) return aOnline ? -1 : 1;
+      if (b.totalConnections !== a.totalConnections) return b.totalConnections - a.totalConnections;
+      return b.latestSeen - a.latestSeen;
+    });
+
+    return groups;
+  }, [
+    visitors,
+    ipToHashMap,
+    trustedIpTags,
+    googleAccountsByUid,
+    googleAccountsByEmail,
+    currentAdminVisitorId,
+  ]);
+
+  const habitualIpCount = useMemo(
+    () => allIpGroups.filter((g) => g.isHabitual).length,
+    [allIpGroups]
+  );
+
+  const filteredIpGroups = useMemo(() => {
+    const q = visitorSearch.trim().toLowerCase();
+    return allIpGroups.filter((group) => {
+      if (visitorFilter === 'online' && group.onlineCount === 0) return false;
+      if (visitorFilter === 'habitual' && !group.isHabitual) return false;
+      if (visitorFilter === 'blocked' && group.blockedCount === 0) return false;
+      if (!q) return true;
+      if (
+        group.ip.toLowerCase().includes(q) ||
+        group.label.toLowerCase().includes(q)
+      ) {
+        return true;
+      }
+      return group.devices.some((v) => {
+        const linked =
+          (v.googleUid ? googleAccountsByUid.get(v.googleUid) : undefined) ||
+          (v.googleEmail ? googleAccountsByEmail.get(v.googleEmail.toLowerCase()) : undefined);
+        return (
+          (v.username || '').toLowerCase().includes(q) ||
+          (v.browser || '').toLowerCase().includes(q) ||
+          (v.os || '').toLowerCase().includes(q) ||
+          (v.visitorId || '').toLowerCase().includes(q) ||
+          (v.sourceOrigin || '').toLowerCase().includes(q) ||
+          (v.googleEmail || '').toLowerCase().includes(q) ||
+          (v.googleDisplayName || '').toLowerCase().includes(q) ||
+          (linked?.customName || '').toLowerCase().includes(q) ||
+          (linked?.customTag || '').toLowerCase().includes(q)
+        );
+      });
+    });
+  }, [allIpGroups, visitorFilter, visitorSearch, googleAccountsByUid, googleAccountsByEmail]);
+
+  const handleToggleHabitualIp = async (ip: string, currentHabitual: boolean, existingLabel: string) => {
+    if (!ip || ip === 'Inconnue') {
+      onShowMessage('Impossible de classer une adresse IP inconnue.', 'warning');
+      return;
+    }
+    setBusyIpKey(ip);
+    try {
+      const nextHabitual = !currentHabitual;
+      const res = await saveTrustedIpTag({
+        ip,
+        isHabitual: nextHabitual,
+        label: existingLabel,
+      });
+      if (res.success) {
+        onShowMessage(
+          nextHabitual
+            ? `IP ${ip} classée en « IP Habituée ». Elle apparaîtra en haut.`
+            : `IP ${ip} retirée des IPs habituées.`,
+          nextHabitual ? 'success' : 'info',
+          'Connexions IP'
+        );
+      } else {
+        onShowMessage(res.error || 'Erreur lors de la classification IP.', 'warning');
+      }
+    } finally {
+      setBusyIpKey(null);
+    }
+  };
+
+  const handleSaveIpLabel = async (ip: string, currentHabitual: boolean) => {
+    const label = (ipTagLabelDraft[ip] ?? '').trim();
+    setBusyIpKey(ip);
+    try {
+      const res = await saveTrustedIpTag({
+        ip,
+        isHabitual: currentHabitual || Boolean(label),
+        label,
+      });
+      if (res.success) {
+        setEditingIpTagKey(null);
+        onShowMessage(
+          label ? `Libellé « ${label} » enregistré pour ${ip}.` : `Libellé retiré pour ${ip}.`,
+          'success'
+        );
+      } else {
+        onShowMessage(res.error || 'Erreur enregistrement libellé.', 'warning');
+      }
+    } finally {
+      setBusyIpKey(null);
+    }
+  };
+
+  const handleToggleBlockWholeIp = async (group: IpConnectionGroup, block: boolean) => {
+    if (group.ip === 'Inconnue') return;
+    if (block && group.containsSelf) {
+      onShowMessage('Impossible de bloquer l’IP de votre propre appareil administrateur.', 'warning');
+      return;
+    }
+    setBusyIpKey(group.ip);
+    try {
+      const targetDevice = group.devices[0];
+      const res = block
+        ? await blockIpAddressDirect({
+            ip: group.ip,
+            visitor: targetDevice,
+          })
+        : await unblockIpAddressDirect({
+            ip: group.ip,
+            visitor: targetDevice,
+          });
+      if (res.success) {
+        onShowMessage(
+          block ? `Adresse IP ${group.ip} bloquée.` : `Adresse IP ${group.ip} débloquée.`,
+          block ? 'warning' : 'success',
+          'Blocage IP'
+        );
+        await loadVisitors(true);
+      } else {
+        onShowMessage(res.error || 'Action IP impossible.', 'warning');
+      }
+    } finally {
+      setBusyIpKey(null);
+    }
+  };
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -998,14 +1256,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       id: 'players',
       label: 'Comptes Google',
       icon: <ShieldCheck className="h-4 w-4" />,
-      badge: googleAccounts.length,
-      badgeTone: 'neutral',
+      badge: googleSummary.chatPending > 0 ? `${googleAccounts.length} · ${googleSummary.chatPending} chat` : googleAccounts.length,
+      badgeTone: googleSummary.chatPending > 0 ? 'sky' : 'neutral',
     },
     {
       id: 'visitors',
       label: 'Connexions & IPs',
       icon: <Users className="h-4 w-4" />,
-      badge: `${visitorsCounts.onlineCount}/${visitorsCounts.totalCount}`,
+      badge: `${allIpGroups.length} IPs (${visitorsCounts.onlineCount})`,
       badgeTone: visitorsCounts.onlineCount > 0 ? 'emerald' : 'neutral',
       pulse: visitorsCounts.onlineCount > 0,
     },
@@ -1501,6 +1759,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       { id: 'online', label: `En ligne (${googleSummary.online})` },
                       { id: 'validated', label: `Validés (${googleSummary.validated})` },
                       { id: 'pending', label: `À valider (${googleSummary.pending})` },
+                      { id: 'chat_pending', label: `Chat à valider (${googleSummary.chatPending})` },
                       { id: 'restricted', label: `Restreints (${googleSummary.restricted})` },
                     ] as const
                   ).map((tab) => (
@@ -1704,6 +1963,20 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                               </span>
                             )}
 
+                            {!isOwnerAccount && acc.chatVerified && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-[#10b981] text-[10px] font-bold">
+                                <MessageSquare className="h-2.5 w-2.5" />
+                                <span>WhatsNews vérifié</span>
+                              </span>
+                            )}
+
+                            {!isOwnerAccount && !acc.chatVerified && acc.chatVerificationStatus === 'pending' && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[10px] font-bold">
+                                <MessageSquare className="h-2.5 w-2.5" />
+                                <span>Chat à valider</span>
+                              </span>
+                            )}
+
                             {!isOwnerAccount && linkedPersonal?.chessUsername ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[10px] font-bold">
                                 <span>@{linkedPersonal.chessUsername}</span>
@@ -1779,19 +2052,45 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       {/* Card Footer Actions */}
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                         {!isOwnerAccount ? (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => handleQuickToggleValidate(acc)}
-                            className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-colors disabled:opacity-45 min-h-[38px] ${
-                              acc.canEditProfile
-                                ? 'border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-[#10b981]'
-                                : 'border-neutral-700 bg-[#07090e] hover:border-sky-400/50 text-neutral-200 hover:text-sky-300'
-                            }`}
-                          >
-                            <UserCheck className="h-3.5 w-3.5" />
-                            <span>{acc.canEditProfile ? 'Validé' : 'Valider profil'}</span>
-                          </button>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleQuickToggleValidate(acc)}
+                              className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-colors disabled:opacity-45 min-h-[38px] ${
+                                acc.canEditProfile
+                                  ? 'border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-[#10b981]'
+                                  : 'border-neutral-700 bg-[#07090e] hover:border-sky-400/50 text-neutral-200 hover:text-sky-300'
+                              }`}
+                            >
+                              <UserCheck className="h-3.5 w-3.5" />
+                              <span>{acc.canEditProfile ? 'Validé' : 'Valider profil'}</span>
+                            </button>
+
+                            {acc.chatVerificationStatus === 'pending' && !acc.chatVerified && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => handleQuickChatVerify(acc, true)}
+                                  className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-black text-xs font-extrabold transition-colors disabled:opacity-45 min-h-[38px]"
+                                  title="Approuver l'accès au chat WhatsNews"
+                                >
+                                  <Check className="h-3.5 w-3.5" />
+                                  <span>Approuver Chat</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => handleQuickChatVerify(acc, false)}
+                                  className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl border border-[#ef4444]/40 bg-[#ef4444]/10 hover:bg-[#ef4444]/20 text-[#ef4444] text-xs font-bold transition-colors disabled:opacity-45 min-h-[38px]"
+                                  title="Refuser l'accès au chat WhatsNews"
+                                >
+                                  <Ban className="h-3.5 w-3.5" />
+                                </button>
+                              </>
+                            )}
+                          </div>
                         ) : (
                           <span className="text-[11px] text-neutral-500 font-mono">
                             Accès complet administrateur
@@ -1850,7 +2149,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] p-3.5 flex items-center justify-between">
                 <div>
                   <span className="text-[11px] font-semibold text-neutral-400 block">En ligne maintenant</span>
@@ -1861,14 +2160,25 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 <Wifi className="h-5 w-5 text-[#10b981]" />
               </div>
 
-              <div className="rounded-xl border border-neutral-800 bg-[#101622] p-3.5 flex items-center justify-between">
+              <div className="rounded-xl border border-[#facc15]/30 bg-[#facc15]/[0.05] p-3.5 flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-semibold text-neutral-400 block">Total déjà connectés</span>
-                  <span className="text-2xl font-bold font-mono tabular-nums text-white">
-                    {visitorsCounts.totalCount}
+                  <span className="text-[11px] font-semibold text-neutral-400 block">IPs habituées</span>
+                  <span className="text-2xl font-bold font-mono tabular-nums text-[#facc15]">
+                    {habitualIpCount}
                   </span>
                 </div>
-                <Users className="h-5 w-5 text-[#facc15]" />
+                <Star className="h-5 w-5 text-[#facc15]" />
+              </div>
+
+              <div className="rounded-xl border border-neutral-800 bg-[#101622] p-3.5 flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] font-semibold text-neutral-400 block">IPs / Appareils</span>
+                  <span className="text-2xl font-bold font-mono tabular-nums text-white">
+                    {allIpGroups.length}{' '}
+                    <span className="text-xs font-normal text-neutral-400">({visitorsCounts.totalCount})</span>
+                  </span>
+                </div>
+                <Globe className="h-5 w-5 text-sky-400" />
               </div>
 
               <div className="rounded-xl border border-[#ef4444]/30 bg-[#ef4444]/[0.06] p-3.5 flex items-center justify-between">
@@ -1902,27 +2212,30 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             ) : (
               <>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                  <div className="inline-flex items-center gap-1 p-1 rounded-xl border border-neutral-800 bg-[#07090e] self-start">
-                    {(
-                      [
-                        { id: 'all', label: `Tous (${visitors.length})` },
-                        { id: 'online', label: `En ligne (${visitorsCounts.onlineCount})` },
-                        { id: 'blocked', label: `Bloqués (${visitorsCounts.blockedCount})` },
-                      ] as const
-                    ).map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => setVisitorFilter(f.id)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors min-h-[34px] ${
-                          visitorFilter === f.id
-                            ? 'bg-[#facc15] text-black'
-                            : 'text-neutral-400 hover:text-white'
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
+                  <div className="overflow-x-auto no-scrollbar -mx-1 px-1">
+                    <div className="inline-flex items-center gap-1 p-1 rounded-xl border border-neutral-800 bg-[#07090e] min-w-max">
+                      {(
+                        [
+                          { id: 'all', label: `Toutes IPs (${allIpGroups.length})` },
+                          { id: 'online', label: `En ligne (${visitorsCounts.onlineCount})` },
+                          { id: 'habitual', label: `Habituées (${habitualIpCount})` },
+                          { id: 'blocked', label: `Bloqués (${visitorsCounts.blockedCount})` },
+                        ] as const
+                      ).map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setVisitorFilter(f.id)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors min-h-[34px] whitespace-nowrap ${
+                            visitorFilter === f.id
+                              ? 'bg-[#facc15] text-black'
+                              : 'text-neutral-400 hover:text-white'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <div className="relative flex-1 sm:max-w-xs">
@@ -1931,234 +2244,457 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       type="text"
                       value={visitorSearch}
                       onChange={(e) => setVisitorSearch(e.target.value)}
-                      placeholder="Rechercher IP, ID, OS, Google..."
+                      placeholder="Rechercher IP, libellé, ID, OS, Google..."
                       className="w-full rounded-xl border border-neutral-800 bg-[#07090e] pl-8 pr-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-[#facc15] focus:outline-none min-h-[38px]"
                     />
                   </div>
                 </div>
 
-                {filteredVisitors.length === 0 ? (
+                {filteredIpGroups.length === 0 ? (
                   <div className="py-10 text-center text-xs text-neutral-400 space-y-2 border border-dashed border-neutral-800 rounded-xl bg-[#07090e]">
                     <Users className="h-7 w-7 mx-auto text-neutral-600" />
-                    <p>Aucun visiteur enregistré pour ce filtre.</p>
+                    <p>Aucune IP ou connexion enregistrée pour ce filtre.</p>
                   </div>
                 ) : (
-                  <div className="space-y-3">
-                    {filteredVisitors.map((v) => {
-                      const isSelf = v.visitorId === currentAdminVisitorId;
-                      const isBusy = visitorActionBusyId === v.visitorId;
-                      const linkedAccount =
-                        (v.googleUid ? googleAccountsByUid.get(v.googleUid) : undefined) ||
-                        (v.googleEmail ? googleAccountsByEmail.get(v.googleEmail.toLowerCase()) : undefined);
-                      const DeviceIcon =
-                        v.deviceType === 'mobile'
-                          ? Smartphone
-                          : v.deviceType === 'tablet'
-                          ? Tablet
-                          : Monitor;
+                  <div className="space-y-3.5">
+                    {filteredIpGroups.map((group) => {
+                      const isExpanded = expandedIpKeys[group.ipKey] ?? (group.devices.length === 1 || group.onlineCount > 0);
+                      const isIpBusy = busyIpKey === group.ip;
+                      const isEditingTag = editingIpTagKey === group.ipKey;
+                      const allBlocked = group.devices.every((d) => d.blocked);
 
                       return (
-                        <div
-                          key={v.visitorId}
-                          className={`rounded-2xl border p-4 space-y-3 ${
-                            v.blocked
+                        <section
+                          key={group.ipKey}
+                          className={`rounded-2xl border p-4 space-y-3 transition-colors ${
+                            group.isHabitual
+                              ? 'border-[#facc15]/45 bg-[#facc15]/[0.04]'
+                              : allBlocked
                               ? 'border-[#ef4444]/40 bg-[#ef4444]/[0.05]'
-                              : v.isOnline
+                              : group.onlineCount > 0
                               ? 'border-emerald-500/35 bg-emerald-500/[0.04]'
                               : 'border-neutral-800 bg-[#101622]'
                           }`}
                         >
+                          {/* Grouped IP Header */}
                           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                             <div className="space-y-2 min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                {v.isOnline ? (
-                                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-[10px] font-bold text-[#10b981]">
+                                {group.onlineCount > 0 ? (
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-[11px] font-bold text-[#10b981]">
                                     <span className="h-1.5 w-1.5 rounded-full bg-[#10b981] animate-pulse" />
-                                    <span>En ligne</span>
+                                    <span>{group.onlineCount} en ligne</span>
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#07090e] border border-neutral-800 text-[10px] font-semibold text-neutral-400">
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#07090e] border border-neutral-800 text-[11px] font-semibold text-neutral-400">
                                     <WifiOff className="h-3 w-3" />
                                     <span>Hors ligne</span>
                                   </span>
                                 )}
 
-                                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
-                                  <DeviceIcon className="h-3.5 w-3.5 text-[#facc15]" />
-                                  <span>{v.os} · {v.browser}</span>
+                                <span className="font-mono text-sm font-bold text-sky-300 bg-[#07090e] px-2.5 py-1 rounded-lg border border-neutral-800 select-all">
+                                  {group.ip}
                                 </span>
 
-                                <span className="font-mono text-xs text-sky-300 bg-[#07090e] px-2 py-0.5 rounded border border-neutral-800 select-all">
-                                  IP : {v.ip || 'IP inconnue'}
+                                {group.isHabitual && (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#facc15]/15 border border-[#facc15]/45 text-[11px] font-extrabold text-[#facc15]">
+                                    <Star className="h-3 w-3 fill-[#facc15]" />
+                                    <span>IP Habituée</span>
+                                  </span>
+                                )}
+
+                                {group.label && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/35 text-[11px] font-bold text-sky-200">
+                                    <Tag className="h-3 w-3" />
+                                    <span>{group.label}</span>
+                                  </span>
+                                )}
+
+                                <span className="px-2 py-0.5 rounded-md bg-[#07090e] border border-neutral-800 text-[11px] font-mono text-neutral-300">
+                                  {group.devices.length} appareil{group.devices.length > 1 ? 's' : ''} ·{' '}
+                                  <strong className="text-white">{group.totalConnections}</strong> conn.
                                 </span>
 
-                                {(linkedAccount || v.googleEmail || v.googleDisplayName) && (
+                                {group.containsSelf && (
+                                  <span className="px-2 py-0.5 rounded-md bg-[#facc15]/15 border border-[#facc15]/35 text-[#facc15] text-[10px] font-bold">
+                                    Votre IP
+                                  </span>
+                                )}
+
+                                {group.blockedCount > 0 && (
+                                  <span className="px-2 py-0.5 rounded-md bg-[#ef4444]/20 border border-[#ef4444]/40 text-[#ef4444] text-[10px] font-bold">
+                                    {group.blockedCount} bloqué(s)
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Linked Google Accounts + Latest Seen */}
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] text-neutral-400">
+                                <span className="inline-flex items-center gap-1 font-mono">
+                                  <Clock className="h-3 w-3" />
+                                  <span>Dernière activité : {formatJsonBinTimestamp(group.latestSeen)}</span>
+                                </span>
+                                {group.linkedAccounts.map((acc) => (
                                   <button
+                                    key={acc.uid}
                                     type="button"
-                                    onClick={() => {
-                                      if (linkedAccount) setManagingGoogleUid(linkedAccount.uid);
-                                    }}
+                                    onClick={() => setManagingGoogleUid(acc.uid)}
                                     className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.06] hover:bg-white/[0.1] border border-white/15 text-[11px] font-semibold text-white transition-colors"
                                   >
                                     <UserAvatar
-                                      photoUrl={
-                                        linkedAccount
-                                          ? resolveEffectiveAccountAvatar(linkedAccount)
-                                          : v.googlePhotoUrl
-                                      }
-                                      name={
-                                        linkedAccount
-                                          ? resolveEffectiveAccountName(linkedAccount)
-                                          : v.googleDisplayName || v.googleEmail
-                                      }
+                                      photoUrl={resolveEffectiveAccountAvatar(acc)}
+                                      name={resolveEffectiveAccountName(acc)}
                                       size="xs"
                                       rounded="full"
                                       className="!h-4 !w-4"
                                     />
-                                    <span>
-                                      {linkedAccount
-                                        ? resolveEffectiveAccountName(linkedAccount)
-                                        : v.googleDisplayName || v.googleEmail}
-                                    </span>
-                                    {linkedAccount?.customTag && (
-                                      <span className="px-1.5 py-0.2 rounded bg-[#facc15]/15 text-[#facc15] text-[9px] font-bold uppercase">
-                                        {linkedAccount.customTag}
-                                      </span>
-                                    )}
+                                    <span>{resolveEffectiveAccountName(acc)}</span>
                                   </button>
-                                )}
-
-                                {isSelf && (
-                                  <span className="px-2 py-0.5 rounded-md bg-[#facc15]/15 border border-[#facc15]/35 text-[#facc15] text-[10px] font-bold">
-                                    Votre appareil
-                                  </span>
-                                )}
-
-                                {v.isAdminActive && (
-                                  <span className="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/35 text-sky-300 text-[10px] font-bold">
-                                    Admin
-                                  </span>
-                                )}
-
-                                {v.blocked && (
-                                  <span className="px-2 py-0.5 rounded-md bg-[#ef4444]/20 border border-[#ef4444]/40 text-[#ef4444] text-[10px] font-bold">
-                                    Bloqué {v.blockedByIp ? '(ID + IP)' : ''}
-                                  </span>
-                                )}
+                                ))}
                               </div>
+                            </div>
 
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-neutral-400 font-mono">
-                                <span className="inline-flex items-center gap-1.5 text-neutral-300">
-                                  <span>ID :</span>
-                                  <code className="select-all text-[#facc15] bg-[#07090e] px-1.5 py-0.5 rounded border border-neutral-800 break-all">
-                                    {v.visitorId}
-                                  </code>
+                            {/* Group Actions: Habitual Star + Custom Label + IP Block + Expand */}
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                              {group.ip !== 'Inconnue' && (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={isIpBusy}
+                                    onClick={() =>
+                                      handleToggleHabitualIp(group.ip, group.isHabitual, group.label)
+                                    }
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors disabled:opacity-45 min-h-[36px] ${
+                                      group.isHabitual
+                                        ? 'border-[#facc15]/50 bg-[#facc15]/20 text-[#facc15] hover:bg-[#facc15]/30'
+                                        : 'border-neutral-700 bg-[#07090e] text-neutral-300 hover:border-[#facc15]/40 hover:text-[#facc15]'
+                                    }`}
+                                    title="Classer cette IP comme habituée (affichée en priorité en haut)"
+                                  >
+                                    <Star
+                                      className={`h-3.5 w-3.5 ${group.isHabitual ? 'fill-[#facc15]' : ''}`}
+                                    />
+                                    <span>{group.isHabitual ? 'Habituée' : 'Classer habituée'}</span>
+                                  </button>
+
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      navigator?.clipboard?.writeText(v.visitorId).catch(() => {});
-                                      setCopiedVisitorId(v.visitorId);
-                                      window.setTimeout(() => setCopiedVisitorId(null), 1500);
+                                      setIpTagLabelDraft((prev) => ({
+                                        ...prev,
+                                        [group.ip]: group.label || '',
+                                      }));
+                                      setEditingIpTagKey(isEditingTag ? null : group.ipKey);
                                     }}
-                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-neutral-800 bg-[#07090e] hover:bg-neutral-800 text-[10px] text-neutral-300 hover:text-white"
-                                    title="Copier l'ID complet"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-neutral-700 bg-[#07090e] hover:border-sky-400/50 text-xs font-semibold text-neutral-300 hover:text-sky-300 min-h-[36px]"
+                                    title="Nommer cette adresse IP (ex: Domicile, 4G, Bureau)"
                                   >
-                                    {copiedVisitorId === v.visitorId ? (
-                                      <Check className="h-3 w-3 text-[#10b981]" />
-                                    ) : (
-                                      <Copy className="h-3 w-3" />
-                                    )}
+                                    <Tag className="h-3.5 w-3.5" />
+                                    <span>{group.label ? 'Renommer' : 'Nommer'}</span>
                                   </button>
-                                </span>
-                                {v.screen && <span>Écran: {v.screen}</span>}
-                                <span>Onglet: {v.currentTab || 'dashboard'}</span>
-                                <span>Connexions: {v.connectionCount}</span>
-                                <span className="inline-flex items-center gap-1">
-                                  <Clock className="h-3 w-3" />
-                                  Vu : {formatJsonBinTimestamp(v.lastSeen)}
-                                </span>
-                              </div>
 
-                              {Array.isArray(v.ipHistory) && v.ipHistory.length > 1 && (
-                                <div className="text-[11px] text-neutral-400 font-mono break-all">
-                                  Historique IP : {v.ipHistory.join(' · ')}
-                                </div>
-                              )}
-
-                              {v.blocked && v.blockReason && (
-                                <div className="text-[11px] text-[#ef4444]">
-                                  Motif : {v.blockReason}
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 shrink-0">
-                              {!v.blocked ? (
-                                !isSelf && (
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <input
-                                      type="text"
-                                      value={blockReasonDraft[v.visitorId] || ''}
-                                      onChange={(e) =>
-                                        setBlockReasonDraft((prev) => ({
-                                          ...prev,
-                                          [v.visitorId]: e.target.value,
-                                        }))
-                                      }
-                                      placeholder="Motif (optionnel)"
-                                      className="flex-1 sm:w-36 rounded-lg border border-neutral-800 bg-[#07090e] px-2.5 py-2 text-[11px] text-white placeholder-neutral-600 focus:border-[#facc15] focus:outline-none"
-                                    />
-                                    <label className="inline-flex items-center gap-1.5 text-[11px] text-neutral-300 cursor-pointer select-none px-2">
-                                      <input
-                                        type="checkbox"
-                                        checked={Boolean(blockIpDraft[v.visitorId])}
-                                        onChange={(e) =>
-                                          setBlockIpDraft((prev) => ({
-                                            ...prev,
-                                            [v.visitorId]: e.target.checked,
-                                          }))
-                                        }
-                                        className="h-3.5 w-3.5 accent-[#ef4444]"
-                                      />
-                                      <span>+ IP</span>
-                                    </label>
+                                  {!group.containsSelf && (
                                     <button
                                       type="button"
-                                      onClick={() => handleBlockVisitor(v)}
-                                      disabled={isBusy}
-                                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/15 hover:bg-[#ef4444]/25 text-[#ef4444] text-xs font-bold disabled:opacity-45 min-h-[36px]"
+                                      disabled={isIpBusy}
+                                      onClick={() => handleToggleBlockWholeIp(group, !allBlocked)}
+                                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors disabled:opacity-45 min-h-[36px] ${
+                                        allBlocked
+                                          ? 'border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-[#10b981]'
+                                          : 'border-[#ef4444]/40 bg-[#ef4444]/10 hover:bg-[#ef4444]/20 text-[#ef4444]'
+                                      }`}
                                     >
-                                      <Ban className="h-3.5 w-3.5" />
-                                      <span>{isBusy ? '...' : 'Bloquer'}</span>
+                                      {allBlocked ? (
+                                        <>
+                                          <CheckCircle2 className="h-3.5 w-3.5" />
+                                          <span>Débloquer IP</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Ban className="h-3.5 w-3.5" />
+                                          <span>Bloquer IP</span>
+                                        </>
+                                      )}
                                     </button>
-                                  </div>
-                                )
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => handleUnblockVisitor(v)}
-                                  disabled={isBusy}
-                                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-[#10b981] text-xs font-bold disabled:opacity-45 min-h-[36px]"
-                                >
-                                  <CheckCircle2 className="h-3.5 w-3.5" />
-                                  <span>{isBusy ? '...' : 'Débloquer'}</span>
-                                </button>
+                                  )}
+                                </>
                               )}
 
-                              {!isSelf && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteVisitor(v)}
-                                  disabled={isBusy}
-                                  title="Supprimer cet historique visiteur"
-                                  className="h-9 w-9 rounded-lg border border-neutral-800 bg-[#07090e] hover:border-[#ef4444]/40 text-neutral-400 hover:text-[#ef4444] flex items-center justify-center disabled:opacity-45 self-end sm:self-auto"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedIpKeys((prev) => ({
+                                    ...prev,
+                                    [group.ipKey]: !isExpanded,
+                                  }))
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-neutral-700 bg-[#07090e] hover:bg-neutral-800 text-xs font-semibold text-neutral-200 min-h-[36px]"
+                              >
+                                {isExpanded ? (
+                                  <>
+                                    <ChevronUp className="h-3.5 w-3.5" />
+                                    <span>Appareils ({group.devices.length})</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <ChevronDown className="h-3.5 w-3.5" />
+                                    <span>Appareils ({group.devices.length})</span>
+                                  </>
+                                )}
+                              </button>
                             </div>
                           </div>
-                        </div>
+
+                          {/* Optional Inline IP Label Editor */}
+                          {isEditingTag && (
+                            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sky-500/35 bg-[#07090e] p-2.5">
+                              <input
+                                type="text"
+                                maxLength={48}
+                                value={ipTagLabelDraft[group.ip] ?? ''}
+                                onChange={(e) =>
+                                  setIpTagLabelDraft((prev) => ({
+                                    ...prev,
+                                    [group.ip]: e.target.value,
+                                  }))
+                                }
+                                placeholder="Ex : Domicile Paris, iPhone 4G, Bureau..."
+                                className="flex-1 min-w-[180px] rounded-lg border border-neutral-800 bg-[#0b0e14] px-3 py-1.5 text-xs text-white focus:border-[#facc15] focus:outline-none"
+                              />
+                              <button
+                                type="button"
+                                disabled={isIpBusy}
+                                onClick={() => handleSaveIpLabel(group.ip, group.isHabitual)}
+                                className="px-3 py-1.5 rounded-lg bg-[#facc15] hover:bg-[#eab308] text-black text-xs font-extrabold disabled:opacity-50"
+                              >
+                                Enregistrer
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingIpTagKey(null)}
+                                className="px-2.5 py-1.5 rounded-lg border border-neutral-700 text-xs text-neutral-300 hover:text-white"
+                              >
+                                Annuler
+                              </button>
+                            </div>
+                          )}
+
+                          {/* Nested Devices under the same IP */}
+                          {isExpanded && (
+                            <div className="space-y-2 pt-2 border-t border-neutral-800/80">
+                              {group.devices.map((v) => {
+                                const isSelf = v.visitorId === currentAdminVisitorId;
+                                const isBusy = visitorActionBusyId === v.visitorId;
+                                const linkedAccount =
+                                  (v.googleUid ? googleAccountsByUid.get(v.googleUid) : undefined) ||
+                                  (v.googleEmail
+                                    ? googleAccountsByEmail.get(v.googleEmail.toLowerCase())
+                                    : undefined);
+                                const DeviceIcon =
+                                  v.deviceType === 'mobile'
+                                    ? Smartphone
+                                    : v.deviceType === 'tablet'
+                                    ? Tablet
+                                    : Monitor;
+
+                                return (
+                                  <div
+                                    key={v.visitorId}
+                                    className={`rounded-xl border p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${
+                                      v.blocked
+                                        ? 'border-[#ef4444]/40 bg-[#ef4444]/[0.06]'
+                                        : v.isOnline
+                                        ? 'border-emerald-500/30 bg-[#07090e]'
+                                        : 'border-neutral-800/80 bg-[#07090e]/80'
+                                    }`}
+                                  >
+                                    <div className="space-y-1.5 min-w-0">
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        {v.isOnline ? (
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-[10px] font-bold text-[#10b981]">
+                                            <span className="h-1.5 w-1.5 rounded-full bg-[#10b981] animate-pulse" />
+                                            <span>En ligne</span>
+                                          </span>
+                                        ) : (
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-semibold text-neutral-400">
+                                            <WifiOff className="h-3 w-3" />
+                                            <span>Hors ligne</span>
+                                          </span>
+                                        )}
+
+                                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
+                                          <DeviceIcon className="h-3.5 w-3.5 text-[#facc15]" />
+                                          <span>
+                                            {v.os} · {v.browser}
+                                          </span>
+                                        </span>
+
+                                        {(linkedAccount || v.googleEmail || v.googleDisplayName) && (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              if (linkedAccount) setManagingGoogleUid(linkedAccount.uid);
+                                            }}
+                                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.06] hover:bg-white/[0.1] border border-white/15 text-[11px] font-semibold text-white transition-colors"
+                                          >
+                                            <UserAvatar
+                                              photoUrl={
+                                                linkedAccount
+                                                  ? resolveEffectiveAccountAvatar(linkedAccount)
+                                                  : v.googlePhotoUrl
+                                              }
+                                              name={
+                                                linkedAccount
+                                                  ? resolveEffectiveAccountName(linkedAccount)
+                                                  : v.googleDisplayName || v.googleEmail
+                                              }
+                                              size="xs"
+                                              rounded="full"
+                                              className="!h-4 !w-4"
+                                            />
+                                            <span>
+                                              {linkedAccount
+                                                ? resolveEffectiveAccountName(linkedAccount)
+                                                : v.googleDisplayName || v.googleEmail}
+                                            </span>
+                                          </button>
+                                        )}
+
+                                        {isSelf && (
+                                          <span className="px-2 py-0.5 rounded-md bg-[#facc15]/15 border border-[#facc15]/35 text-[#facc15] text-[10px] font-bold">
+                                            Votre appareil
+                                          </span>
+                                        )}
+
+                                        {v.isAdminActive && (
+                                          <span className="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/35 text-sky-300 text-[10px] font-bold">
+                                            Admin
+                                          </span>
+                                        )}
+
+                                        {v.blocked && (
+                                          <span className="px-2 py-0.5 rounded-md bg-[#ef4444]/20 border border-[#ef4444]/40 text-[#ef4444] text-[10px] font-bold">
+                                            Bloqué {v.blockedByIp ? '(ID + IP)' : ''}
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-neutral-400 font-mono">
+                                        <span className="inline-flex items-center gap-1.5 text-neutral-300">
+                                          <span>ID :</span>
+                                          <code className="select-all text-[#facc15] bg-[#0b0e14] px-1.5 py-0.5 rounded border border-neutral-800 break-all">
+                                            {v.visitorId}
+                                          </code>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              navigator?.clipboard?.writeText(v.visitorId).catch(() => {});
+                                              setCopiedVisitorId(v.visitorId);
+                                              window.setTimeout(() => setCopiedVisitorId(null), 1500);
+                                            }}
+                                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-neutral-800 bg-[#0b0e14] hover:bg-neutral-800 text-[10px] text-neutral-300 hover:text-white"
+                                            title="Copier l'ID complet"
+                                          >
+                                            {copiedVisitorId === v.visitorId ? (
+                                              <Check className="h-3 w-3 text-[#10b981]" />
+                                            ) : (
+                                              <Copy className="h-3 w-3" />
+                                            )}
+                                          </button>
+                                        </span>
+                                        {v.screen && <span>Écran: {v.screen}</span>}
+                                        <span>Onglet: {v.currentTab || 'dashboard'}</span>
+                                        <span>Connexions: {v.connectionCount}</span>
+                                        <span className="inline-flex items-center gap-1">
+                                          <Clock className="h-3 w-3" />
+                                          Vu : {formatJsonBinTimestamp(v.lastSeen)}
+                                        </span>
+                                      </div>
+
+                                      {Array.isArray(v.ipHistory) && v.ipHistory.length > 1 && (
+                                        <div className="text-[11px] text-neutral-400 font-mono break-all">
+                                          Historique IP : {v.ipHistory.join(' · ')}
+                                        </div>
+                                      )}
+
+                                      {v.blocked && v.blockReason && (
+                                        <div className="text-[11px] text-[#ef4444]">
+                                          Motif : {v.blockReason}
+                                        </div>
+                                      )}
+                                    </div>
+
+                                    <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 shrink-0">
+                                      {!v.blocked ? (
+                                        !isSelf && (
+                                          <div className="flex flex-wrap items-center gap-2">
+                                            <input
+                                              type="text"
+                                              value={blockReasonDraft[v.visitorId] || ''}
+                                              onChange={(e) =>
+                                                setBlockReasonDraft((prev) => ({
+                                                  ...prev,
+                                                  [v.visitorId]: e.target.value,
+                                                }))
+                                              }
+                                              placeholder="Motif (optionnel)"
+                                              className="flex-1 sm:w-32 rounded-lg border border-neutral-800 bg-[#0b0e14] px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-600 focus:border-[#facc15] focus:outline-none"
+                                            />
+                                            <label className="inline-flex items-center gap-1 text-[11px] text-neutral-300 cursor-pointer select-none px-1.5">
+                                              <input
+                                                type="checkbox"
+                                                checked={Boolean(blockIpDraft[v.visitorId])}
+                                                onChange={(e) =>
+                                                  setBlockIpDraft((prev) => ({
+                                                    ...prev,
+                                                    [v.visitorId]: e.target.checked,
+                                                  }))
+                                                }
+                                                className="h-3.5 w-3.5 accent-[#ef4444]"
+                                              />
+                                              <span>+ IP</span>
+                                            </label>
+                                            <button
+                                              type="button"
+                                              onClick={() => handleBlockVisitor(v)}
+                                              disabled={isBusy}
+                                              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/15 hover:bg-[#ef4444]/25 text-[#ef4444] text-xs font-bold disabled:opacity-45 min-h-[34px]"
+                                            >
+                                              <Ban className="h-3.5 w-3.5" />
+                                              <span>{isBusy ? '...' : 'Bloquer'}</span>
+                                            </button>
+                                          </div>
+                                        )
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleUnblockVisitor(v)}
+                                          disabled={isBusy}
+                                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-[#10b981] text-xs font-bold disabled:opacity-45 min-h-[34px]"
+                                        >
+                                          <CheckCircle2 className="h-3.5 w-3.5" />
+                                          <span>{isBusy ? '...' : 'Débloquer'}</span>
+                                        </button>
+                                      )}
+
+                                      {!isSelf && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteVisitor(v)}
+                                          disabled={isBusy}
+                                          title="Supprimer cet historique visiteur"
+                                          className="h-8 w-8 rounded-lg border border-neutral-800 bg-[#0b0e14] hover:border-[#ef4444]/40 text-neutral-400 hover:text-[#ef4444] flex items-center justify-center disabled:opacity-45 self-end sm:self-auto"
+                                        >
+                                          <Trash2 className="h-3.5 w-3.5" />
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </section>
                       );
                     })}
                   </div>

@@ -62,6 +62,7 @@ interface GlobalContextMenuProps {
   onOpenSecurityModal: (title?: string, onGranted?: () => void) => void;
   onLockAdmin: () => void;
   onNotify: (message: string, type?: 'success' | 'warning' | 'info', title?: string) => void;
+  enabled?: boolean;
 }
 
 const PAGE_LABELS: Record<NavTab, string> = {
@@ -115,6 +116,7 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
   onOpenSecurityModal,
   onLockAdmin,
   onNotify,
+  enabled = true,
 }) => {
   const [menu, setMenu] = useState<ContextMenuState | null>(null);
   const [menuPos, setMenuPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
@@ -122,6 +124,10 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!enabled) {
+      setMenu(null);
+      return;
+    }
     const handleContextMenu = (e: MouseEvent) => {
       // Allow native browser menu with Shift key or if an inner component (e.g. Sidebar) handled it
       if (e.shiftKey || e.defaultPrevented) return;
@@ -187,7 +193,7 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
 
     document.addEventListener('contextmenu', handleContextMenu);
     return () => document.removeEventListener('contextmenu', handleContextMenu);
-  }, []);
+  }, [enabled]);
 
   useLayoutEffect(() => {
     if (!menu) return;
@@ -228,7 +234,7 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
     };
   }, [menu]);
 
-  if (!menu) return null;
+  if (!enabled || !menu) return null;
 
   const canSync = !isIframe && !isSpectator && !isReadOnlyViewer;
   const canAccessAdminTabs = !isIframe && !isSpectator && !isReadOnlyViewer && hasAdminAccess;

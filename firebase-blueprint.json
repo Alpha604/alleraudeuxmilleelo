@@ -83,6 +83,10 @@
           "description": "JSON-serialized site and chart custom hex color preferences.",
           "maxLength": 1200
         },
+        "enableContextMenu": {
+          "type": "boolean",
+          "description": "Whether right-click custom context menus are enabled on PC."
+        },
         "bestRating": {
           "type": "number",
           "description": "Latest best Elo across tracked cadences."
@@ -537,6 +541,7 @@
         "firstSeen": { "type": "number" },
         "lastSeen": { "type": "number" },
         "connectionCount": { "type": "number" },
+        "isOnline": { "type": "boolean" },
         "blocked": { "type": "boolean" },
         "blockedByIp": { "type": "boolean" },
         "blockedAt": { "type": "number" },
@@ -734,6 +739,17 @@
           "type": "string",
           "maxLength": 120
         },
+        "isOnline": { "type": "boolean" },
+        "chatVerified": { "type": "boolean" },
+        "chatVerificationStatus": {
+          "type": "string",
+          "enum": ["none", "pending", "approved", "rejected"]
+        },
+        "chatVerificationNote": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "chatVerificationRequestedAt": { "type": "number" },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -829,6 +845,14 @@
         "accountCreationPauseReason": {
           "type": "string",
           "maxLength": 240
+        },
+        "bannedWordsMode": {
+          "type": "string",
+          "enum": ["block", "warn", "none"]
+        },
+        "bannedWords": {
+          "type": "array",
+          "description": "Forbidden words and abbreviations list for WhatsNews moderation."
         },
         "updatedAtMs": { "type": "number" },
         "updatedBy": {
@@ -1221,6 +1245,132 @@
         "createdAtMs",
         "createdAt"
       ]
+    },
+    "ChatGroup": {
+      "title": "ChatGroup",
+      "description": "WhatsNews group or community channel managed by Admin.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["group", "community"] },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 300 },
+        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "communityId": { "type": "string", "maxLength": 80 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "isPublic": { "type": "boolean" },
+        "allowMemberMessages": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "lastMessageText": { "type": "string", "maxLength": 220 },
+        "lastMessageAt": { "type": "number" },
+        "lastSenderName": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": [
+        "groupId",
+        "kind",
+        "name",
+        "description",
+        "avatarUrl",
+        "communityId",
+        "createdByUid",
+        "createdByName",
+        "isPublic",
+        "allowMemberMessages",
+        "memberUids",
+        "lastMessageText",
+        "lastMessageAt",
+        "lastSenderName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatGroupMessage": {
+      "title": "ChatGroupMessage",
+      "description": "Message inside a WhatsNews group or community.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "senderPhotoUrl": { "type": "string", "maxLength": 500 },
+        "senderRole": { "type": "string", "enum": ["admin", "user"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "number" },
+        "deleted": { "type": "boolean" },
+        "replyToId": { "type": "string", "maxLength": 80 },
+        "replyToPreview": { "type": "string", "maxLength": 240 },
+        "replyToSenderName": { "type": "string", "maxLength": 80 },
+        "reactions": { "type": "object" }
+      },
+      "required": [
+        "messageId",
+        "groupId",
+        "senderUid",
+        "senderName",
+        "senderPhotoUrl",
+        "senderRole",
+        "text",
+        "createdAt",
+        "deleted"
+      ]
+    },
+    "ModerationAlert": {
+      "title": "ModerationAlert",
+      "description": "Real-time WhatsNews banned-word or abbreviation moderation alert for Admin.",
+      "type": "object",
+      "properties": {
+        "alertId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "threadType": { "type": "string", "enum": ["dm", "group"] },
+        "threadId": { "type": "string", "maxLength": 128 },
+        "threadName": { "type": "string", "maxLength": 100 },
+        "messagePreview": { "type": "string", "maxLength": 220 },
+        "matchedWords": { "type": "array" },
+        "actionTaken": { "type": "string", "enum": ["blocked", "flagged"] },
+        "modeAtTime": { "type": "string", "enum": ["block", "warn"] },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "number" },
+        "resolvedAt": { "type": "number" },
+        "resolvedBy": { "type": "string", "maxLength": 80 }
+      },
+      "required": [
+        "alertId",
+        "uid",
+        "email",
+        "displayName",
+        "photoUrl",
+        "threadType",
+        "threadId",
+        "threadName",
+        "messagePreview",
+        "matchedWords",
+        "actionTaken",
+        "modeAtTime",
+        "status",
+        "createdAt"
+      ]
+    },
+    "TrustedIpTag": {
+      "title": "TrustedIpTag",
+      "description": "Admin-assigned habitual IP classification and optional label.",
+      "type": "object",
+      "properties": {
+        "ipHash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "ip": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "isHabitual": { "type": "boolean" },
+        "label": { "type": "string", "maxLength": 48 },
+        "updatedAt": { "type": "number" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ipHash", "ip", "isHabitual", "label", "updatedAt", "updatedByUid", "createdAt"]
     }
   },
   "firestore": {
@@ -1252,6 +1402,10 @@
       "schema": { "$ref": "#/entities/BlockedIpHash" },
       "description": "Privacy-preserving SHA-256 hashed IP blocklist for cross-device enforcement."
     },
+    "/trustedIpTags/{ipHash}": {
+      "schema": { "$ref": "#/entities/TrustedIpTag" },
+      "description": "Admin classification of habitual IPs with custom labels."
+    },
     "/googleAccounts/{accountId}": {
       "schema": { "$ref": "#/entities/GoogleAccount" },
       "description": "PII-isolated Google Account registry with connection telemetry, admin personalization, and moderation state."
@@ -1262,7 +1416,7 @@
     },
     "/platformConfig/{configId}": {
       "schema": { "$ref": "#/entities/PlatformConfig" },
-      "description": "Global admin toggle controlling personal account creation and onboarding for new Google users."
+      "description": "Global admin toggle controlling personal account creation and WhatsNews moderation."
     },
     "/personalAccounts/{userId}": {
       "schema": { "$ref": "#/entities/PersonalEloAccount" },
@@ -1283,6 +1437,18 @@
     "/conversations/{userId}/messages/{messageId}": {
       "schema": { "$ref": "#/entities/ChatMessage" },
       "description": "Messages belonging to the direct conversation between userId and Admin."
+    },
+    "/chatGroups/{groupId}": {
+      "schema": { "$ref": "#/entities/ChatGroup" },
+      "description": "WhatsNews group and community rooms."
+    },
+    "/chatGroups/{groupId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatGroupMessage" },
+      "description": "Messages belonging to a WhatsNews group or community."
+    },
+    "/moderationAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/ModerationAlert" },
+      "description": "WhatsNews banned-word and abbreviation alerts visible to Admin."
     }
   }
 }

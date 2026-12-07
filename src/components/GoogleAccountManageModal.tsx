@@ -720,6 +720,120 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
                   )}
                 </div>
 
+                {/* WhatsNews Chat Verification Switch */}
+                <div className="rounded-2xl border border-neutral-800 bg-[#101622] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <MessageSquare
+                        className={`h-4 w-4 ${
+                          isOwnerAccount || account.chatVerified
+                            ? 'text-[#10b981]'
+                            : account.chatVerificationStatus === 'pending'
+                            ? 'text-amber-400'
+                            : account.chatVerificationStatus === 'rejected'
+                            ? 'text-[#ef4444]'
+                            : 'text-neutral-400'
+                        }`}
+                      />
+                      <span className="text-sm font-bold text-white">
+                        Accès Messagerie WhatsNews (Vérifié)
+                      </span>
+                      {!isOwnerAccount && account.chatVerificationStatus === 'pending' && !account.chatVerified && (
+                        <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[10px] font-bold">
+                          Demande en attente
+                        </span>
+                      )}
+                      {!isOwnerAccount && account.chatVerificationStatus === 'rejected' && !account.chatVerified && (
+                        <span className="px-2 py-0.5 rounded-md bg-[#ef4444]/15 border border-[#ef4444]/40 text-[#ef4444] text-[10px] font-bold">
+                          Refusé
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-neutral-400 leading-relaxed">
+                      Autorise cet utilisateur à envoyer des messages privés, rejoindre des groupes et participer aux communautés sur WhatsNews.
+                    </p>
+                    {!isOwnerAccount && account.chatVerificationNote && (
+                      <p className="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5 mt-1">
+                        Message de demande : « {account.chatVerificationNote} »
+                      </p>
+                    )}
+                  </div>
+
+                  {isOwnerAccount ? (
+                    <span className="px-3 py-1.5 rounded-xl bg-[#facc15]/15 border border-[#facc15]/40 text-[#facc15] text-xs font-bold shrink-0">
+                      Toujours vérifié (Admin)
+                    </span>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {!account.chatVerified && (
+                        <button
+                          type="button"
+                          disabled={busyAction === 'toggle_chat_verify'}
+                          onClick={() =>
+                            runMetaPatch(
+                              'toggle_chat_verify',
+                              {
+                                chatVerified: true,
+                                chatVerificationStatus: 'approved',
+                              },
+                              `${effectiveName} est maintenant vérifié sur WhatsNews.`,
+                              'success'
+                            )
+                          }
+                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-black text-xs font-extrabold transition-colors min-h-[42px] disabled:opacity-50"
+                        >
+                          <CheckCircle2 className="h-4 w-4" />
+                          <span>Approuver WhatsNews</span>
+                        </button>
+                      )}
+
+                      {account.chatVerified ? (
+                        <button
+                          type="button"
+                          disabled={busyAction === 'toggle_chat_verify'}
+                          onClick={() =>
+                            runMetaPatch(
+                              'toggle_chat_verify',
+                              {
+                                chatVerified: false,
+                                chatVerificationStatus: 'rejected',
+                              },
+                              `Accès WhatsNews retiré pour ${effectiveName}.`,
+                              'info'
+                            )
+                          }
+                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/45 text-[#10b981] hover:bg-red-500/15 hover:border-red-500/40 hover:text-red-300 text-xs font-bold transition-colors min-h-[42px] disabled:opacity-50"
+                        >
+                          <ShieldCheck className="h-4 w-4" />
+                          <span>Chat vérifié (Retirer)</span>
+                        </button>
+                      ) : (
+                        account.chatVerificationStatus !== 'rejected' && (
+                          <button
+                            type="button"
+                            disabled={busyAction === 'toggle_chat_verify'}
+                            onClick={() =>
+                              runMetaPatch(
+                                'toggle_chat_verify',
+                                {
+                                  chatVerified: false,
+                                  chatVerificationStatus: 'rejected',
+                                },
+                                `Demande WhatsNews refusée pour ${effectiveName}.`,
+                                'warning'
+                              )
+                            }
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-[#ef4444]/40 bg-[#ef4444]/10 hover:bg-[#ef4444]/20 text-[#ef4444] text-xs font-bold transition-colors min-h-[42px] disabled:opacity-50"
+                          >
+                            <Ban className="h-3.5 w-3.5" />
+                            <span>Refuser</span>
+                          </button>
+                        )
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 {/* Form: Pseudo, PDP, Locks, Badge */}
                 <form onSubmit={handleSavePersonalization} className="space-y-5 text-xs">
                   {/* Pseudo + Lock */}

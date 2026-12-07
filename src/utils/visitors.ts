@@ -18,10 +18,13 @@ import {
 import {
   auth,
   db,
+  handleFirestoreError,
   isAuthorizedOwnerUser,
+  OperationType,
   sha256Hex,
   waitForFirebaseAuthReady,
 } from '../firebase';
+import { TrustedIpTagRecord } from '../types/chess';
 import { safeApiFetch } from './backendApi';
 import { detectDeviceCategory, DeviceCategory } from './siteActivity';
 import {
@@ -244,7 +247,7 @@ function mapFirestoreVisitorDoc(id: string, data: Record<string, any>): VisitorR
     firstSeen,
     lastSeen,
     connectionCount: typeof data.connectionCount === 'number' ? data.connectionCount : 1,
-    isOnline: now - lastSeen <= ONLINE_TTL_MS,
+    isOnline: data.isOnline !== false && now - lastSeen <= ONLINE_TTL_MS,
     blocked: Boolean(data.blocked),
     blockedByIp: Boolean(data.blockedByIp),
     blockedAt: blockedAtVal,
@@ -289,7 +292,9 @@ export function mergeVisitorLists(
       firstSeen: Math.min(ev.firstSeen || newest.firstSeen, fv.firstSeen || newest.firstSeen),
       lastSeen: Math.max(ev.lastSeen, fv.lastSeen),
       connectionCount: Math.max(ev.connectionCount || 1, fv.connectionCount || 1),
-      isOnline: Math.max(ev.lastSeen, fv.lastSeen) >= Date.now() - ONLINE_TTL_MS,
+      isOnline:
+        Boolean(newest.isOnline) &&
+        Math.max(ev.lastSeen, fv.lastSeen) >= Date.now() - ONLINE_TTL_MS,
       blocked: Boolean(ev.blocked || fv.blocked),
       blockedByIp: Boolean(ev.blockedByIp || fv.blockedByIp),
       blockedAt: fv.blockedAt ?? ev.blockedAt ?? null,
@@ -363,6 +368,7 @@ async function syncVisitorPresenceToFirestore(params: {
         firstSeen: now,
         lastSeen: now,
         connectionCount: 1,
+        isOnline: true,
         blocked: false,
         blockedByIp: false,
         blockedAt: 0,
@@ -406,6 +412,7 @@ async function syncVisitorPresenceToFirestore(params: {
         isAdminActive: isFirestoreAdmin,
         lastSeen: now,
         connectionCount: Math.min(1000000, prevCount + (returnedAfterOffline ? 1 : 0)),
+        isOnline: true,
         sourceOrigin,
         updatedAt: serverTimestamp(),
       });
@@ -936,6 +943,174 @@ export async function unblockIpAddressDirect(params: {
     return { success: true };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Erreur lors du déblocage IP.' };
+  }
+}
+
+export async function markVisitorOffline(
+  visitorIdOverride?: string,
+  awaitFirestore = false
+): Promise<void> {
+  const visitorId = (visitorIdOverride || getOrCreateVisitorId()).trim();
+  if (!VALID_VISITOR_DOC_RE.test(visitorId)) return;
+
+  try {
+    const payload = JSON.stringify({ visitorId });
+    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+      navigator.sendBeacon(
+        '/api/visitors/offline',
+        new Blob([payload], { type: 'application/json' })
+      );
+    } else if (typeof fetch === 'function') {
+      fetch('/api/visitors/offline', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        keepalive: true,
+      }).catch(() => {});
+    }
+  } catch {}
+
+  try {
+    const p = updateDoc(doc(db, 'visitors', visitorId), {
+      isOnline: false,
+      lastSeen: Date.now(),
+      updatedAt: serverTimestamp(),
+    }).catch(() => {});
+    if (awaitFirestore) {
+      await p;
+    }
+  } catch {}
+}
+
+export async function ipToDocKey(ip: string): Promise<string> {
+  return sha256Hex((ip || '').trim());
+}
+
+export function subscribeTrustedIpTagsFirestore(params: {
+  onUpdate: (tagsByIpHash: Record<string, TrustedIpTagRecord>) => void;
+  onError?: (err: Error) => void;
+}): () => void {
+  let active = true;
+  let unsub: Unsubscribe | null = null;
+
+  waitForFirebaseAuthReady().then(async () => {
+    if (!active) return;
+    const isOwner = await isAuthorizedOwnerUser(auth.currentUser);
+    if (!isOwner || !active) return;
+
+    try {
+      unsub = onSnapshot(
+        collection(db, 'trustedIpTags'),
+        (snap) => {
+          if (!active) return;
+          const map: Record<string, TrustedIpTagRecord> = {};
+          snap.forEach((docSnap) => {
+            const d = docSnap.data() || {};
+            const ipHash = typeof d.ipHash === 'string' && d.ipHash ? d.ipHash : docSnap.id;
+            map[ipHash] = {
+              ipHash,
+              ip: typeof d.ip === 'string' ? d.ip : '',
+              isHabitual: Boolean(d.isHabitual),
+              label: typeof d.label === 'string' ? d.label : '',
+              updatedAt: typeof d.updatedAt === 'number' ? d.updatedAt : Date.now(),
+              updatedByUid: typeof d.updatedByUid === 'string' ? d.updatedByUid : undefined,
+            };
+          });
+          params.onUpdate(map);
+        },
+        (error) => {
+          if (active && params.onError) {
+            params.onError(error);
+          } else {
+            try {
+              handleFirestoreError(error, OperationType.LIST, 'trustedIpTags');
+            } catch {}
+          }
+        }
+      );
+    } catch (err: any) {
+      if (active && params.onError) {
+        params.onError(err instanceof Error ? err : new Error(String(err)));
+      }
+    }
+  });
+
+  return () => {
+    active = false;
+    if (unsub) unsub();
+  };
+}
+
+export async function saveTrustedIpTag(params: {
+  ip: string;
+  isHabitual: boolean;
+  label?: string;
+}): Promise<{ success: boolean; error?: string }> {
+  const cleanIp = (params.ip || '').trim().slice(0, 64);
+  if (!cleanIp || cleanIp === 'Inconnue') {
+    return { success: false, error: 'Adresse IP invalide.' };
+  }
+  const cleanLabel = (params.label || '').trim().slice(0, 48);
+
+  try {
+    await waitForFirebaseAuthReady();
+    const isOwner = await isAuthorizedOwnerUser(auth.currentUser);
+    if (!isOwner || !auth.currentUser) {
+      return { success: false, error: 'Authentification Google Propriétaire requise.' };
+    }
+
+    const ipHash = await ipToDocKey(cleanIp);
+    const ref = doc(db, 'trustedIpTags', ipHash);
+
+    if (!params.isHabitual && !cleanLabel) {
+      await deleteDoc(ref).catch(() => {});
+      return { success: true };
+    }
+
+    const existingSnap = await getDoc(ref);
+    const createdAtValue =
+      existingSnap.exists() && existingSnap.data()?.createdAt
+        ? existingSnap.data()!.createdAt
+        : serverTimestamp();
+
+    await setDoc(ref, {
+      ipHash,
+      ip: cleanIp,
+      isHabitual: Boolean(params.isHabitual),
+      label: cleanLabel,
+      updatedAt: Date.now(),
+      updatedByUid: auth.currentUser.uid,
+      createdAt: createdAtValue,
+    });
+
+    return { success: true };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err?.message || 'Erreur lors de l’enregistrement du tag IP.',
+    };
+  }
+}
+
+export async function deleteTrustedIpTag(
+  ip: string
+): Promise<{ success: boolean; error?: string }> {
+  const cleanIp = (ip || '').trim();
+  if (!cleanIp) return { success: false, error: 'Adresse IP manquante.' };
+  try {
+    await waitForFirebaseAuthReady();
+    const isOwner = await isAuthorizedOwnerUser(auth.currentUser);
+    if (!isOwner) {
+      return { success: false, error: 'Authentification Google Propriétaire requise.' };
+    }
+    const ipHash = await ipToDocKey(cleanIp);
+    await deleteDoc(doc(db, 'trustedIpTags', ipHash));
+    return { success: true };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err?.message || 'Erreur lors de la suppression du tag IP.',
+    };
   }
 }
 

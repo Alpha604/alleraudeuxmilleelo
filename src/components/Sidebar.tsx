@@ -92,6 +92,7 @@ interface SidebarProps {
   dockConfig?: SidebarDockConfig;
   onChangeDockConfig?: (next: SidebarDockConfig) => void;
   unreadMessagesCount?: number;
+  enableContextMenu?: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -126,6 +127,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   dockConfig = { mode: 'left', x: 10, y: 10 },
   onChangeDockConfig,
   unreadMessagesCount = 0,
+  enableContextMenu = true,
 }) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [isCustomizing, setIsCustomizing] = useState(false);
@@ -265,7 +267,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return () => document.removeEventListener('keydown', handleEsc);
   }, [isCustomizing]);
 
+  useEffect(() => {
+    if (!enableContextMenu) {
+      setContextMenu(null);
+    }
+  }, [enableContextMenu]);
+
   const handleOpenContextMenu = (e: React.MouseEvent<HTMLElement>) => {
+    if (!enableContextMenu) return;
     e.preventDefault();
     e.stopPropagation();
     const menuWidth = 238;
