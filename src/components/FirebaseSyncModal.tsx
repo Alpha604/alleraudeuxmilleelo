@@ -306,14 +306,14 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
       aria-modal="true"
       aria-labelledby="firebase-sync-modal-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-stretch justify-center p-0 bg-black/85 modal-backdrop-enter"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-2xl max-h-[92vh] flex flex-col rounded-2xl border border-white/[0.08] bg-[#0e131d] text-slate-100 shadow-2xl overflow-hidden"
+        className="relative w-full h-full max-w-none max-h-none flex flex-col rounded-none border-0 bg-[#0e131d] text-slate-100 overflow-hidden modal-fullscreen-enter"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 sm:px-6 py-4 bg-[#0c1018]">
+        <div className="flex items-center justify-between border-b border-white/[0.08] px-4 sm:px-8 py-4 bg-[#0c1018] shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-400/15 border border-sky-400/35 text-sky-400 shrink-0">
               <Flame className="h-5 w-5" />
@@ -342,15 +342,16 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
               e.stopPropagation();
               onClose();
             }}
-            className="relative z-20 flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-[#080b11] text-slate-400 hover:text-white hover:border-white/20 transition-colors shrink-0"
+            className="relative z-20 flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] bg-[#080b11] text-slate-400 hover:text-white hover:border-white/20 transition-colors shrink-0 cursor-pointer"
             aria-label="Fermer la fenêtre Firebase"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-8 scrollbar-thin">
+          <div className="max-w-5xl mx-auto space-y-5">
           {/* Top 4 Live Indicators */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* 1. Connectivity */}
@@ -676,10 +677,11 @@ export const FirebaseSyncModal: React.FC<FirebaseSyncModalProps> = ({
               <div className="space-y-2.5">{filteredIssues.map(renderIssueCard)}</div>
             )}
           </div>
+          </div>
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] px-5 sm:px-6 py-3.5 bg-[#0c1018]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] px-4 sm:px-8 py-3.5 bg-[#0c1018] shrink-0">
           <div className="flex flex-wrap items-center gap-2">
             {onOpenNetworkModal && (
               <button

@@ -341,7 +341,7 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
         opacity: entered ? dragOpacityFactor : 0,
         transition: isDragging ? 'none' : 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
-      className="sm:hidden fixed inset-0 z-[125] flex items-end justify-center bg-black/80"
+      className="sm:hidden fixed inset-0 z-[125] flex items-stretch justify-center bg-black/85 p-0"
       onClick={requestAnimatedClose}
     >
       <div
@@ -358,12 +358,12 @@ export const MobileProfileSheet: React.FC<MobileProfileSheetProps> = ({
             ? 'none'
             : 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className="w-full max-h-[85vh] flex flex-col rounded-t-[30px] border-t border-x border-neutral-800 bg-[#0a0e16] shadow-2xl overflow-hidden text-left will-change-transform"
+        className="w-full h-full max-w-none max-h-none flex flex-col rounded-none border-0 bg-[#0a0e16] overflow-hidden text-left will-change-transform"
       >
         {/* Top Handle & Header Banner (Swipe down to close) */}
         <div
           onPointerDown={(e) => handleSheetPointerDown(e, true)}
-          className="relative touch-none select-none cursor-grab active:cursor-grabbing overflow-hidden border-b border-white/[0.08]"
+          className="relative touch-none select-none cursor-grab active:cursor-grabbing overflow-hidden border-b border-white/[0.08] shrink-0"
         >
           <div className="absolute inset-0 bg-gradient-to-br from-[#facc15]/12 via-transparent to-transparent pointer-events-none" />
 

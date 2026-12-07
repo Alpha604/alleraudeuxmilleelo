@@ -167,14 +167,14 @@ export const CreateAccountModal: React.FC<CreateAccountModalProps> = ({
       role="dialog"
       aria-modal="true"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-stretch justify-center p-0 bg-black/85 modal-backdrop-enter"
     >
       <div
-        className="relative w-full max-w-xl rounded-3xl border border-white/[0.08] bg-[#0e131d] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+        className="relative w-full h-full max-w-none max-h-none rounded-none border-0 bg-[#0e131d] overflow-hidden flex flex-col modal-fullscreen-enter"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-5 bg-[#0c1018] border-b border-white/[0.08] flex items-center justify-between">
+        <div className="px-4 sm:px-8 py-4 bg-[#0c1018] border-b border-white/[0.08] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="h-9 w-9 rounded-xl bg-sky-400/10 border border-sky-400/30 flex items-center justify-center text-sky-400">
               <UserPlus className="h-5 w-5" />
@@ -196,14 +196,14 @@ export const CreateAccountModal: React.FC<CreateAccountModalProps> = ({
               onClose();
             }}
             aria-label="Fermer"
-            className="relative z-20 h-9 w-9 rounded-xl bg-[#080b11] border border-white/[0.08] flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer"
+            className="relative z-20 h-10 w-10 rounded-xl bg-[#080b11] border border-white/[0.08] flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Step indicator */}
-        <div className="px-5 pt-3 pb-2 flex items-center justify-between text-[11px] font-bold text-slate-400 border-b border-white/[0.06] bg-[#080b11]/50">
+        <div className="px-4 sm:px-8 pt-3 pb-2.5 flex items-center justify-center gap-6 text-[11px] font-bold text-slate-400 border-b border-white/[0.06] bg-[#080b11]/50 shrink-0">
           <span className={step === 1 ? 'text-sky-400' : ''}>1. Compte & JSONBin</span>
           <span>&rarr;</span>
           <span className={step === 2 ? 'text-sky-400' : ''}>2. Paramètres & Objectif</span>
@@ -211,7 +211,8 @@ export const CreateAccountModal: React.FC<CreateAccountModalProps> = ({
           <span className={step === 3 ? 'text-emerald-400' : ''}>3. Confirmation</span>
         </div>
 
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-8 scrollbar-thin">
+          <div className="max-w-2xl mx-auto space-y-4">
           {error && (
             <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 text-xs leading-relaxed">
               {error}
@@ -503,6 +504,7 @@ export const CreateAccountModal: React.FC<CreateAccountModalProps> = ({
               </div>
             </div>
           )}
+          </div>
         </div>
       </div>
     </div>

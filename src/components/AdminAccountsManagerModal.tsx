@@ -94,15 +94,15 @@ export const AdminAccountsManagerModal: React.FC<AdminAccountsManagerModalProps>
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-stretch justify-center p-0 bg-black/85 modal-backdrop-enter"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl rounded-3xl border border-white/[0.08] bg-[#0e131d] shadow-[0_0_60px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col max-h-[90vh]"
+        className="w-full h-full max-w-none max-h-none rounded-none border-0 bg-[#0e131d] overflow-hidden flex flex-col modal-fullscreen-enter"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-white/[0.08] bg-[#0c1018]">
+        <div className="flex items-center justify-between px-4 sm:px-8 py-4 border-b border-white/[0.08] bg-[#0c1018] shrink-0">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-2xl bg-sky-400/10 border border-sky-400/30 flex items-center justify-center text-sky-400 shadow-sm">
               <Users className="h-5 w-5" />
@@ -129,14 +129,14 @@ export const AdminAccountsManagerModal: React.FC<AdminAccountsManagerModalProps>
               onClose();
             }}
             aria-label="Fermer"
-            className="relative z-20 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+            className="relative z-20 p-2.5 rounded-xl border border-white/[0.08] bg-[#080b11] text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Action Toolbar */}
-        <div className="p-4 bg-[#080b11]/60 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="px-4 sm:px-8 py-3.5 bg-[#080b11]/60 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
           <div className="text-slate-400 flex items-center gap-2">
             <span>Total autorisés :</span>
             <span className="font-mono font-bold text-white bg-white/[0.08] px-2 py-0.5 rounded-lg tabular-nums">
@@ -161,7 +161,8 @@ export const AdminAccountsManagerModal: React.FC<AdminAccountsManagerModalProps>
         </div>
 
         {/* Content Table / List */}
-        <div className="p-4 overflow-y-auto space-y-3 flex-1 scrollbar-thin">
+        <div className="p-4 sm:p-8 overflow-y-auto space-y-3 flex-1 min-h-0 scrollbar-thin">
+          <div className="max-w-5xl mx-auto space-y-3">
           {accounts.map((acc) => {
             const isAlpha = acc.username === 'alpharomeo1500';
 
@@ -326,10 +327,11 @@ export const AdminAccountsManagerModal: React.FC<AdminAccountsManagerModalProps>
               </div>
             );
           })}
+          </div>
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-white/[0.08] bg-[#0c1018] flex items-center justify-between text-xs text-slate-400">
+        <div className="px-4 sm:px-8 py-4 border-t border-white/[0.08] bg-[#0c1018] flex items-center justify-between text-xs text-slate-400 shrink-0">
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="h-4 w-4 text-emerald-400" />
             <span>A2F principale unique · Données JSONBin isolées par joueur.</span>

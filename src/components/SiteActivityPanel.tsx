@@ -1302,14 +1302,14 @@ export const SiteActivityPanel: React.FC<SiteActivityPanelProps> = ({
           aria-modal="true"
           aria-label="Aperçu écran visiteur"
           onClick={() => setPreviewOpen(false)}
-          className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-[#080b11]/90 animate-in fade-in duration-150"
+          className="fixed inset-0 z-[130] flex items-stretch justify-center p-0 bg-[#080b11]/95 modal-backdrop-enter"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-lg rounded-2xl border border-white/[0.1] bg-[#0e131d] p-6 sm:p-8 shadow-2xl space-y-5 text-center"
+            className="relative w-full h-full max-w-none max-h-none rounded-none border-0 bg-[#0e131d] flex flex-col overflow-hidden text-center modal-fullscreen-enter"
           >
-            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3 text-left">
-              <span className="text-xs font-semibold text-sky-400 flex items-center gap-2">
+            <div className="flex items-center justify-between border-b border-white/[0.08] px-4 sm:px-8 py-4 bg-[#0c1018] text-left shrink-0">
+              <span className="text-xs sm:text-sm font-semibold text-sky-400 flex items-center gap-2">
                 <Eye className="h-4 w-4" />
                 <span>Aperçu exact vu par les visiteurs</span>
               </span>
@@ -1320,11 +1320,14 @@ export const SiteActivityPanel: React.FC<SiteActivityPanelProps> = ({
                   setPreviewOpen(false);
                 }}
                 aria-label="Fermer l'aperçu"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-[#080b11] text-slate-400 hover:text-white transition-colors cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] bg-[#080b11] text-slate-400 hover:text-white transition-colors cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-10 flex flex-col items-center justify-center scrollbar-thin">
+              <div className="w-full max-w-xl my-auto space-y-5">
 
             <div className="text-xs font-semibold tracking-wider text-slate-400 flex items-center justify-center gap-2">
               <span>ROAD TO 2000 ELO</span>
@@ -1373,6 +1376,8 @@ export const SiteActivityPanel: React.FC<SiteActivityPanelProps> = ({
               >
                 Fermer
               </button>
+            </div>
+              </div>
             </div>
           </div>
         </div>

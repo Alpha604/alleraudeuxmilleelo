@@ -110,14 +110,14 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
       aria-modal="true"
       aria-labelledby="release-changelog-modal-title"
       onClick={onClose}
-      className="fixed inset-0 z-[125] flex items-center justify-center p-3 sm:p-4 bg-black/80 animate-in fade-in duration-200"
+      className="fixed inset-0 z-[125] flex items-stretch justify-center p-0 bg-black/85 modal-backdrop-enter"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-xl max-h-[88vh] flex flex-col rounded-3xl border border-white/[0.08] bg-[#0e131d] text-slate-100 shadow-2xl overflow-hidden"
+        className="relative w-full h-full max-w-none max-h-none flex flex-col rounded-none border-0 bg-[#0e131d] text-slate-100 overflow-hidden modal-fullscreen-enter"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] px-5 sm:px-6 py-4 bg-[#0c1018]">
+        <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] px-4 sm:px-8 py-4 bg-[#0c1018] shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-400/15 border border-sky-400/30 text-sky-400 shrink-0">
               {isFirstVisit ? <Crown className="h-5 w-5" /> : <Tag className="h-5 w-5" />}
@@ -154,7 +154,7 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
         </div>
 
         {/* Segmented Tab Switch */}
-        <div className="px-5 sm:px-6 pt-3 pb-2 border-b border-white/[0.07] bg-[#0c1018] flex items-center gap-2">
+        <div className="px-4 sm:px-8 pt-3 pb-2 border-b border-white/[0.07] bg-[#0c1018] flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('latest')}
@@ -183,7 +183,8 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-8 scrollbar-thin">
+          <div className="max-w-4xl mx-auto space-y-5">
           {activeTab === 'latest' ? (
             <div className="space-y-4">
               {isFirstVisit && (
@@ -307,10 +308,11 @@ export const ReleaseChangelogModal: React.FC<ReleaseChangelogModalProps> = ({
               )}
             </div>
           )}
+          </div>
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-3 border-t border-white/[0.08] px-5 sm:px-6 py-3.5 bg-[#0c1018]">
+        <div className="flex items-center justify-between gap-3 border-t border-white/[0.08] px-4 sm:px-8 py-3.5 bg-[#0c1018] shrink-0">
           <span className="text-[11px] text-slate-500">
             Consultable à tout moment depuis le pied de page
           </span>

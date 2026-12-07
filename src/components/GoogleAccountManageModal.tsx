@@ -499,12 +499,12 @@ export const GoogleAccountManageModal: React.FC<GoogleAccountManageModalProps> =
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-[120] flex items-stretch justify-center bg-black/85 backdrop-blur-sm p-0 modal-backdrop-enter"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-6xl xl:max-w-7xl h-[95vh] sm:h-[92vh] flex flex-col rounded-t-3xl sm:rounded-2xl border border-neutral-800 bg-[#0b0e14] shadow-2xl overflow-hidden">
+      <div className="w-full h-full max-w-none max-h-none flex flex-col rounded-none border-0 bg-[#0b0e14] shadow-none overflow-hidden modal-fullscreen-enter">
         {/* TOP HEADER */}
         <header className="flex items-start justify-between gap-3 px-4 sm:px-6 py-4 border-b border-neutral-800/90 bg-[#07090e] shrink-0">
           <div className="flex items-center gap-3.5 min-w-0">

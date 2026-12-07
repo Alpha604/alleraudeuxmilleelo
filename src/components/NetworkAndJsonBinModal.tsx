@@ -248,14 +248,14 @@ export const NetworkAndJsonBinModal: React.FC<NetworkAndJsonBinModalProps> = ({
       aria-modal="true"
       aria-labelledby="network-modal-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-stretch justify-center p-0 bg-black/85 modal-backdrop-enter"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-xl max-h-[92vh] flex flex-col rounded-2xl border border-white/[0.08] bg-[#0e131d] text-slate-100 shadow-2xl overflow-hidden"
+        className="relative w-full h-full max-w-none max-h-none flex flex-col rounded-none border-0 bg-[#0e131d] text-slate-100 overflow-hidden modal-fullscreen-enter"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 sm:px-6 py-4 bg-[#0c1018]">
+        <div className="flex items-center justify-between border-b border-white/[0.08] px-4 sm:px-8 py-4 bg-[#0c1018] shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-400/15 border border-sky-400/35 text-sky-400">
               <Database className="h-5 w-5" />
@@ -276,14 +276,15 @@ export const NetworkAndJsonBinModal: React.FC<NetworkAndJsonBinModalProps> = ({
               onClose();
             }}
             aria-label="Fermer"
-            className="relative z-20 flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-[#080b11] text-slate-400 hover:text-white transition-colors"
+            className="relative z-20 flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] bg-[#080b11] text-slate-400 hover:text-white transition-colors cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Content with smooth vertical scroll */}
-        <div className="overflow-y-auto p-5 sm:p-6 space-y-5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-8 scrollbar-thin">
+          <div className="max-w-4xl mx-auto space-y-5">
           {/* 1. Network Connectivity Card */}
           <div className="rounded-2xl border border-white/[0.08] bg-[#080b11] p-4 space-y-3">
             <div className="flex items-center justify-between">
@@ -546,10 +547,11 @@ export const NetworkAndJsonBinModal: React.FC<NetworkAndJsonBinModalProps> = ({
               )}
             </div>
           </div>
+          </div>
         </div>
 
         {/* Footer */}
-        <div className="border-t border-white/[0.08] px-6 py-3 bg-[#0c1018] flex items-center justify-between text-xs text-slate-400">
+        <div className="border-t border-white/[0.08] px-4 sm:px-8 py-3.5 bg-[#0c1018] flex items-center justify-between text-xs text-slate-400 shrink-0">
           <span className="font-mono text-[10px]">Road To 2000 Elo · Cloud Sync</span>
           <button
             onClick={onClose}

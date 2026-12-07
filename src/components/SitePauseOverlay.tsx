@@ -357,14 +357,14 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
           aria-modal="true"
           aria-label="Déverrouillage Administrateur A2F"
           onClick={() => setAdminDrawerOpen(false)}
-          className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/80 animate-in fade-in duration-150"
+          className="fixed inset-0 z-[120] flex items-stretch justify-center p-0 bg-black/85 modal-backdrop-enter"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md rounded-3xl border border-neutral-800 bg-[#0b0e14] p-5 sm:p-6 shadow-2xl space-y-4 text-left"
+            className="relative w-full h-full max-w-none max-h-none rounded-none border-0 bg-[#0b0e14] flex flex-col overflow-hidden text-left modal-fullscreen-enter"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-neutral-800 pb-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#facc15]">
+            <div className="flex items-center justify-between gap-3 border-b border-neutral-800 px-4 sm:px-8 py-4 bg-[#07090e] shrink-0">
+              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-[#facc15]">
                 <Lock className="h-4 w-4" />
                 <span>Accès Administrateur (A2F)</span>
               </div>
@@ -375,11 +375,14 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
                   setAdminDrawerOpen(false);
                 }}
                 aria-label="Fermer l'accès admin"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-800 bg-neutral-900 text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-800 bg-neutral-900 text-neutral-400 hover:text-white transition-colors cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-8 flex flex-col items-center justify-center scrollbar-thin">
+              <div className="w-full max-w-md my-auto space-y-4">
 
             {!enrolled && (
               <div className="p-3 rounded-xl border border-[#facc15]/40 bg-[#facc15]/10 text-xs text-amber-200 flex items-center justify-between gap-2">
@@ -480,6 +483,8 @@ export const SitePauseOverlay: React.FC<SitePauseOverlayProps> = ({
                 </button>
               </div>
             </form>
+              </div>
+            </div>
           </div>
         </div>
       )}

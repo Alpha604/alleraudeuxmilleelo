@@ -376,7 +376,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         opacity: entered ? dragOpacityFactor : 0,
         transition: isDragging ? 'none' : 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
-      className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/80 sm:p-4"
+      className="fixed inset-0 z-[120] flex items-stretch justify-center bg-black/85 p-0"
     >
       <div
         role="dialog"
@@ -392,18 +392,18 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
             ? 'none'
             : 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className="w-full sm:max-w-md max-h-[86vh] flex flex-col rounded-t-[30px] sm:rounded-3xl border border-neutral-800 bg-[#0a0e16] shadow-2xl overflow-hidden text-left will-change-transform"
+        className="w-full h-full max-w-none max-h-none flex flex-col rounded-none border-0 bg-[#0a0e16] overflow-hidden text-left will-change-transform"
       >
         {/* Top Swipe Handle & Header */}
         <div
           onPointerDown={(e) => handleSheetPointerDown(e, true)}
-          className="touch-none select-none cursor-grab active:cursor-grabbing"
+          className="touch-none select-none cursor-grab active:cursor-grabbing shrink-0"
         >
           <div className="flex justify-center pt-2.5 pb-1">
             <span className="w-11 h-1.5 rounded-full bg-white/30" />
           </div>
 
-          <div className="flex items-center justify-between gap-3 px-5 pt-2 pb-3.5 border-b border-white/[0.08]">
+          <div className="flex items-center justify-between gap-3 px-5 sm:px-8 pt-2 pb-3.5 border-b border-white/[0.08]">
             <div>
               <h2 className="text-base font-bold text-white leading-tight">Menu Plus</h2>
               <p className="text-[11px] text-neutral-400">
@@ -425,7 +425,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                 e.stopPropagation();
                 requestAnimatedClose();
               }}
-              className="relative z-20 h-10 w-10 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] flex items-center justify-center text-neutral-300 hover:text-white transition-colors shrink-0"
+              className="relative z-20 h-10 w-10 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] flex items-center justify-center text-neutral-300 hover:text-white transition-colors shrink-0 cursor-pointer"
               aria-label="Fermer le menu Plus"
             >
               <X className="h-5 w-5" />
@@ -441,7 +441,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
           onTouchMove={handleBodyTouchMove}
           onTouchEnd={handleBodyTouchEnd}
           onTouchCancel={handleBodyTouchEnd}
-          className="flex-1 overflow-y-auto p-4 space-y-4 overscroll-contain"
+          className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-8 space-y-4 overscroll-contain"
         >
           {/* Quick Actions Pills Grid */}
           <div className="grid grid-cols-2 gap-2.5">

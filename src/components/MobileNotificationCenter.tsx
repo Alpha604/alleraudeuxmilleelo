@@ -372,7 +372,7 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
         opacity: entered ? dragOpacityFactor : 0,
         transition: isDragging ? 'none' : 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
-      className="fixed inset-0 z-[125] flex items-end sm:items-center justify-center bg-black/80 sm:p-4"
+      className="fixed inset-0 z-[125] flex items-stretch justify-center bg-black/85 p-0"
       onClick={requestAnimatedClose}
     >
       <div
@@ -389,12 +389,12 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
             ? 'none'
             : 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className="w-full sm:max-w-lg max-h-[86vh] flex flex-col rounded-t-[30px] sm:rounded-3xl border border-white/[0.08] bg-[#0e131d] shadow-2xl overflow-hidden text-left will-change-transform"
+        className="w-full h-full max-w-none max-h-none flex flex-col rounded-none border-0 bg-[#0e131d] overflow-hidden text-left will-change-transform"
       >
         {/* Top Drag Handle & Header Zone (swipe down anywhere here to close) */}
         <div
           onPointerDown={(e) => handleSheetPointerDown(e, true)}
-          className="touch-none select-none cursor-grab active:cursor-grabbing bg-[#0c1018]"
+          className="touch-none select-none cursor-grab active:cursor-grabbing bg-[#0c1018] shrink-0"
         >
           {/* Mobile Drag Handle Bar */}
           <div className="sm:hidden flex justify-center pt-2.5 pb-1">
@@ -402,7 +402,7 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
           </div>
 
           {/* Header */}
-          <div className="flex items-center justify-between gap-3 px-5 pt-2.5 pb-3.5 border-b border-white/[0.08]">
+          <div className="flex items-center justify-between gap-3 px-5 sm:px-8 pt-2.5 pb-3.5 border-b border-white/[0.08]">
             <div className="flex items-center gap-3 min-w-0">
               <div className="h-10 w-10 rounded-2xl bg-sky-400/15 border border-sky-400/30 flex items-center justify-center text-sky-400 shrink-0">
                 {prefs.dnd ? <BellOff className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
@@ -425,7 +425,7 @@ export const MobileNotificationCenter: React.FC<MobileNotificationCenterProps> =
                 e.stopPropagation();
                 requestAnimatedClose();
               }}
-              className="relative z-20 h-10 w-10 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] flex items-center justify-center text-slate-300 hover:text-white transition-colors shrink-0"
+              className="relative z-20 h-10 w-10 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] flex items-center justify-center text-slate-300 hover:text-white transition-colors shrink-0 cursor-pointer"
               aria-label="Fermer les notifications"
             >
               <X className="h-5 w-5" />

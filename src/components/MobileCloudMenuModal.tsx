@@ -341,7 +341,7 @@ export const MobileCloudMenuModal: React.FC<MobileCloudMenuModalProps> = ({
         transition: isDragging ? 'none' : 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
       onClick={requestAnimatedClose}
-      className="sm:hidden fixed inset-0 z-[130] flex items-end justify-center bg-black/80"
+      className="sm:hidden fixed inset-0 z-[130] flex items-stretch justify-center bg-black/85 p-0"
     >
       <div
         role="dialog"
@@ -357,12 +357,12 @@ export const MobileCloudMenuModal: React.FC<MobileCloudMenuModalProps> = ({
             ? 'none'
             : 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className="w-full max-h-[86vh] flex flex-col rounded-t-[30px] border-t border-x border-white/[0.1] bg-[#0e131d] shadow-2xl overflow-hidden will-change-transform"
+        className="w-full h-full max-w-none max-h-none flex flex-col rounded-none border-0 bg-[#0e131d] overflow-hidden will-change-transform"
       >
         {/* Drag Handle & Header (swipe down with finger to close) */}
         <div
           onPointerDown={(e) => handleSheetPointerDown(e, true)}
-          className="touch-none select-none cursor-grab active:cursor-grabbing bg-[#0c1018]"
+          className="touch-none select-none cursor-grab active:cursor-grabbing bg-[#0c1018] shrink-0"
         >
           <div className="pt-2.5 pb-1 flex justify-center">
             <span className="w-11 h-1.5 rounded-full bg-white/25" />

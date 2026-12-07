@@ -1048,14 +1048,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Extra-Large Avatar Lightbox Modal */}
       {showAvatarLightbox && profile?.avatar && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-stretch justify-center p-0 bg-black/95 modal-backdrop-enter"
           onClick={() => setShowAvatarLightbox(false)}
         >
           <div
-            className="relative max-w-lg w-full rounded-3xl border border-white/[0.1] bg-[#0e131d] p-5 sm:p-6 shadow-2xl space-y-4 flex flex-col items-center"
+            className="relative w-full h-full max-w-none max-h-none rounded-none border-0 bg-[#0e131d] flex flex-col overflow-hidden modal-fullscreen-enter"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-full flex items-center justify-between">
+            <div className="w-full flex items-center justify-between px-4 sm:px-8 py-4 border-b border-white/[0.08] bg-[#0c1018] shrink-0">
               <div className="min-w-0">
                 <h3 className="text-base sm:text-lg font-black text-white truncate">
                   {profile.name || username}
@@ -1065,12 +1065,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAvatarLightbox(false)}
-                className="h-9 w-9 rounded-xl bg-[#080b11] border border-white/[0.08] flex items-center justify-center text-slate-400 hover:text-white transition-colors"
+                className="h-10 w-10 rounded-xl bg-[#080b11] border border-white/[0.08] flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer shrink-0"
                 title="Fermer (Échap)"
+                aria-label="Fermer"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-10 flex flex-col items-center justify-center">
+              <div className="w-full max-w-lg my-auto flex flex-col items-center space-y-5">
 
             <div className="relative rounded-3xl overflow-hidden border-2 border-sky-400/70 bg-[#080b11]">
               <img
@@ -1098,6 +1102,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               >
                 Fermer
               </button>
+            </div>
+              </div>
             </div>
           </div>
         </div>

@@ -161,43 +161,48 @@ export const SecurePurgeModal: React.FC<SecurePurgeModalProps> = ({
       role="dialog"
       aria-modal="true"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/85 p-0 modal-backdrop-enter"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-lg rounded-3xl border border-white/[0.08] bg-[#0e131d] p-6 sm:p-8 shadow-2xl space-y-6 text-white"
+        className="relative w-full h-full max-w-none max-h-none rounded-none border-0 bg-[#0e131d] flex flex-col overflow-hidden text-white modal-fullscreen-enter"
       >
-        {/* Close Button */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onClose();
-          }}
-          aria-label="Fermer"
-          className="absolute top-5 right-5 z-20 flex h-9 w-9 items-center justify-center text-slate-400 hover:text-white rounded-xl hover:bg-white/[0.06] transition-colors cursor-pointer"
-          title="Fermer"
-        >
-          <X className="h-5 w-5" />
-        </button>
-
         {/* Modal Header */}
-        <div className="flex items-start gap-3.5 border-b border-white/[0.08] pb-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-sky-400/30 bg-sky-400/10 text-sky-400">
-            <ShieldAlert className="h-6 w-6" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-400 bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 rounded-full">
-                Protection renforcée
-              </span>
-              <span className="text-[10px] font-mono text-slate-400">
-                Sauvegarde + Double A2F
-              </span>
+        <div className="flex items-center justify-between gap-3.5 border-b border-white/[0.08] px-4 sm:px-8 py-4 bg-[#0c1018] shrink-0">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-sky-400/30 bg-sky-400/10 text-sky-400">
+              <ShieldAlert className="h-5 w-5" />
             </div>
-            <h3 className="text-base font-bold text-white pt-1">{actionTitle}</h3>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-400 bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 rounded-full">
+                  Protection renforcée
+                </span>
+                <span className="text-[10px] font-mono text-slate-400">
+                  Sauvegarde + Double A2F
+                </span>
+              </div>
+              <h3 className="text-base font-bold text-white pt-1 truncate">{actionTitle}</h3>
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
+            aria-label="Fermer"
+            className="relative z-20 flex h-10 w-10 items-center justify-center text-slate-400 hover:text-white rounded-xl border border-white/[0.08] bg-[#080b11] hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+            title="Fermer"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
+
+        {/* Scrollable Centered Body */}
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-8 flex flex-col items-center justify-center scrollbar-thin">
+          <div className="w-full max-w-xl my-auto space-y-6">
 
         {/* Stepper Progress Indicator */}
         <div className="grid grid-cols-3 gap-2 text-center text-xs font-mono">
@@ -432,6 +437,8 @@ export const SecurePurgeModal: React.FC<SecurePurgeModalProps> = ({
             </p>
           </div>
         )}
+          </div>
+        </div>
       </div>
     </div>
   );

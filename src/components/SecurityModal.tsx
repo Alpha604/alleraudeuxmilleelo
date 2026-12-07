@@ -489,41 +489,46 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
       role="dialog"
       aria-modal="true"
       onClick={onClose}
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-3 sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-[120] flex items-stretch justify-center bg-black/85 p-0 modal-backdrop-enter"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md rounded-3xl border border-neutral-800 bg-[#0c1019] p-4 sm:p-8 shadow-2xl space-y-4 sm:space-y-6"
+        className="relative w-full h-full max-w-none max-h-none rounded-none border-0 bg-[#0c1019] flex flex-col overflow-hidden modal-fullscreen-enter"
       >
-        {/* Close Button */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onClose();
-          }}
-          aria-label="Fermer"
-          className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 z-20 flex h-9 w-9 items-center justify-center text-neutral-400 hover:text-white transition-colors rounded-xl hover:bg-neutral-800"
-          title="Fermer"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        {/* Top Pinned Header */}
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-8 py-4 border-b border-neutral-800/90 bg-[#080b11] shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#facc15]/30 bg-[#facc15]/10 text-[#facc15]">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-white truncate">
+                <span className="sm:hidden">Vérification A2F</span>
+                <span className="hidden sm:inline">Authentification 2FA Principale</span>
+              </h3>
+              <p className="text-[11px] sm:text-xs text-neutral-400 truncate">
+                Pour déverrouiller <strong className="text-[#facc15]">{actionTitle}</strong>
+              </p>
+            </div>
+          </div>
 
-        {/* Modal Header */}
-        <div className="flex items-center sm:items-start gap-3 pr-8">
-          <div className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border border-[#facc15]/30 bg-[#facc15]/10 text-[#facc15]">
-            <ShieldCheck className="h-5 w-5 sm:h-6 sm:w-6" />
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-sm sm:text-lg font-bold text-white flex items-center gap-2">
-              <span className="sm:hidden">Vérification A2F</span>
-              <span className="hidden sm:inline">Authentification 2FA Principale</span>
-            </h3>
-            <p className="hidden sm:block text-xs text-neutral-400 mt-1 leading-relaxed">
-              Pour déverrouiller <strong className="text-[#facc15]">{actionTitle}</strong>, confirmez votre identité avec votre application Authenticator.
-            </p>
-          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
+            aria-label="Fermer"
+            className="relative z-20 flex h-10 w-10 items-center justify-center text-neutral-300 hover:text-white transition-colors rounded-xl border border-neutral-800 bg-[#0c1019] hover:bg-neutral-800 shrink-0 cursor-pointer"
+            title="Fermer"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
+
+        {/* Full-Page Scrollable Centered Body */}
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-8 flex flex-col items-center justify-center scrollbar-thin">
+          <div className="w-full max-w-md my-auto space-y-5">
 
         {/* STATE 1 & 2: Sleek Orbital 2FA Unlocking Sequence & Success State */}
         {(unlockingState || isUnlocked) ? (
@@ -777,6 +782,8 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
             </form>
           </div>
         )}
+          </div>
+        </div>
       </div>
     </div>
   );
