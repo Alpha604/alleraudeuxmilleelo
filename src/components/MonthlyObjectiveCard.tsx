@@ -22,11 +22,21 @@ export const MonthlyObjectiveCard: React.FC<MonthlyObjectiveCardProps> = ({ obje
   const status = statusLabels[objective.status];
 
   return (
-    <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0e131d] p-4 sm:p-6 lg:p-7">
+    <div
+      style={{ backgroundColor: 'var(--app-bg-card)' }}
+      className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0e131d] p-4 sm:p-6 lg:p-7"
+    >
       <div>
         <div className="flex items-center justify-between gap-2.5 sm:gap-3 border-b border-white/[0.07] pb-3.5 sm:pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-400/10 border border-sky-400/25 text-sky-400">
+            <div
+              className="flex h-8 w-8 items-center justify-center rounded-xl border"
+              style={{
+                backgroundColor: 'rgba(var(--app-accent-rgb), 0.12)',
+                borderColor: 'rgba(var(--app-accent-rgb), 0.28)',
+                color: 'var(--app-accent)',
+              }}
+            >
               <Calendar className="h-4 w-4" />
             </div>
             <div>
@@ -59,7 +69,10 @@ export const MonthlyObjectiveCard: React.FC<MonthlyObjectiveCardProps> = ({ obje
             <span className="text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-400">
               Progression requise
             </span>
-            <div className="font-mono text-3xl sm:text-4xl font-extrabold text-sky-400 tabular-nums">
+            <div
+              className="font-mono text-3xl sm:text-4xl font-extrabold tabular-nums"
+              style={{ color: 'var(--app-accent)' }}
+            >
               {objective.pointsToTarget}
               <span className="text-xs font-normal text-slate-400 ml-1">pts</span>
             </div>

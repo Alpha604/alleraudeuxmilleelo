@@ -52,6 +52,7 @@ import {
   GameMode,
   PlatformFeatureConfig,
   ReleaseCategory,
+  SiteColorPreferences,
   SiteReleaseEntry,
   SyncRecord,
   TrajectoryModel,
@@ -64,6 +65,13 @@ import {
   normalizeSiteVersion,
   OFFICIAL_DAILY_RECORDS,
 } from '../utils/storage';
+import {
+  applySiteColorPreferences,
+  DEFAULT_SITE_COLORS,
+  normalizeSiteColorPreferences,
+  SITE_COLOR_PRESETS,
+} from '../utils/themeColors';
+import { CONTEXT_ACTION_EVENT, ContextActionDetail } from '../utils/contextActions';
 import { FirebaseErrorBoundary } from './FirebaseErrorBoundary';
 import { FirebaseSettingsPanel } from './FirebaseSettingsPanel';
 import { SecurePurgeModal } from './SecurePurgeModal';
@@ -96,6 +104,7 @@ interface SettingsViewProps {
   syncHistory?: SyncRecord[];
   onSettingsUpdate: (updated: AppSettings) => void;
   onPreviewTheme?: (theme: AppTheme) => void;
+  onPreviewColors?: (colors: SiteColorPreferences | null) => void;
   onShowMessage: (msg: string, type?: 'info' | 'success' | 'warning') => void;
   onPurgeAccountData?: () => void;
   onHistoryUpdate?: (history: SyncRecord[]) => void;
@@ -116,6 +125,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   syncHistory,
   onSettingsUpdate,
   onPreviewTheme,
+  onPreviewColors,
   onShowMessage,
   onPurgeAccountData,
   onHistoryUpdate,
@@ -201,6 +211,51 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       );
     }
   }, [settings, editingReleaseId]);
+
+  const activeColors = normalizeSiteColorPreferences(form.customColors);
+
+  const handleUpdateCustomColors = (nextColors: SiteColorPreferences) => {
+    const normalized = normalizeSiteColorPreferences(nextColors);
+    setForm((prev) => ({
+      ...prev,
+      customColors: normalized,
+    }));
+    applySiteColorPreferences(normalized);
+    onPreviewColors?.(normalized);
+  };
+
+  useEffect(() => {
+    const onCtxAction = (e: Event) => {
+      const detail = (e as CustomEvent<ContextActionDetail>).detail;
+      if (!detail) return;
+      if (detail.type === 'settings:switch-section') {
+        const sec = detail.section as SettingsSection;
+        if (['preferences', 'project', 'updates', 'security', 'cloud', 'firebase'].includes(sec)) {
+          setActiveSection(sec);
+        }
+      } else if (detail.type === 'settings:save') {
+        if (isIframe) return;
+        if (!isAdmin) {
+          onOpenSecurityModal?.('Enregistrement des paramètres');
+          return;
+        }
+        const enforced: AppSettings = {
+          ...form,
+          milestoneStep: sanitizeMilestoneStep(form.milestoneStep),
+          customColors: normalizeSiteColorPreferences(form.customColors),
+          theme: 'dark',
+        };
+        setForm(enforced);
+        onPreviewColors?.(null);
+        onSettingsUpdate(enforced);
+        setIsSaved(true);
+        setTimeout(() => setIsSaved(false), 3000);
+        onShowMessage('Paramètres enregistrés avec succès !', 'success');
+      }
+    };
+    window.addEventListener(CONTEXT_ACTION_EVENT, onCtxAction);
+    return () => window.removeEventListener(CONTEXT_ACTION_EVENT, onCtxAction);
+  });
 
   useEffect(() => {
     let isMounted = true;
@@ -322,9 +377,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     const enforcedSettings: AppSettings = {
       ...form,
       milestoneStep: sanitizeMilestoneStep(form.milestoneStep),
+      customColors: normalizeSiteColorPreferences(form.customColors),
       theme: 'dark',
     };
     setForm(enforcedSettings);
+    onPreviewColors?.(null);
     onSettingsUpdate(enforcedSettings);
     setIsSaved(true);
     setTimeout(() => setIsSaved(false), 3000);
@@ -522,8 +579,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleExecuteSecureAction = () => {
     if (secureModalAction === 'reset') {
-      const resetSettings: AppSettings = { ...DEFAULT_SETTINGS, theme: 'dark' };
+      const resetSettings: AppSettings = {
+        ...DEFAULT_SETTINGS,
+        theme: 'dark',
+        customColors: { ...DEFAULT_SITE_COLORS },
+      };
       setForm(resetSettings);
+      applySiteColorPreferences(DEFAULT_SITE_COLORS);
+      onPreviewColors?.(null);
       onSettingsUpdate(resetSettings);
       onShowMessage('Paramètres réinitialisés avec succès aux valeurs officielles après double validation A2F.', 'success');
     } else {
@@ -630,10 +693,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     );
   }
 
-  const handleSelectTheme = (_themeId: AppTheme) => {
-    setForm((prev) => ({ ...prev, theme: 'dark' }));
+  const handleSelectPreset = (presetId: string) => {
+    const found = SITE_COLOR_PRESETS.find((p) => p.id === presetId);
+    if (!found) return;
+    handleUpdateCustomColors({ ...found.colors });
     onPreviewTheme?.('dark');
-    onShowMessage('Le thème est verrouillé sur le thème de base (Obsidian & Cobalt).', 'info');
+    onShowMessage(`Palette "${found.name}" appliquée en aperçu. Pensez à enregistrer.`, 'info');
+  };
+
+  const handleResetColorsOnly = () => {
+    handleUpdateCustomColors({ ...DEFAULT_SITE_COLORS });
+    onShowMessage('Couleurs par défaut restaurées en aperçu. Cliquez sur Enregistrer pour sauvegarder.', 'info');
   };
 
   const sectionTabs: {
@@ -661,7 +731,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-slate-100 flex items-center gap-2 flex-wrap">
-            <SettingsIcon className="h-5 w-5 text-sky-400" />
+            <SettingsIcon className="h-5 w-5 text-sky-400" style={{ color: activeColors.accentColor }} />
             <span>Paramètres Du Projet</span>
             <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
               <ShieldCheck className="h-3 w-3" />
@@ -669,7 +739,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </span>
           </h2>
           <p className="text-xs text-slate-400 hidden sm:block">
-            Sélectionnez une catégorie ci-dessous pour configurer vos préférences, objectifs, sécurité ou cloud.
+            Sélectionnez une catégorie ci-dessous pour configurer vos préférences, couleurs, objectifs, sécurité ou cloud.
           </p>
         </div>
 
@@ -704,11 +774,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               key={sec.id}
               type="button"
               onClick={() => setActiveSection(sec.id)}
+              style={isActive ? { backgroundColor: activeColors.accentColor, color: '#080b11' } : undefined}
               className={`${
                 sec.desktopOnly ? 'hidden sm:flex' : 'flex'
               } items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                 isActive
-                  ? 'bg-sky-400 text-[#080b11]'
+                  ? 'font-bold shadow-sm'
                   : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
               }`}
             >
@@ -719,48 +790,231 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         })}
       </div>
 
-      {/* SECTION: PRÉFÉRENCES (Thèmes + Notifications) */}
+      {/* SECTION: PRÉFÉRENCES (Couleurs Site & Graphique + Notifications) */}
       {activeSection === 'preferences' && (
         <form onSubmit={handleSubmit} className="space-y-5 animate-in fade-in duration-150">
-          {/* Locked Base Theme Card */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-4 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-400">
+          {/* Interactive Color Customization Studio */}
+          <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-4 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
+              <div
+                className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider"
+                style={{ color: activeColors.accentColor }}
+              >
                 <Palette className="h-4 w-4" />
-                <span>Thème Visuel Verrouillé</span>
+                <span>Couleurs Du Site &amp; Du Graphique</span>
               </div>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-sky-400/10 border border-sky-400/30 text-[11px] font-semibold text-sky-300">
-                <Lock className="h-3 w-3" />
-                <span>Verrouillé</span>
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-[11px] font-mono text-slate-300">
+                  {SITE_COLOR_PRESETS.find((p) => p.id === activeColors.presetId)?.name || 'Personnalisé'}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleResetColorsOnly}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-[#080b11] hover:bg-white/[0.06] text-[11px] font-semibold text-slate-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Par défaut</span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl border border-sky-400/35 bg-sky-400/[0.06]">
-              <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className="h-10 w-10 rounded-xl border border-white/15 shrink-0"
-                  style={{ background: 'linear-gradient(135deg, #080b11 55%, #38bdf8 100%)' }}
-                />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <Moon className="h-4 w-4 text-sky-400" />
-                    <span className="text-xs font-bold text-white">
-                      Thème Base (Obsidian &amp; Cobalt)
+            {/* Curated Color Presets */}
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Palettes prêtes à l&apos;emploi
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {SITE_COLOR_PRESETS.map((preset) => {
+                  const isCurrent = activeColors.presetId === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => handleSelectPreset(preset.id)}
+                      style={
+                        isCurrent
+                          ? {
+                              borderColor: preset.colors.accentColor,
+                              backgroundColor: `${preset.colors.accentColor}14`,
+                            }
+                          : undefined
+                      }
+                      className={`flex items-center justify-between gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                        isCurrent
+                          ? 'ring-1 ring-white/20'
+                          : 'border-white/[0.08] bg-[#080b11] hover:border-white/20'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className="h-9 w-9 rounded-lg border border-white/15 shrink-0 flex items-center justify-center gap-0.5 p-1"
+                          style={{ backgroundColor: preset.colors.bgPrimary }}
+                        >
+                          <span
+                            className="h-full w-1.5 rounded-sm"
+                            style={{ backgroundColor: preset.colors.bgCard }}
+                          />
+                          <span
+                            className="h-full w-2.5 rounded-sm"
+                            style={{ backgroundColor: preset.colors.accentColor }}
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-white truncate">{preset.name}</div>
+                          <div className="text-[10px] text-slate-400 truncate">{preset.description}</div>
+                        </div>
+                      </div>
+                      {isCurrent && (
+                        <CheckCircle2
+                          className="h-4 w-4 shrink-0"
+                          style={{ color: preset.colors.accentColor }}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Live Mini Preview (Site Card + Recharts Curves) */}
+            <div
+              className="rounded-xl border border-white/10 p-3.5 sm:p-4 space-y-3"
+              style={{ backgroundColor: activeColors.bgPrimary }}
+            >
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="font-semibold text-slate-300 flex items-center gap-1.5">
+                  <Eye className="h-3.5 w-3.5" style={{ color: activeColors.accentColor }} />
+                  <span>Aperçu en direct</span>
+                </span>
+                <span
+                  className="px-2 py-0.5 rounded-md text-[10px] font-extrabold text-[#080b11]"
+                  style={{ backgroundColor: activeColors.accentColor }}
+                >
+                  Bouton Accent
+                </span>
+              </div>
+
+              <div
+                className="rounded-xl border border-white/10 p-3 grid grid-cols-1 md:grid-cols-12 gap-3 items-center"
+                style={{ backgroundColor: activeColors.bgCard }}
+              >
+                <div className="md:col-span-5 space-y-1.5">
+                  <div className="text-[10px] uppercase tracking-wider font-bold text-slate-400">
+                    Carte &amp; Indicateurs
+                  </div>
+                  <div className="text-xl font-mono font-extrabold text-white">
+                    1 642{' '}
+                    <span className="text-xs font-bold" style={{ color: activeColors.accentColor }}>
+                      Elo
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    Seul le thème de base est autorisé sur l&apos;ensemble du site. Le changement de thème est désactivé.
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono">
+                    <span style={{ color: activeColors.chartAheadColor }}>+14 j Avance</span>
+                    <span className="text-slate-600">·</span>
+                    <span style={{ color: activeColors.chartBehindColor }}>-5 j Retard</span>
+                  </div>
+                </div>
+
+                <div className="md:col-span-7 h-20 w-full rounded-lg border border-white/[0.06] px-2 py-1" style={{ backgroundColor: activeColors.bgPrimary }}>
+                  <svg viewBox="0 0 240 60" className="w-full h-full overflow-visible">
+                    <line x1="0" y1="15" x2="240" y2="15" stroke={activeColors.chartGridColor} strokeDasharray="3 3" strokeWidth="1" />
+                    <line x1="0" y1="35" x2="240" y2="35" stroke={activeColors.chartGridColor} strokeDasharray="3 3" strokeWidth="1" />
+                    <line x1="0" y1="52" x2="240" y2="52" stroke={activeColors.chartGridColor} strokeDasharray="3 3" strokeWidth="1" />
+                    <line x1="178" y1="4" x2="178" y2="56" stroke={activeColors.chartAheadColor} strokeDasharray="3 3" strokeWidth="1.5" />
+                    <path d="M 6 50 L 234 10" fill="none" stroke={activeColors.chartTargetColor} strokeOpacity="0.8" strokeDasharray="4 4" strokeWidth="1.5" />
+                    <path d="M 6 44 Q 65 40, 105 32 T 178 24 T 234 14" fill="none" stroke={activeColors.chartPuzzlesColor} strokeDasharray="3 2" strokeWidth="1.6" />
+                    <path d="M 6 48 Q 55 34, 98 36 T 178 18 T 234 16" fill="none" stroke={activeColors.chartRealColor} strokeWidth="2.4" strokeLinecap="round" />
+                    <circle cx="178" cy="18" r="3" fill={activeColors.chartRealColor} />
+                  </svg>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => handleSelectTheme('dark')}
-                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sky-400/30 bg-[#080b11] text-[11px] font-semibold text-sky-300"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>Actif</span>
-              </button>
+            </div>
+
+            {/* Granular Site & Chart Color Pickers */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Site Colors */}
+              <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-3.5 space-y-2.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-300 pb-1 border-b border-white/[0.06]">
+                  Couleurs du site
+                </div>
+                {(
+                  [
+                    { key: 'bgPrimary', label: 'Fond principal du site' },
+                    { key: 'bgCard', label: 'Fond des cartes & panneaux' },
+                    { key: 'accentColor', label: 'Couleur d’accent principale' },
+                  ] as { key: keyof SiteColorPreferences; label: string }[]
+                ).map((item) => {
+                  const val = String(activeColors[item.key]);
+                  return (
+                    <label
+                      key={item.key}
+                      className="flex items-center justify-between gap-3 rounded-lg bg-[#0e131d] border border-white/[0.06] px-3 py-2 text-xs cursor-pointer hover:border-white/20"
+                    >
+                      <span className="text-slate-200 font-medium">{item.label}</span>
+                      <span className="flex items-center gap-2 shrink-0">
+                        <span className="font-mono text-[11px] text-slate-400 uppercase">{val}</span>
+                        <input
+                          type="color"
+                          value={val}
+                          onChange={(e) =>
+                            handleUpdateCustomColors({
+                              ...activeColors,
+                              presetId: 'custom',
+                              [item.key]: e.target.value,
+                            })
+                          }
+                          className="h-7 w-9 rounded cursor-pointer bg-transparent border-0 p-0"
+                          aria-label={item.label}
+                        />
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+
+              {/* Graph Colors */}
+              <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-3.5 space-y-2.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-300 pb-1 border-b border-white/[0.06]">
+                  Couleurs du graphique
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {(
+                    [
+                      { key: 'chartRealColor', label: 'Courbe Elo Réel' },
+                      { key: 'chartTargetColor', label: 'Cible Linéaire' },
+                      { key: 'chartPuzzlesColor', label: 'Courbe Problèmes' },
+                      { key: 'chartAheadColor', label: 'Ligne Avance' },
+                      { key: 'chartBehindColor', label: 'Ligne Retard' },
+                      { key: 'chartGridColor', label: 'Grille & Repères' },
+                    ] as { key: keyof SiteColorPreferences; label: string }[]
+                  ).map((item) => {
+                    const val = String(activeColors[item.key]);
+                    return (
+                      <label
+                        key={item.key}
+                        className="flex items-center justify-between gap-2 rounded-lg bg-[#0e131d] border border-white/[0.06] px-2.5 py-2 text-[11px] cursor-pointer hover:border-white/20"
+                      >
+                        <span className="text-slate-200 font-medium truncate">{item.label}</span>
+                        <span className="flex items-center gap-1.5 shrink-0">
+                          <input
+                            type="color"
+                            value={val}
+                            onChange={(e) =>
+                              handleUpdateCustomColors({
+                                ...activeColors,
+                                presetId: 'custom',
+                                [item.key]: e.target.value,
+                              })
+                            }
+                            className="h-6 w-7 rounded cursor-pointer bg-transparent border-0 p-0"
+                            aria-label={item.label}
+                          />
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
 

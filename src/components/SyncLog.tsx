@@ -41,6 +41,7 @@ import {
   JSONBIN_TEMPORARILY_DISABLED,
   JsonBinSyncState,
 } from '../utils/cloudSync';
+import { CONTEXT_ACTION_EVENT, ContextActionDetail } from '../utils/contextActions';
 import { SecurePurgeModal } from './SecurePurgeModal';
 
 interface SyncLogProps {
@@ -548,8 +549,35 @@ export const SyncLog: React.FC<SyncLogProps> = ({
     onShowMessage(`Historique vidé et purgé avec succès après sauvegarde et double validation A2F.`, 'success');
   };
 
+  const ctxHandlersRef = useRef({
+    openManual: () => handleOpenAddModal(todayKey, 0, true),
+    exportCsv: handleExportCSV,
+    exportJson: handleExportJSON,
+  });
+  ctxHandlersRef.current = {
+    openManual: () => handleOpenAddModal(todayKey, 0, true),
+    exportCsv: handleExportCSV,
+    exportJson: handleExportJSON,
+  };
+
+  useEffect(() => {
+    const onCtxAction = (e: Event) => {
+      const detail = (e as CustomEvent<ContextActionDetail>).detail;
+      if (!detail) return;
+      if (detail.type === 'synclog:open-manual') {
+        ctxHandlersRef.current.openManual();
+      } else if (detail.type === 'synclog:export-csv') {
+        ctxHandlersRef.current.exportCsv();
+      } else if (detail.type === 'synclog:export-json') {
+        ctxHandlersRef.current.exportJson();
+      }
+    };
+    window.addEventListener(CONTEXT_ACTION_EVENT, onCtxAction);
+    return () => window.removeEventListener(CONTEXT_ACTION_EVENT, onCtxAction);
+  }, []);
+
   return (
-    <div className="space-y-6">
+    <div data-ctx-zone="sync-log" className="space-y-6">
       {/* Hidden file input */}
       {!isIframe && !isReadOnlyViewer && (
         <input

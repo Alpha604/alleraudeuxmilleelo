@@ -5,25 +5,33 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  Activity,
   ArrowUp,
-  BarChart2,
   Bell,
   Calendar,
   Check,
-  Code2,
   Copy,
+  Download,
+  FileJson,
+  FileSpreadsheet,
+  Grid,
   Link2,
   Lock,
-  MessageSquare,
   MousePointerClick,
+  Palette,
+  PlusCircle,
+  Puzzle,
   RefreshCw,
-  Settings,
-  ShieldAlert,
+  Reply,
+  RotateCcw,
+  Save,
+  Search,
   ShieldCheck,
-  User,
+  Sliders,
+  Target,
+  Trash2,
 } from 'lucide-react';
 import { NavTab } from './Navbar';
+import { dispatchContextAction } from '../utils/contextActions';
 
 interface ContextMenuState {
   x: number;
@@ -33,16 +41,19 @@ interface ContextMenuState {
   copyLabel: string | null;
   targetButton: HTMLButtonElement | null;
   targetButtonLabel: string | null;
+  zone: string | null;
+  messageId: string | null;
+  messageIsMine: boolean;
+  dayKey: string | null;
+  scrolledDown: boolean;
 }
 
 interface GlobalContextMenuProps {
   currentTab: NavTab;
-  onSelectTab: (tab: NavTab) => void;
   onSync: () => void;
   isSyncing: boolean;
   onOpenNotificationCenter: () => void;
   unreadNotificationsCount: number;
-  unreadMessagesCount: number;
   isAdmin: boolean;
   isIframe: boolean;
   isSpectator: boolean;
@@ -58,16 +69,30 @@ const PAGE_LABELS: Record<NavTab, string> = {
   charts: 'Graphique Elo',
   calendar: 'Calendrier',
   history: 'Journal Syncs',
-  messages: 'Messagerie',
+  messages: 'Messagerie WhatsApp',
   profile: 'Mon Profil',
   iframe: 'Intégration Iframe',
   settings: 'Paramètres',
   admin: 'Panel Admin',
 };
 
+const ZONE_BADGES: Record<string, string> = {
+  'whatsapp-message': 'Message',
+  'whatsapp-thread': 'Discussion',
+  'chart-canvas': 'Graphique',
+  'chart-table': 'Tableau',
+  'hero-elo': 'Compteur Elo',
+  'calendar-day': 'Jour',
+  'calendar-grid': 'Grille',
+  'sync-log': 'Journal',
+};
+
+const QUICK_CTX_EMOJIS = ['👍', '❤️', '😂', '😮', '🔥'];
+
 function cleanElementLabel(el: HTMLElement | null): string | null {
   if (!el) return null;
-  const ctxLabel = el.getAttribute('data-ctx-label') || el.getAttribute('aria-label') || el.getAttribute('title');
+  const ctxLabel =
+    el.getAttribute('data-ctx-label') || el.getAttribute('aria-label') || el.getAttribute('title');
   if (ctxLabel && ctxLabel.trim().length > 0) {
     return ctxLabel.trim().replace(/\s+/g, ' ').slice(0, 42);
   }
@@ -78,12 +103,10 @@ function cleanElementLabel(el: HTMLElement | null): string | null {
 
 export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
   currentTab,
-  onSelectTab,
   onSync,
   isSyncing,
   onOpenNotificationCenter,
   unreadNotificationsCount,
-  unreadMessagesCount,
   isAdmin,
   isIframe,
   isSpectator,
@@ -100,7 +123,7 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
 
   useEffect(() => {
     const handleContextMenu = (e: MouseEvent) => {
-      // Allow native menu with Shift key or if an inner component (e.g. Sidebar) handled it
+      // Allow native browser menu with Shift key or if an inner component (e.g. Sidebar) handled it
       if (e.shiftKey || e.defaultPrevented) return;
 
       const target = e.target as HTMLElement | null;
@@ -111,7 +134,7 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
         return;
       }
 
-      // Preserve native context menu inside editable inputs/textareas unless explicit action marker exists
+      // Preserve native context menu inside editable inputs/textareas unless explicit marker exists
       if (
         target.closest('input, textarea, select, [contenteditable="true"]') &&
         !target.closest('[data-ctx-action]')
@@ -126,12 +149,23 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
       const copyValue = copyHost?.getAttribute('data-copy-value') || null;
       const copyLabel = copyHost?.getAttribute('data-ctx-label') || null;
 
+      const zoneHost = target.closest('[data-ctx-zone]') as HTMLElement | null;
+      const zone = zoneHost?.getAttribute('data-ctx-zone') || null;
+
+      const msgHost = target.closest('[data-ctx-message-id]') as HTMLElement | null;
+      const messageId = msgHost?.getAttribute('data-ctx-message-id') || null;
+      const messageIsMine = msgHost?.getAttribute('data-ctx-message-mine') === 'true';
+
+      const dayHost = target.closest('[data-ctx-day-key]') as HTMLElement | null;
+      const dayKey = dayHost?.getAttribute('data-ctx-day-key') || null;
+
       const btnHost = target.closest('button') as HTMLButtonElement | null;
       const canTriggerBtn =
         btnHost &&
         !btnHost.disabled &&
         !btnHost.hasAttribute('data-ctx-no-trigger') &&
-        !btnHost.closest('[data-global-context-menu="true"]');
+        !btnHost.closest('[data-global-context-menu="true"]') &&
+        zone !== 'calendar-day';
       const targetButtonLabel = canTriggerBtn ? cleanElementLabel(btnHost) : null;
 
       setCopiedJustNow(false);
@@ -143,6 +177,11 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
         copyLabel,
         targetButton: canTriggerBtn ? btnHost : null,
         targetButtonLabel,
+        zone,
+        messageId,
+        messageIsMine,
+        dayKey,
+        scrolledDown: window.scrollY > 180,
       });
     };
 
@@ -150,19 +189,17 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
     return () => document.removeEventListener('contextmenu', handleContextMenu);
   }, []);
 
-  // Clamp position accurately once menu mounts
   useLayoutEffect(() => {
     if (!menu) return;
     const el = menuRef.current;
-    const width = el?.offsetWidth || 268;
-    const height = el?.offsetHeight || 380;
+    const width = el?.offsetWidth || 264;
+    const height = el?.offsetHeight || 340;
     const padding = 10;
     const left = Math.max(padding, Math.min(window.innerWidth - width - padding, menu.x));
     const top = Math.max(padding, Math.min(window.innerHeight - height - padding, menu.y));
     setMenuPos({ left, top });
   }, [menu]);
 
-  // Close on outside click, scroll, resize, or Escape
   useEffect(() => {
     if (!menu) return;
 
@@ -196,19 +233,6 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
   const canSync = !isIframe && !isSpectator && !isReadOnlyViewer;
   const canAccessAdminTabs = !isIframe && !isSpectator && !isReadOnlyViewer && hasAdminAccess;
 
-  const navigateWithGuard = (tab: NavTab) => {
-    setMenu(null);
-    if ((tab === 'settings' || tab === 'admin') && !isAdmin) {
-      if (!canAccessAdminTabs) return;
-      onOpenSecurityModal(
-        tab === 'settings' ? 'Paramètres du projet' : 'Panel Administrateur',
-        () => onSelectTab(tab)
-      );
-      return;
-    }
-    onSelectTab(tab);
-  };
-
   const handleCopyText = async (value: string, label: string) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -220,79 +244,19 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
     setMenu(null);
   };
 
-  const navDestinations: {
-    key: NavTab;
-    label: string;
-    icon: React.ReactNode;
-    visible: boolean;
-    protectedTab?: boolean;
-    badge?: number;
-  }[] = [
-    {
-      key: 'dashboard',
-      label: 'Tableau de bord',
-      icon: <Activity className="h-3.5 w-3.5" />,
-      visible: true,
-    },
-    {
-      key: 'charts',
-      label: 'Graphique Elo',
-      icon: <BarChart2 className="h-3.5 w-3.5" />,
-      visible: true,
-    },
-    {
-      key: 'calendar',
-      label: 'Calendrier',
-      icon: <Calendar className="h-3.5 w-3.5" />,
-      visible: true,
-    },
-    {
-      key: 'history',
-      label: 'Journal Syncs',
-      icon: <RefreshCw className="h-3.5 w-3.5" />,
-      visible: !isSpectator,
-    },
-    {
-      key: 'messages',
-      label: 'Messagerie',
-      icon: <MessageSquare className="h-3.5 w-3.5" />,
-      visible: !isSpectator,
-      badge: unreadMessagesCount,
-    },
-    {
-      key: 'profile',
-      label: 'Mon Profil',
-      icon: <User className="h-3.5 w-3.5" />,
-      visible: true,
-    },
-    {
-      key: 'iframe',
-      label: 'Intégration Iframe',
-      icon: <Code2 className="h-3.5 w-3.5" />,
-      visible: !isSpectator && !isReadOnlyViewer && hasAdminAccess,
-    },
-    {
-      key: 'settings',
-      label: 'Paramètres',
-      icon: <Settings className="h-3.5 w-3.5" />,
-      visible: canAccessAdminTabs,
-      protectedTab: true,
-    },
-    {
-      key: 'admin',
-      label: 'Panel Admin',
-      icon: <ShieldAlert className="h-3.5 w-3.5" />,
-      visible: canAccessAdminTabs,
-      protectedTab: true,
-    },
-  ];
-
-  const textToCopy = menu.selectedText || menu.copyValue;
+  const isWhatsAppMsg = menu.zone === 'whatsapp-message' && Boolean(menu.messageId);
+  const textToCopy = menu.selectedText || (!isWhatsAppMsg ? menu.copyValue : null);
   const copyActionTitle = menu.selectedText
     ? 'Copier le texte sélectionné'
     : menu.copyLabel
     ? `Copier : ${menu.copyLabel}`
     : 'Copier la valeur';
+
+  const zoneBadge = menu.dayKey
+    ? menu.dayKey
+    : menu.zone && ZONE_BADGES[menu.zone]
+    ? ZONE_BADGES[menu.zone]
+    : null;
 
   return (
     <div
@@ -302,18 +266,86 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
       aria-label="Menu contextuel"
       style={{ left: menuPos.left, top: menuPos.top }}
       onContextMenu={(e) => e.preventDefault()}
-      className="apple-liquid-popover fixed z-[180] w-[268px] max-h-[82vh] overflow-y-auto rounded-2xl p-1.5 text-left text-xs modal-panel-enter"
+      className="apple-liquid-popover fixed z-[180] w-[264px] max-h-[82vh] overflow-y-auto rounded-2xl p-1.5 text-left text-xs modal-panel-enter"
     >
-      {/* Active Page Context Header */}
+      {/* Active Context Header */}
       <div className="px-2.5 py-1.5 mb-1 flex items-center justify-between gap-2 border-b border-white/[0.08]">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 truncate">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-300 truncate">
           {PAGE_LABELS[currentTab]}
         </span>
-        <span className="text-[10px] font-mono text-neutral-500 shrink-0">Clic droit</span>
+        <span className="text-[10px] font-mono text-neutral-400 shrink-0">
+          {zoneBadge || 'Actions'}
+        </span>
       </div>
 
-      {/* Contextual Target & Selection Actions */}
-      {(menu.targetButton || textToCopy) && (
+      {/* 1. WHATSAPP MESSAGE CONTEXTUAL MENU */}
+      {isWhatsAppMsg && menu.messageId && (
+        <div className="space-y-1 pb-1.5 mb-1 border-b border-white/[0.08]">
+          <div className="px-1.5 py-1 flex items-center justify-between gap-1 rounded-xl bg-white/[0.04]">
+            {QUICK_CTX_EMOJIS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  const id = menu.messageId!;
+                  setMenu(null);
+                  dispatchContextAction({ type: 'whatsapp:react', messageId: id, emoji });
+                }}
+                className="h-7 w-7 rounded-lg hover:bg-white/15 flex items-center justify-center text-sm transition-transform hover:scale-115 cursor-pointer"
+                title={`Réagir ${emoji}`}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              const id = menu.messageId!;
+              setMenu(null);
+              dispatchContextAction({ type: 'whatsapp:reply', messageId: id });
+            }}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-[#00a884]/15 text-[#00a884] font-semibold transition-colors text-left cursor-pointer"
+          >
+            <Reply className="h-3.5 w-3.5 shrink-0" />
+            <span>Répondre à ce message</span>
+          </button>
+
+          {menu.copyValue && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => handleCopyText(menu.copyValue!, 'Message')}
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-medium transition-colors text-left cursor-pointer"
+            >
+              <Copy className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+              <span>Copier le message</span>
+            </button>
+          )}
+
+          {isAdmin && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                const id = menu.messageId!;
+                setMenu(null);
+                dispatchContextAction({ type: 'whatsapp:delete', messageId: id });
+              }}
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-rose-500/15 text-rose-400 font-semibold transition-colors text-left cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Supprimer ce message</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* 2. TARGETED BUTTON OR TEXT SELECTION */}
+      {((menu.targetButton && menu.targetButtonLabel) || textToCopy) && (
         <div className="space-y-0.5 pb-1 mb-1 border-b border-white/[0.08]">
           {menu.targetButton && menu.targetButtonLabel && (
             <button
@@ -324,9 +356,9 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
                 setMenu(null);
                 targetBtn?.click();
               }}
-              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-[#facc15]/15 text-[#fde047] font-semibold transition-colors text-left cursor-pointer"
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.1] text-white font-semibold transition-colors text-left cursor-pointer"
             >
-              <MousePointerClick className="h-3.5 w-3.5 shrink-0" />
+              <MousePointerClick className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--app-accent)' }} />
               <span className="truncate">Action : {menu.targetButtonLabel}</span>
             </button>
           )}
@@ -341,7 +373,7 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
               {copiedJustNow ? (
                 <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
               ) : (
-                <Copy className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                <Copy className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--app-accent)' }} />
               )}
               <span className="truncate">{copyActionTitle}</span>
             </button>
@@ -349,47 +381,270 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
         </div>
       )}
 
-      {/* Quick Global Actions */}
-      <div className="space-y-0.5 pb-1 mb-1 border-b border-white/[0.08]">
-        <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-          Actions rapides
-        </div>
-
-        {canSync && (
+      {/* 3. PAGE & ZONE-SPECIFIC CONTEXT ACTIONS */}
+      {currentTab === 'messages' && (
+        <div className="space-y-0.5 pb-1 mb-1 border-b border-white/[0.08]">
+          <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+            Messagerie
+          </div>
           <button
             type="button"
             role="menuitem"
-            disabled={isSyncing}
             onClick={() => {
               setMenu(null);
-              onSync();
+              dispatchContextAction({ type: 'whatsapp:toggle-search' });
             }}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-[#facc15]/12 text-neutral-100 hover:text-[#fde047] font-medium transition-colors text-left cursor-pointer disabled:opacity-50"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-medium transition-colors text-left cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-[#facc15] shrink-0 ${isSyncing ? 'animate-spin' : ''}`} />
-            <span>{isSyncing ? 'Synchronisation...' : 'Synchroniser Chess.com'}</span>
+            <Search className="h-3.5 w-3.5 text-[#00a884] shrink-0" />
+            <span>Rechercher dans la discussion</span>
+          </button>
+        </div>
+      )}
+
+      {currentTab === 'charts' && (
+        <div className="space-y-0.5 pb-1 mb-1 border-b border-white/[0.08]">
+          <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+            Actions Graphique
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(null);
+              dispatchContextAction({ type: 'charts:toggle-puzzles' });
+            }}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-medium transition-colors text-left cursor-pointer"
+          >
+            <Puzzle className="h-3.5 w-3.5 text-indigo-400 shrink-0" />
+            <span>Afficher / masquer Problèmes</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(null);
+              dispatchContextAction({ type: 'charts:toggle-target' });
+            }}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-medium transition-colors text-left cursor-pointer"
+          >
+            <Target className="h-3.5 w-3.5 text-slate-200 shrink-0" />
+            <span>Afficher / masquer Cible</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(null);
+              dispatchContextAction({ type: 'charts:toggle-grid' });
+            }}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-medium transition-colors text-left cursor-pointer"
+          >
+            <Grid className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
+            <span>Basculer la grille</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(null);
+              dispatchContextAction({ type: 'charts:reset-zoom' });
+            }}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-medium transition-colors text-left cursor-pointer"
+          >
+            <RotateCcw className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--app-accent)' }} />
+            <span>Réinitialiser le zoom</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(null);
+              dispatchContextAction({ type: 'charts:export-csv' });
+            }}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-medium transition-colors text-left cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+            <span>Exporter l&apos;historique CSV</span>
+          </button>
+        </div>
+      )}
+
+      {currentTab === 'calendar' && (
+        <div className="space-y-0.5 pb-1 mb-1 border-b border-white/[0.08]">
+          <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+            Calendrier
+          </div>
+          {menu.dayKey && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                const dk = menu.dayKey!;
+                setMenu(null);
+                dispatchContextAction({ type: 'calendar:select-day', dayKey: dk });
+              }}
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-semibold transition-colors text-left cursor-pointer"
+            >
+              <Calendar className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--app-accent)' }} />
+              <span>Inspecter le {menu.dayKey}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(null);
+              dispatchContextAction({ type: 'calendar:go-today' });
+            }}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-medium transition-colors text-left cursor-pointer"
+          >
+            <RotateCcw className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+            <span>Revenir à aujourd&apos;hui</span>
+          </button>
+        </div>
+      )}
+
+      {currentTab === 'history' && (
+        <div className="space-y-0.5 pb-1 mb-1 border-b border-white/[0.08]">
+          <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+            Journal Syncs
+          </div>
+          {!isIframe && !isReadOnlyViewer && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenu(null);
+                dispatchContextAction({ type: 'synclog:open-manual' });
+              }}
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-semibold transition-colors text-left cursor-pointer"
+            >
+              <PlusCircle className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--app-accent)' }} />
+              <span>Saisie manuelle du jour</span>
+            </button>
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(null);
+              dispatchContextAction({ type: 'synclog:export-csv' });
+            }}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-medium transition-colors text-left cursor-pointer"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+            <span>Exporter en CSV</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(null);
+              dispatchContextAction({ type: 'synclog:export-json' });
+            }}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-medium transition-colors text-left cursor-pointer"
+          >
+            <FileJson className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+            <span>Exporter en JSON</span>
+          </button>
+        </div>
+      )}
+
+      {currentTab === 'settings' && isAdmin && !isIframe && (
+        <div className="space-y-0.5 pb-1 mb-1 border-b border-white/[0.08]">
+          <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+            Paramètres
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(null);
+              dispatchContextAction({ type: 'settings:save' });
+            }}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-semibold transition-colors text-left cursor-pointer"
+          >
+            <Save className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+            <span>Enregistrer la configuration</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(null);
+              dispatchContextAction({ type: 'settings:switch-section', section: 'preferences' });
+            }}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-medium transition-colors text-left cursor-pointer"
+          >
+            <Palette className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--app-accent)' }} />
+            <span>Couleurs &amp; Préférences</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(null);
+              dispatchContextAction({ type: 'settings:switch-section', section: 'project' });
+            }}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-medium transition-colors text-left cursor-pointer"
+          >
+            <Sliders className="h-3.5 w-3.5 text-neutral-300 shrink-0" />
+            <span>Objectifs &amp; Paliers</span>
+          </button>
+        </div>
+      )}
+
+      {/* 4. CONTEXTUAL PAGE UTILITIES (NO NAVIGATION LIST) */}
+      <div className="space-y-0.5">
+        {canSync &&
+          (currentTab === 'dashboard' ||
+            currentTab === 'charts' ||
+            currentTab === 'calendar' ||
+            currentTab === 'history' ||
+            currentTab === 'profile') && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={isSyncing}
+              onClick={() => {
+                setMenu(null);
+                onSync();
+              }}
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-100 font-medium transition-colors text-left cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 shrink-0 ${isSyncing ? 'animate-spin' : ''}`}
+                style={{ color: 'var(--app-accent)' }}
+              />
+              <span>{isSyncing ? 'Synchronisation...' : 'Synchroniser Chess.com'}</span>
+            </button>
+          )}
+
+        {currentTab !== 'messages' && (
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(null);
+              onOpenNotificationCenter();
+            }}
+            className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-200 font-medium transition-colors text-left cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2.5">
+              <Bell className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--app-accent)' }} />
+              <span>Notifications</span>
+            </span>
+            {unreadNotificationsCount > 0 && (
+              <span
+                className="px-1.5 py-0.5 rounded-full text-black text-[9px] font-black tabular-nums"
+                style={{ backgroundColor: 'var(--app-accent)' }}
+              >
+                {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+              </span>
+            )}
           </button>
         )}
-
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            setMenu(null);
-            onOpenNotificationCenter();
-          }}
-          className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-200 font-medium transition-colors text-left cursor-pointer"
-        >
-          <span className="inline-flex items-center gap-2.5">
-            <Bell className="h-3.5 w-3.5 text-[#facc15] shrink-0" />
-            <span>Notifications</span>
-          </span>
-          {unreadNotificationsCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-[#facc15] text-black text-[9px] font-black tabular-nums">
-              {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
-            </span>
-          )}
-        </button>
 
         <button
           type="button"
@@ -398,23 +653,25 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
           className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-200 font-medium transition-colors text-left cursor-pointer"
         >
           <Link2 className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
-          <span>Copier l&apos;URL du site</span>
+          <span>Copier le lien de la page</span>
         </button>
 
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            setMenu(null);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-200 font-medium transition-colors text-left cursor-pointer"
-        >
-          <ArrowUp className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
-          <span>Remonter en haut</span>
-        </button>
+        {menu.scrolledDown && (
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(null);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.08] text-neutral-200 font-medium transition-colors text-left cursor-pointer"
+          >
+            <ArrowUp className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
+            <span>Remonter en haut</span>
+          </button>
+        )}
 
-        {canAccessAdminTabs && (
+        {canAccessAdminTabs && (currentTab === 'admin' || currentTab === 'settings') && (
           <button
             type="button"
             role="menuitem"
@@ -441,50 +698,6 @@ export const GlobalContextMenu: React.FC<GlobalContextMenuProps> = ({
             )}
           </button>
         )}
-      </div>
-
-      {/* Pages Navigation */}
-      <div className="space-y-0.5">
-        <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-          Navigation pages
-        </div>
-
-        {navDestinations
-          .filter((item) => item.visible)
-          .map((item) => {
-            const isActive = currentTab === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                role="menuitem"
-                onClick={() => navigateWithGuard(item.key)}
-                className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl font-medium transition-colors text-left cursor-pointer ${
-                  isActive
-                    ? 'bg-[#facc15]/15 text-[#fde047] font-bold'
-                    : 'hover:bg-white/[0.08] text-neutral-200'
-                }`}
-              >
-                <span className="inline-flex items-center gap-2.5 min-w-0">
-                  <span className={isActive ? 'text-[#fde047]' : 'text-neutral-400'}>
-                    {item.icon}
-                  </span>
-                  <span className="truncate">{item.label}</span>
-                </span>
-
-                <span className="flex items-center gap-1 shrink-0">
-                  {item.protectedTab && !isAdmin && (
-                    <Lock className="h-3 w-3 text-[#facc15]" />
-                  )}
-                  {item.badge !== undefined && item.badge > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-[#facc15] text-black text-[9px] font-black tabular-nums">
-                      {item.badge > 9 ? '9+' : item.badge}
-                    </span>
-                  )}
-                </span>
-              </button>
-            );
-          })}
       </div>
     </div>
   );

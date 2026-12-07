@@ -78,6 +78,11 @@
           "description": "Active application visual theme.",
           "enum": ["dark", "light", "ocean", "colors", "system"]
         },
+        "customColorsJson": {
+          "type": "string",
+          "description": "JSON-serialized site and chart custom hex color preferences.",
+          "maxLength": 1200
+        },
         "bestRating": {
           "type": "number",
           "description": "Latest best Elo across tracked cadences."
@@ -1100,6 +1105,8 @@
         },
         "unreadByAdmin": { "type": "number" },
         "unreadByUser": { "type": "number" },
+        "lastReadByAdminAtMs": { "type": "number" },
+        "lastReadByUserAtMs": { "type": "number" },
         "chatBlocked": { "type": "boolean" },
         "chatBlockedAt": { "type": "number" },
         "chatBlockReason": {
@@ -1176,6 +1183,26 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 1000
+        },
+        "replyToId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "replyToSender": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "replyToText": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "reactionAdmin": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "reactionUser": {
+          "type": "string",
+          "maxLength": 16
         },
         "createdAtMs": { "type": "number" },
         "createdAt": {

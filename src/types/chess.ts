@@ -93,6 +93,19 @@ export interface MonthlyMilestone {
 
 export type AppTheme = 'dark' | 'light' | 'ocean' | 'colors' | 'system';
 
+export interface SiteColorPreferences {
+  presetId: string;
+  bgPrimary: string;
+  bgCard: string;
+  accentColor: string;
+  chartRealColor: string;
+  chartTargetColor: string;
+  chartPuzzlesColor: string;
+  chartAheadColor: string;
+  chartBehindColor: string;
+  chartGridColor: string;
+}
+
 export type ReleaseCategory = 'major' | 'feature' | 'improvement' | 'fix' | 'security';
 
 export interface SiteReleaseEntry {
@@ -118,6 +131,7 @@ export interface AppSettings {
   autoSyncMinutes: number; // 0 for manual only
   milestoneStep?: number; // Configurable Elo step for milestones (e.g. 50, 100)
   theme: AppTheme;
+  customColors?: SiteColorPreferences;
   siteVersion?: string;
   siteVersionUpdatedAt?: string;
   siteVersionNote?: string;
@@ -280,6 +294,8 @@ export interface ChatConversationRecord {
   lastSenderRole: ChatSenderRole;
   unreadByAdmin: number;
   unreadByUser: number;
+  lastReadByAdminAtMs?: number;
+  lastReadByUserAtMs?: number;
   chatBlocked: boolean;
   chatBlockedAt: number;
   chatBlockReason: string;
@@ -297,6 +313,11 @@ export interface ChatMessageRecord {
   senderAvatar: string;
   text: string;
   createdAtMs: number;
+  replyToId?: string;
+  replyToSender?: string;
+  replyToText?: string;
+  reactionAdmin?: string;
+  reactionUser?: string;
 }
 
 

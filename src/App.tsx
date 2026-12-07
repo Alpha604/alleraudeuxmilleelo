@@ -44,9 +44,16 @@ import {
   GoogleAccountTagColor,
   PersonalEloAccount,
   PlatformFeatureConfig,
+  SiteColorPreferences,
   SyncRecord,
   TrajectoryModel,
 } from './types/chess';
+import {
+  applySiteColorPreferences,
+  getCachedSiteColors,
+  normalizeSiteColorPreferences,
+  saveCachedSiteColors,
+} from './utils/themeColors';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, isAuthorizedOwnerUser, isVerifiedGoogleUser, signInWithGoogleFirebase, signOutFirebase } from './firebase';
 import {
@@ -261,6 +268,7 @@ export default function App() {
 
   // Navigation tab
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
+  const [previewColors, setPreviewColors] = useState<SiteColorPreferences | null>(null);
 
   // Live state
   const [stats, setStats] = useState<ChessComStatsResponse | null>(null);
@@ -390,7 +398,7 @@ export default function App() {
     } catch {}
   }, []);
 
-  // Strictly lock theme to base dark theme across the entire app
+  // Strictly lock theme to base dark theme & apply customizable site/chart CSS color variables
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-theme', 'dark');
@@ -403,6 +411,21 @@ export default function App() {
       });
     }
   }, [settings.theme]);
+
+  const activeSiteColors = useMemo(
+    () => normalizeSiteColorPreferences(previewColors || settings.customColors || getCachedSiteColors()),
+    [previewColors, settings.customColors]
+  );
+
+  useEffect(() => {
+    applySiteColorPreferences(activeSiteColors);
+  }, [activeSiteColors]);
+
+  useEffect(() => {
+    if (currentTab !== 'settings' && previewColors !== null) {
+      setPreviewColors(null);
+    }
+  }, [currentTab, previewColors]);
 
   // Monitor Network online/offline events & periodic JSONBin status + real-time event sync
   useEffect(() => {
@@ -1880,7 +1903,14 @@ export default function App() {
           setConfirmedDayHashes(res.confirmedDayHashes);
         }
         const reconciledSettings: AppSettings = res.settings
-          ? { ...res.settings, username: 'alpharomeo1500', theme: 'dark' }
+          ? {
+              ...res.settings,
+              username: 'alpharomeo1500',
+              theme: 'dark',
+              customColors: normalizeSiteColorPreferences(
+                res.settings.customColors || settings.customColors
+              ),
+            }
           : settings;
         if (res.didUpdate || (res.history.length > 0 && syncHistory.length === 0)) {
           lastCloudSignatureRef.current = computeClientDataSignature(activeUser, res.history, reconciledSettings);
@@ -1966,10 +1996,14 @@ export default function App() {
     }
 
     const requestedUser = updated.username.trim().toLowerCase();
+    const normalizedColors = normalizeSiteColorPreferences(
+      updated.customColors || settings.customColors
+    );
     const lockedUpdated: AppSettings = {
       ...updated,
       username: 'alpharomeo1500',
       theme: 'dark',
+      customColors: normalizedColors,
     };
 
     if (requestedUser && requestedUser !== 'alpharomeo1500') {
@@ -1980,6 +2014,9 @@ export default function App() {
       );
     }
 
+    setPreviewColors(null);
+    saveCachedSiteColors(normalizedColors);
+    applySiteColorPreferences(normalizedColors);
     lastCloudSignatureRef.current = computeClientDataSignature('alpharomeo1500', syncHistory, lockedUpdated);
     setSettings(lockedUpdated);
     saveStoredSettings(lockedUpdated);
@@ -2128,10 +2165,17 @@ export default function App() {
   // Effective isolated state: strictly separated between Owner (@alpharomeo1500) and Personal User spaces
   const effectiveSettings = useMemo(() => {
     if (isPersonalAccountMode && personalAccount) {
-      return personalAccountToAppSettings(personalAccount, 'dark');
+      const base = personalAccountToAppSettings(personalAccount, 'dark');
+      return {
+        ...base,
+        customColors: activeSiteColors,
+      };
     }
-    return settings;
-  }, [isPersonalAccountMode, personalAccount, settings]);
+    return {
+      ...settings,
+      customColors: activeSiteColors,
+    };
+  }, [isPersonalAccountMode, personalAccount, settings, activeSiteColors]);
 
   const effectiveHistory = useMemo(
     () => (isPersonalAccountMode ? personalHistory : syncHistory),
@@ -2486,6 +2530,7 @@ export default function App() {
 
   return (
     <div
+      style={{ backgroundColor: 'var(--app-bg-primary)' }}
       className={`min-h-screen bg-[#07090e] text-neutral-100 flex flex-col font-sans transition-all duration-300 relative selection:bg-[#facc15]/30 selection:text-white ${
         sidebarDock.mode === 'left'
           ? isSidebarExpanded
@@ -2788,6 +2833,7 @@ export default function App() {
             username={effectiveSettings.username}
             defaultMode={effectiveSettings.selectedMode}
             milestoneStep={effectiveSettings.milestoneStep}
+            customColors={activeSiteColors}
           />
         )}
 
@@ -2902,6 +2948,7 @@ export default function App() {
             syncHistory={syncHistory}
             onSettingsUpdate={handleSettingsUpdate}
             onPreviewTheme={handlePreviewTheme}
+            onPreviewColors={setPreviewColors}
             onShowMessage={showToast}
             onPurgeAccountData={handlePurgeAccountData}
             onHistoryUpdate={(updated) => {
@@ -3144,7 +3191,10 @@ export default function App() {
       )}
 
       {/* Editorial Clean Footer - Responsive for Mobile & Tablet */}
-      <footer className="relative z-10 border-t border-white/[0.06] bg-[#070a10] pt-4 pb-28 sm:py-6 text-center text-xs text-neutral-400 transition-colors">
+      <footer
+        style={{ backgroundColor: 'var(--app-bg-primary)' }}
+        className="relative z-10 border-t border-white/[0.06] bg-[#070a10] pt-4 pb-28 sm:py-6 text-center text-xs text-neutral-400 transition-colors"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 text-center sm:text-left">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
             <span className="font-bold text-white tracking-wide">
@@ -3327,15 +3377,13 @@ export default function App() {
         unreadMessagesCount={unreadMessagesCount}
       />
 
-      {/* Global Right-Click Context Menu Across All Pages & Actions */}
+      {/* Contextual Right-Click Menu Across Specific Pages & Zones */}
       <GlobalContextMenu
         currentTab={currentTab}
-        onSelectTab={setCurrentTab}
         onSync={() => performSync(true)}
         isSyncing={effectiveIsSyncing}
         onOpenNotificationCenter={() => setNotificationCenterOpen(true)}
         unreadNotificationsCount={totalUnreadNotifications}
-        unreadMessagesCount={unreadMessagesCount}
         isAdmin={isAdmin && googleAuthState.isOwner}
         isIframe={effectiveIsIframe}
         isSpectator={isSpectator}

@@ -42,7 +42,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { GameMode, SyncRecord } from '../types/chess';
+import { GameMode, SiteColorPreferences, SyncRecord } from '../types/chess';
 import {
   calculateAdvanceMetrics,
   calculateLinearElo,
@@ -53,6 +53,8 @@ import {
   parseDateInput,
   sanitizeMilestoneStep,
 } from '../utils/eloEngine';
+import { normalizeSiteColorPreferences } from '../utils/themeColors';
+import { CONTEXT_ACTION_EVENT, ContextActionDetail } from '../utils/contextActions';
 
 interface HistoryChartProps {
   syncHistory: SyncRecord[];
@@ -64,6 +66,7 @@ interface HistoryChartProps {
   defaultMode?: ModeFilter;
   livePuzzlesRating?: number | null;
   milestoneStep?: number;
+  customColors?: SiteColorPreferences;
 }
 
 type ModeFilter = 'auto' | 'blitz' | 'rapid' | 'bullet';
@@ -126,8 +129,10 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
   defaultMode = 'auto',
   livePuzzlesRating = null,
   milestoneStep = DEFAULT_MILESTONE_STEP,
+  customColors,
 }) => {
   const safeMilestoneStep = sanitizeMilestoneStep(milestoneStep);
+  const colors = useMemo(() => normalizeSiteColorPreferences(customColors), [customColors]);
   // 1. Controls & Filter States
   const [selectedMode, setSelectedMode] = useState<ModeFilter>(defaultMode);
   const [activePreset, setActivePreset] = useState<QuickPreset>('progress');
@@ -782,6 +787,35 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
     document.body.removeChild(link);
   };
 
+  const ctxCallbacksRef = React.useRef({
+    resetZoom: () => applyPreset('full'),
+    exportCsv: handleExportCsv,
+  });
+  ctxCallbacksRef.current = {
+    resetZoom: () => applyPreset('full'),
+    exportCsv: handleExportCsv,
+  };
+
+  React.useEffect(() => {
+    const onCtxAction = (e: Event) => {
+      const detail = (e as CustomEvent<ContextActionDetail>).detail;
+      if (!detail) return;
+      if (detail.type === 'charts:toggle-puzzles') {
+        setShowPuzzlesLine((v) => !v);
+      } else if (detail.type === 'charts:toggle-target') {
+        setShowTargetLine((v) => !v);
+      } else if (detail.type === 'charts:toggle-grid') {
+        setShowGrid((v) => !v);
+      } else if (detail.type === 'charts:reset-zoom') {
+        ctxCallbacksRef.current.resetZoom();
+      } else if (detail.type === 'charts:export-csv') {
+        ctxCallbacksRef.current.exportCsv();
+      }
+    };
+    window.addEventListener(CONTEXT_ACTION_EVENT, onCtxAction);
+    return () => window.removeEventListener(CONTEXT_ACTION_EVENT, onCtxAction);
+  }, []);
+
   // Custom Recharts Tooltip
   const CustomTooltip = ({ active, payload }: any) => {
     if (!active || !payload || !payload.length) return null;
@@ -802,7 +836,10 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
     });
 
     return (
-      <div className="rounded-xl sm:rounded-2xl border border-white/[0.1] bg-[#0e131d] p-2.5 sm:p-4 text-[11px] sm:text-xs shadow-2xl space-y-1.5 sm:space-y-3 min-w-[180px] max-w-[230px] sm:min-w-[260px] sm:max-w-none pointer-events-none">
+      <div
+        style={{ backgroundColor: colors.bgCard }}
+        className="rounded-xl sm:rounded-2xl border border-white/[0.1] bg-[#0e131d] p-2.5 sm:p-4 text-[11px] sm:text-xs shadow-2xl space-y-1.5 sm:space-y-3 min-w-[180px] max-w-[230px] sm:min-w-[260px] sm:max-w-none pointer-events-none"
+      >
         {/* Header with date and status badge */}
         <div className="font-bold text-white capitalize border-b border-white/[0.08] pb-1.5 sm:pb-2 flex items-center justify-between gap-2">
           <span className="truncate">{fullDate}</span>
@@ -821,7 +858,10 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
         <div className="space-y-2 font-mono tabular-nums">
           <div className="flex items-center justify-between gap-4">
             <span className="text-slate-400 flex items-center gap-1.5">
-              <span className={`h-2 w-2 rounded-full ${isLightTheme ? 'bg-slate-900' : 'bg-white'}`} />
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: isLightTheme ? '#0f172a' : colors.chartTargetColor }}
+              />
               <span>Cible Théorique :</span>
             </span>
             <span className="font-bold text-white">{targetVal} Elo</span>
@@ -831,10 +871,15 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
             <>
               <div className="flex items-center justify-between gap-4">
                 <span className="text-slate-400 flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-sky-400" />
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: colors.chartRealColor }}
+                  />
                   <span>Votre Classement :</span>
                 </span>
-                <span className="font-bold text-sky-400">{realVal} Elo</span>
+                <span className="font-bold" style={{ color: colors.chartRealColor }}>
+                  {realVal} Elo
+                </span>
               </div>
 
               {pt.dailyDelta !== null && pt.dailyDelta !== 0 && (
@@ -880,10 +925,15 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
           {showPuzzlesLine && pt.puzzlesElo !== null && (
             <div className="flex items-center justify-between gap-4 pt-1.5 border-t border-white/[0.08]">
               <span className="text-slate-400 flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#818cf8]" />
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: colors.chartPuzzlesColor }}
+                />
                 <span>Problèmes (hors cadence) :</span>
               </span>
-              <span className="font-bold text-[#818cf8]">{pt.puzzlesElo}</span>
+              <span className="font-bold" style={{ color: colors.chartPuzzlesColor }}>
+                {pt.puzzlesElo}
+              </span>
             </div>
           )}
 
@@ -911,7 +961,10 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
   return (
     <div className="space-y-6">
       {/* 1. TOP HEADER & MAIN STATUS ROW */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-4 bg-[#0e131d] border border-white/[0.08] p-3.5 sm:p-5 rounded-2xl">
+      <div
+        style={{ backgroundColor: colors.bgCard }}
+        className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-4 bg-[#0e131d] border border-white/[0.08] p-3.5 sm:p-5 rounded-2xl"
+      >
         <div className="hidden sm:block">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <h2 className="text-sm sm:text-lg font-bold text-white flex items-center gap-1.5 sm:gap-2">
@@ -1153,7 +1206,10 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
       )}
 
       {/* 3. MULTI-LEVEL FILTER & ZOOM TOOLBAR */}
-      <div className="bg-[#0e131d] border border-white/[0.08] p-3.5 sm:p-4 rounded-2xl space-y-3">
+      <div
+        style={{ backgroundColor: colors.bgCard }}
+        className="bg-[#0e131d] border border-white/[0.08] p-3.5 sm:p-4 rounded-2xl space-y-3"
+      >
         {/* Row 1: Mode selector + Timeframe presets */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-3">
           {/* Mode Selector + Non-cadence Problèmes toggle */}
@@ -1395,11 +1451,15 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
       </div>
 
       {/* 4. MAIN RECHARTS COMPOSED CHART WITH BRUSH ZOOM */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-3 sm:p-5 space-y-3 sm:space-y-4">
+      <div
+        data-ctx-zone="chart-canvas"
+        style={{ backgroundColor: colors.bgCard }}
+        className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-3 sm:p-5 space-y-3 sm:space-y-4"
+      >
         {/* Chart Title & Legend */}
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-2.5 border-b border-white/[0.06]">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-sky-400" />
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: colors.chartRealColor }} />
             <span className="text-[11px] sm:text-xs font-semibold text-white uppercase tracking-wider">
               Graphique Dynamique
             </span>
@@ -1411,21 +1471,30 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
           {/* Color Legend */}
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-4 text-[11px] sm:text-xs font-mono tabular-nums">
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-[#38bdf8]" />
-              <span className="text-sky-400 font-semibold">Elo Réel</span>
+              <span
+                className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full"
+                style={{ backgroundColor: colors.chartRealColor }}
+              />
+              <span className="font-semibold" style={{ color: colors.chartRealColor }}>
+                Elo Réel
+              </span>
             </div>
             {showPuzzlesLine && currentPuzzlesElo !== null && (
               <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-[#818cf8]" />
-                <span className="text-indigo-400 font-semibold">Problèmes (hors cadence)</span>
+                <span
+                  className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full"
+                  style={{ backgroundColor: colors.chartPuzzlesColor }}
+                />
+                <span className="font-semibold" style={{ color: colors.chartPuzzlesColor }}>
+                  Problèmes (hors cadence)
+                </span>
               </div>
             )}
             {showTargetLine && (
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <span
-                  className={`h-1 sm:h-1.5 w-4 sm:w-5 border-b-2 border-dashed ${
-                    isLightTheme ? 'border-slate-900' : 'border-white/80'
-                  }`}
+                  className="h-1 sm:h-1.5 w-4 sm:w-5 border-b-2 border-dashed"
+                  style={{ borderColor: isLightTheme ? '#0f172a' : colors.chartTargetColor }}
                 />
                 <span className="text-slate-200">Cible Linéaire</span>
               </div>
@@ -1433,15 +1502,21 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
             {showAdvanceMarker && (
               advanceMetric.isAhead ? (
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <span className="h-1.5 sm:h-2 w-3 sm:w-4 border-b-2 border-dashed border-[#10b981]" />
-                  <span className="text-emerald-400 font-semibold">
+                  <span
+                    className="h-1.5 sm:h-2 w-3 sm:w-4 border-b-2 border-dashed"
+                    style={{ borderColor: colors.chartAheadColor }}
+                  />
+                  <span className="font-semibold" style={{ color: colors.chartAheadColor }}>
                     Avance (+{advanceMetric.advanceDays} j)
                   </span>
                 </div>
               ) : advanceMetric.isBehind ? (
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <span className="h-1.5 sm:h-2 w-3 sm:w-4 border-b-2 border-dashed border-[#ef4444]" />
-                  <span className="text-rose-400 font-semibold">
+                  <span
+                    className="h-1.5 sm:h-2 w-3 sm:w-4 border-b-2 border-dashed"
+                    style={{ borderColor: colors.chartBehindColor }}
+                  />
+                  <span className="font-semibold" style={{ color: colors.chartBehindColor }}>
                     Retard ({advanceMetric.advanceDays} j)
                   </span>
                 </div>
@@ -1458,18 +1533,18 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               margin={{ top: 15, right: 16, left: 2, bottom: showBrush ? 20 : 16 }}
             >
               <defs>
-                {/* Cobalt Sky glow gradient under real Elo */}
+                {/* Glow gradient under real Elo */}
                 <linearGradient id="eloGlow" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.22} />
-                  <stop offset="60%" stopColor="#38bdf8" stopOpacity={0.05} />
-                  <stop offset="100%" stopColor="#38bdf8" stopOpacity={0.0} />
+                  <stop offset="0%" stopColor={colors.chartRealColor} stopOpacity={0.22} />
+                  <stop offset="60%" stopColor={colors.chartRealColor} stopOpacity={0.05} />
+                  <stop offset="100%" stopColor={colors.chartRealColor} stopOpacity={0.0} />
                 </linearGradient>
               </defs>
 
               {/* Grid */}
               {showGrid && (
                 <CartesianGrid
-                  stroke={isLightTheme ? '#e2e8f0' : '#1a2232'}
+                  stroke={isLightTheme ? '#e2e8f0' : colors.chartGridColor}
                   strokeDasharray="3 3"
                   vertical={false}
                 />
@@ -1508,12 +1583,12 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               {showTodayMarker && visiblePoints.some((p) => p.dayKey === todayKey) && (
                 <ReferenceLine
                   x={todayKey}
-                  stroke={isLightTheme ? '#0284c7' : '#38bdf8'}
+                  stroke={isLightTheme ? '#0284c7' : colors.chartRealColor}
                   strokeDasharray="4 4"
                   strokeWidth={1.5}
                   label={{
                     value: "Aujourd'hui",
-                    fill: isLightTheme ? '#0284c7' : '#38bdf8',
+                    fill: isLightTheme ? '#0284c7' : colors.chartRealColor,
                     fontSize: 10,
                     position: 'insideTopRight',
                     fontWeight: 'bold',
@@ -1526,12 +1601,12 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                 advanceMetric.isAhead ? (
                   <ReferenceLine
                     x={advanceMetric.equivalentDateKey}
-                    stroke="#10b981"
+                    stroke={colors.chartAheadColor}
                     strokeDasharray="4 4"
                     strokeWidth={2.5}
                     label={{
                       value: `Avance +${advanceMetric.advanceDays} j (${advanceMetric.equivalentDateLabel})`,
-                      fill: isLightTheme ? '#059669' : '#10b981',
+                      fill: isLightTheme ? '#059669' : colors.chartAheadColor,
                       fontSize: 10,
                       fontWeight: 'bold',
                       position: 'insideTopLeft',
@@ -1540,12 +1615,12 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                 ) : advanceMetric.isBehind ? (
                   <ReferenceLine
                     x={advanceMetric.equivalentDateKey}
-                    stroke="#ef4444"
+                    stroke={colors.chartBehindColor}
                     strokeDasharray="4 4"
                     strokeWidth={2.5}
                     label={{
                       value: `Retard ${advanceMetric.advanceDays} j (${advanceMetric.equivalentDateLabel})`,
-                      fill: isLightTheme ? '#dc2626' : '#ef4444',
+                      fill: isLightTheme ? '#dc2626' : colors.chartBehindColor,
                       fontSize: 10,
                       fontWeight: 'bold',
                       position: 'insideTopRight',
@@ -1554,10 +1629,10 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                 ) : null
               )}
 
-              {/* Departure Line (Mode specific: Blitz 1458, Rapid 1289, Bullet 1500) */}
+              {/* Departure Line */}
               <ReferenceLine
                 y={effectiveStartElo}
-                stroke={isLightTheme ? '#0f172a' : '#f8fafc'}
+                stroke={isLightTheme ? '#0f172a' : colors.chartTargetColor}
                 strokeDasharray="4 4"
                 strokeOpacity={isLightTheme ? 0.35 : 0.35}
                 label={{
@@ -1571,12 +1646,12 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               {/* Target 2000 Line */}
               <ReferenceLine
                 y={targetElo}
-                stroke={isLightTheme ? '#0284c7' : '#38bdf8'}
+                stroke={isLightTheme ? '#0284c7' : colors.chartRealColor}
                 strokeDasharray="5 5"
                 strokeWidth={1.5}
                 label={{
                   value: `Objectif ${targetElo} Elo`,
-                  fill: isLightTheme ? '#0284c7' : '#38bdf8',
+                  fill: isLightTheme ? '#0284c7' : colors.chartRealColor,
                   fontSize: 10,
                   fontWeight: 'bold',
                   position: 'insideTopLeft',
@@ -1594,7 +1669,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                   <ReferenceLine
                     key={m}
                     y={m}
-                    stroke={isLightTheme ? '#cbd5e1' : '#263145'}
+                    stroke={isLightTheme ? '#cbd5e1' : colors.chartGridColor}
                     strokeDasharray="2 4"
                     label={{
                       value: `${m}`,
@@ -1628,7 +1703,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                   type="linear"
                   dataKey="targetElo"
                   name="Cible Théorique"
-                  stroke={isLightTheme ? '#0f172a' : '#f8fafc'}
+                  stroke={isLightTheme ? '#0f172a' : colors.chartTargetColor}
                   strokeOpacity={isLightTheme ? 0.65 : 0.85}
                   strokeWidth={1.8}
                   strokeDasharray="6 6"
@@ -1643,7 +1718,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                 type="monotone"
                 dataKey="realElo"
                 name="Votre Elo Réel"
-                stroke={isLightTheme ? '#0284c7' : '#38bdf8'}
+                stroke={isLightTheme ? '#0284c7' : colors.chartRealColor}
                 strokeWidth={2.75}
                 connectNulls={true}
                 /* Custom dot renderer: distinct style for direct sync vs carryover */
@@ -1658,8 +1733,8 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                     return null;
                   }
 
-                  const dotFill = isLightTheme ? '#0284c7' : '#38bdf8';
-                  const dotStroke = isLightTheme ? '#ffffff' : '#0e131d';
+                  const dotFill = isLightTheme ? '#0284c7' : colors.chartRealColor;
+                  const dotStroke = isLightTheme ? '#ffffff' : colors.bgCard;
 
                   // Direct sync day: larger prominent dot
                   if (payload.isDirectSync) {
@@ -1692,7 +1767,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                 }}
                 activeDot={{
                   r: 6,
-                  fill: isLightTheme ? '#0284c7' : '#38bdf8',
+                  fill: isLightTheme ? '#0284c7' : colors.chartRealColor,
                   stroke: isLightTheme ? '#0f172a' : '#ffffff',
                   strokeWidth: 2,
                 }}
@@ -1705,7 +1780,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                   type="monotone"
                   dataKey="puzzlesElo"
                   name="Problèmes (hors cadence)"
-                  stroke={isLightTheme ? '#4f46e5' : '#818cf8'}
+                  stroke={isLightTheme ? '#4f46e5' : colors.chartPuzzlesColor}
                   strokeWidth={2.2}
                   strokeDasharray="4 3"
                   connectNulls={true}
@@ -1717,8 +1792,8 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                     if (!showAllDots && !payload.isDirectPuzzleSync) {
                       return null;
                     }
-                    const puzFill = isLightTheme ? '#4f46e5' : '#818cf8';
-                    const puzStroke = isLightTheme ? '#ffffff' : '#0e131d';
+                    const puzFill = isLightTheme ? '#4f46e5' : colors.chartPuzzlesColor;
+                    const puzStroke = isLightTheme ? '#ffffff' : colors.bgCard;
                     if (payload.isDirectPuzzleSync) {
                       return (
                         <circle
@@ -1747,7 +1822,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                   }}
                   activeDot={{
                     r: 5.5,
-                    fill: isLightTheme ? '#4f46e5' : '#818cf8',
+                    fill: isLightTheme ? '#4f46e5' : colors.chartPuzzlesColor,
                     stroke: isLightTheme ? '#0f172a' : '#ffffff',
                     strokeWidth: 2,
                   }}
@@ -1763,8 +1838,8 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                   height={40}
                   travellerWidth={18}
                   padding={{ top: 4, bottom: 4, left: 4, right: 4 }}
-                  stroke={isLightTheme ? '#0284c7' : '#38bdf8'}
-                  fill={isLightTheme ? '#f1f5f9' : '#080b11'}
+                  stroke={isLightTheme ? '#0284c7' : colors.chartRealColor}
+                  fill={isLightTheme ? '#f1f5f9' : colors.bgPrimary}
                   tickFormatter={(key: string) => {
                     const [y, m, d] = key.split('-').map(Number);
                     const dt = new Date(y, m - 1, d);
@@ -1945,7 +2020,11 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
       </div>
 
       {/* 6. DAILY LOG INSPECTOR (Tableau détaillé et filtrable de chaque jour) */}
-      <div className={`rounded-2xl border border-white/[0.08] bg-[#0e131d] p-3.5 sm:p-5 space-y-4 ${mobileShowTable ? 'block' : 'hidden sm:block'}`}>
+      <div
+        data-ctx-zone="chart-table"
+        style={{ backgroundColor: colors.bgCard }}
+        className={`rounded-2xl border border-white/[0.08] bg-[#0e131d] p-3.5 sm:p-5 space-y-4 ${mobileShowTable ? 'block' : 'hidden sm:block'}`}
+      >
         {/* Table header with filters and search */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>

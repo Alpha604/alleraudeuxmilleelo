@@ -273,6 +273,7 @@ export function computeClientDataSignature(
     trajectoryModel: s.trajectoryModel,
     autoSyncMinutes: s.autoSyncMinutes,
     theme: s.theme,
+    customColors: s.customColors,
     siteVersion: s.siteVersion,
     siteVersionTitle: s.siteVersionTitle,
     siteVersionCategory: s.siteVersionCategory,

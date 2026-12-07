@@ -60,9 +60,10 @@
   ry: 8px;
 }
 .recharts-brush-slide {
-  fill: #38bdf8 !important;
+  fill: var(--chart-real, #38bdf8) !important;
   fill-opacity: 0.18 !important;
-  stroke: rgba(56, 189, 248, 0.5) !important;
+  stroke: var(--chart-real, #38bdf8) !important;
+  stroke-opacity: 0.5 !important;
   stroke-width: 1px !important;
   rx: 6px;
   cursor: grab;
@@ -76,14 +77,14 @@
   touch-action: none;
 }
 .recharts-brush-traveller rect {
-  fill: #38bdf8 !important;
-  stroke: #080b11 !important;
+  fill: var(--chart-real, #38bdf8) !important;
+  stroke: var(--app-bg-primary, #080b11) !important;
   stroke-width: 1.5px !important;
   rx: 5px;
   ry: 5px;
 }
 .recharts-brush-traveller line {
-  stroke: #080b11 !important;
+  stroke: var(--app-bg-primary, #080b11) !important;
   stroke-width: 1.5px !important;
 }
 .recharts-brush-texts text {
@@ -95,6 +96,22 @@
 html,
 :root {
   color-scheme: dark;
+  --app-bg-primary: #07090e;
+  --app-bg-card: #0e131d;
+  --app-accent: #38bdf8;
+  --app-accent-rgb: 56, 189, 248;
+  --app-bg-rgb: 7, 9, 14;
+  --app-card-rgb: 14, 19, 29;
+  --chart-real: #38bdf8;
+  --chart-target: #f8fafc;
+  --chart-puzzles: #818cf8;
+  --chart-ahead: #10b981;
+  --chart-behind: #ef4444;
+  --chart-grid: #1a2232;
+}
+
+body {
+  background-color: var(--app-bg-primary);
 }
 
 /* ============================================================

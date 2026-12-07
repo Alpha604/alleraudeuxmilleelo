@@ -98,8 +98,8 @@ service cloud.firestore {
         data.keys().hasOnly([
           'ownerUid', 'username', 'project', 'sourceEngine', 'recordsCount',
           'startElo', 'targetElo', 'startDate', 'targetDate', 'selectedMode',
-          'trajectoryModel', 'autoSyncMinutes', 'milestoneStep', 'theme', 'bestRating', 'bestMode',
-          'bullet', 'blitz', 'rapid', 'puzzles', 'jsonBinSyncedAt',
+          'trajectoryModel', 'autoSyncMinutes', 'milestoneStep', 'theme', 'customColorsJson',
+          'bestRating', 'bestMode', 'bullet', 'blitz', 'rapid', 'puzzles', 'jsonBinSyncedAt',
           'siteVersion', 'siteVersionNote', 'siteVersionTitle',
           'siteVersionCategory', 'siteVersionHistoryJson', 'siteVersionUpdatedAt',
           'createdAt', 'updatedAt'
@@ -120,6 +120,7 @@ service cloud.firestore {
         (data.autoSyncMinutes is int || data.autoSyncMinutes is float) && data.autoSyncMinutes >= 0 && data.autoSyncMinutes <= 1440 &&
         (!('milestoneStep' in data) || ((data.milestoneStep is int || data.milestoneStep is float) && data.milestoneStep >= 10 && data.milestoneStep <= 1000)) &&
         data.theme in ['dark', 'light', 'ocean', 'colors', 'system'] &&
+        (!('customColorsJson' in data) || (data.customColorsJson is string && data.customColorsJson.size() <= 1200)) &&
         isValidRatingField(data.bestRating) &&
         data.bestMode in ['bullet', 'blitz', 'rapid'] &&
         (!('bullet' in data) || isValidRatingField(data.bullet)) &&
@@ -565,6 +566,7 @@ service cloud.firestore {
           'userId', 'userEmail', 'userDisplayName', 'userPhotoUrl',
           'lastMessagePreview', 'lastMessageAtMs', 'lastSenderRole',
           'lastUserMessageAt', 'unreadByAdmin', 'unreadByUser',
+          'lastReadByAdminAtMs', 'lastReadByUserAtMs',
           'chatBlocked', 'chatBlockedAt', 'chatBlockReason',
           'spamMutedUntilMs', 'spamStrikeCount', 'createdAt', 'updatedAt'
         ]) &&
@@ -579,6 +581,8 @@ service cloud.firestore {
         (!('lastUserMessageAt' in data) || data.lastUserMessageAt is timestamp) &&
         (data.unreadByAdmin is int || data.unreadByAdmin is float) && data.unreadByAdmin >= 0 && data.unreadByAdmin <= 9999 &&
         (data.unreadByUser is int || data.unreadByUser is float) && data.unreadByUser >= 0 && data.unreadByUser <= 9999 &&
+        (!('lastReadByAdminAtMs' in data) || ((data.lastReadByAdminAtMs is int || data.lastReadByAdminAtMs is float) && data.lastReadByAdminAtMs >= 0)) &&
+        (!('lastReadByUserAtMs' in data) || ((data.lastReadByUserAtMs is int || data.lastReadByUserAtMs is float) && data.lastReadByUserAtMs >= 0)) &&
         data.chatBlocked is bool &&
         (data.chatBlockedAt is int || data.chatBlockedAt is float) && data.chatBlockedAt >= 0 &&
         data.chatBlockReason is string && data.chatBlockReason.size() <= 200 &&
@@ -596,7 +600,10 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'messageId', 'conversationId', 'senderUid', 'senderRole',
-          'senderName', 'senderAvatar', 'text', 'createdAtMs', 'createdAt'
+          'senderName', 'senderAvatar', 'text',
+          'replyToId', 'replyToSender', 'replyToText',
+          'reactionAdmin', 'reactionUser',
+          'createdAtMs', 'createdAt'
         ]) &&
         isValidId(data.messageId) &&
         data.messageId == messageId &&
@@ -607,9 +614,13 @@ service cloud.firestore {
         data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
         isValidAvatarString(data.senderAvatar) &&
         data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+        (!('replyToId' in data) || (data.replyToId is string && data.replyToId.size() <= 80)) &&
+        (!('replyToSender' in data) || (data.replyToSender is string && data.replyToSender.size() <= 80)) &&
+        (!('replyToText' in data) || (data.replyToText is string && data.replyToText.size() <= 240)) &&
+        (!('reactionAdmin' in data) || (data.reactionAdmin is string && data.reactionAdmin.size() <= 16)) &&
+        (!('reactionUser' in data) || (data.reactionUser is string && data.reactionUser.size() <= 16)) &&
         (data.createdAtMs is int || data.createdAtMs is float) && data.createdAtMs >= 0 &&
-        data.createdAt is timestamp &&
-        data.createdAt == request.time;
+        data.createdAt is timestamp;
     }
 
     // 4. Collection Rules
@@ -639,7 +650,7 @@ service cloud.firestore {
         (isOwner(existing().ownerUid) || isAdmin()) &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'recordsCount', 'startElo', 'targetElo', 'startDate', 'targetDate',
-          'selectedMode', 'trajectoryModel', 'autoSyncMinutes', 'milestoneStep', 'theme',
+          'selectedMode', 'trajectoryModel', 'autoSyncMinutes', 'milestoneStep', 'theme', 'customColorsJson',
           'bestRating', 'bestMode', 'bullet', 'blitz', 'rapid', 'puzzles',
           'jsonBinSyncedAt', 'siteVersion', 'siteVersionNote', 'siteVersionTitle',
           'siteVersionCategory', 'siteVersionHistoryJson', 'siteVersionUpdatedAt',
@@ -1133,7 +1144,7 @@ service cloud.firestore {
             (
               // Case A: User marks messages as read
               (
-                incoming().diff(existing()).affectedKeys().hasOnly(['unreadByUser', 'updatedAt']) &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['unreadByUser', 'lastReadByUserAtMs', 'updatedAt']) &&
                 incoming().unreadByUser == 0
               ) ||
               // Case B: User sends a message (enforces block, mute, and 2-second server rate limit)
@@ -1190,7 +1201,31 @@ service cloud.firestore {
               getAfter(/databases/$(database)/documents/conversations/$(userId)).data.lastUserMessageAt == request.time
             )
           );
-        allow update: if false;
+        allow update: if isValidId(userId) &&
+          isValidId(messageId) &&
+          isVerifiedUser() &&
+          isValidChatMessage(incoming(), userId, messageId) &&
+          incoming().messageId == existing().messageId &&
+          incoming().conversationId == existing().conversationId &&
+          incoming().senderUid == existing().senderUid &&
+          incoming().senderRole == existing().senderRole &&
+          incoming().senderName == existing().senderName &&
+          incoming().text == existing().text &&
+          incoming().createdAtMs == existing().createdAtMs &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            (
+              isAdmin() &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['reactionAdmin'])
+            ) ||
+            (
+              userId == request.auth.uid &&
+              !isGoogleAccountRestricted() &&
+              (!exists(/databases/$(database)/documents/conversations/$(userId)) ||
+                get(/databases/$(database)/documents/conversations/$(userId)).data.chatBlocked == false) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['reactionUser'])
+            )
+          );
         allow delete: if isValidId(userId) && isValidId(messageId) && isAdmin();
       }
     }

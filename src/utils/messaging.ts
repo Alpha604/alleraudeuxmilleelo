@@ -130,6 +130,10 @@ function parseConversationDoc(raw: Record<string, any>): ChatConversationRecord 
     lastSenderRole: raw.lastSenderRole === 'admin' ? 'admin' : 'user',
     unreadByAdmin: typeof raw.unreadByAdmin === 'number' ? raw.unreadByAdmin : 0,
     unreadByUser: typeof raw.unreadByUser === 'number' ? raw.unreadByUser : 0,
+    lastReadByAdminAtMs:
+      typeof raw.lastReadByAdminAtMs === 'number' ? raw.lastReadByAdminAtMs : undefined,
+    lastReadByUserAtMs:
+      typeof raw.lastReadByUserAtMs === 'number' ? raw.lastReadByUserAtMs : undefined,
     chatBlocked: Boolean(raw.chatBlocked),
     chatBlockedAt: typeof raw.chatBlockedAt === 'number' ? raw.chatBlockedAt : 0,
     chatBlockReason: String(raw.chatBlockReason || ''),
@@ -149,6 +153,15 @@ function parseMessageDoc(raw: Record<string, any>): ChatMessageRecord {
     senderAvatar: String(raw.senderAvatar || ''),
     text: String(raw.text || ''),
     createdAtMs: typeof raw.createdAtMs === 'number' ? raw.createdAtMs : 0,
+    replyToId: typeof raw.replyToId === 'string' && raw.replyToId ? raw.replyToId : undefined,
+    replyToSender:
+      typeof raw.replyToSender === 'string' && raw.replyToSender ? raw.replyToSender : undefined,
+    replyToText:
+      typeof raw.replyToText === 'string' && raw.replyToText ? raw.replyToText : undefined,
+    reactionAdmin:
+      typeof raw.reactionAdmin === 'string' && raw.reactionAdmin ? raw.reactionAdmin : undefined,
+    reactionUser:
+      typeof raw.reactionUser === 'string' && raw.reactionUser ? raw.reactionUser : undefined,
   };
 }
 
@@ -383,6 +396,12 @@ export function subscribeConversationMessages(
   );
 }
 
+export interface ReplyQuoteRef {
+  messageId: string;
+  senderName: string;
+  text: string;
+}
+
 export interface SendMessageParams {
   conversationUserId: string;
   conversationUserEmail: string;
@@ -392,6 +411,7 @@ export interface SendMessageParams {
   senderName: string;
   senderAvatar: string;
   text: string;
+  replyTo?: ReplyQuoteRef | null;
   existingConversation: ChatConversationRecord | null;
 }
 
@@ -509,7 +529,7 @@ export async function sendChatMessage(
       });
     }
 
-    batch.set(msgRef, {
+    const messagePayload: Record<string, any> = {
       messageId,
       conversationId: params.conversationUserId,
       senderUid: currentUser.uid,
@@ -519,7 +539,15 @@ export async function sendChatMessage(
       text: trimmedText,
       createdAtMs: nowMs,
       createdAt: serverTimestamp(),
-    });
+    };
+
+    if (params.replyTo && params.replyTo.messageId) {
+      messagePayload.replyToId = params.replyTo.messageId.slice(0, 80);
+      messagePayload.replyToSender = (params.replyTo.senderName || 'Message').slice(0, 80);
+      messagePayload.replyToText = (params.replyTo.text || '').replace(/\s+/g, ' ').slice(0, 240);
+    }
+
+    batch.set(msgRef, messagePayload);
 
     await batch.commit();
 
@@ -548,20 +576,49 @@ export async function markConversationRead(
   viewerRole: ChatSenderRole
 ): Promise<void> {
   const convRef = doc(db, 'conversations', userId);
+  const nowMs = Date.now();
   try {
     if (viewerRole === 'admin') {
       await updateDoc(convRef, {
         unreadByAdmin: 0,
+        lastReadByAdminAtMs: nowMs,
         updatedAt: serverTimestamp(),
       });
     } else {
       await updateDoc(convRef, {
         unreadByUser: 0,
+        lastReadByUserAtMs: nowMs,
         updatedAt: serverTimestamp(),
       });
     }
   } catch {
     // Ignore benign race if conversation doc doesn't exist yet
+  }
+}
+
+export async function toggleMessageReaction(params: {
+  conversationUserId: string;
+  messageId: string;
+  role: ChatSenderRole;
+  emoji: string;
+  currentEmoji?: string;
+}): Promise<void> {
+  const msgRef = doc(
+    db,
+    'conversations',
+    params.conversationUserId,
+    'messages',
+    params.messageId
+  );
+  const nextVal = params.currentEmoji === params.emoji ? '' : params.emoji.slice(0, 16);
+  try {
+    if (params.role === 'admin') {
+      await updateDoc(msgRef, { reactionAdmin: nextVal });
+    } else {
+      await updateDoc(msgRef, { reactionUser: nextVal });
+    }
+  } catch {
+    // Ignore benign permission/offline error silently
   }
 }
 

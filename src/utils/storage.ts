@@ -20,6 +20,12 @@ import {
   generateDefaultMilestones,
   sanitizeMilestoneStep,
 } from './eloEngine';
+import {
+  DEFAULT_SITE_COLORS,
+  getCachedSiteColors,
+  normalizeSiteColorPreferences,
+  saveCachedSiteColors,
+} from './themeColors';
 
 const SETTINGS_KEY = 'roadto2000_settings_v2';
 const LEGACY_SETTINGS_KEY = 'roadto2000_settings_v1';
@@ -305,6 +311,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoSyncMinutes: 15,
   milestoneStep: DEFAULT_MILESTONE_STEP,
   theme: 'dark',
+  customColors: DEFAULT_SITE_COLORS,
   siteVersion: '1.0.0',
   siteVersionUpdatedAt: '',
   siteVersionNote: '',
@@ -338,15 +345,21 @@ export function getStoredSettings(username?: string): AppSettings {
     raw = safeGetItem(LEGACY_SETTINGS_KEY);
   }
   if (!raw) {
-    return cleanTarget ? { ...DEFAULT_SETTINGS, username: cleanTarget } : DEFAULT_SETTINGS;
+    return cleanTarget
+      ? { ...DEFAULT_SETTINGS, username: cleanTarget, customColors: getCachedSiteColors() }
+      : { ...DEFAULT_SETTINGS, customColors: getCachedSiteColors() };
   }
   try {
     const parsed = JSON.parse(raw);
     const sanitizedUser = (cleanTarget || parsed.username || DEFAULT_SETTINGS.username).trim().toLowerCase();
+    const resolvedColors = parsed.customColors
+      ? normalizeSiteColorPreferences(parsed.customColors)
+      : getCachedSiteColors();
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
       theme: 'dark',
+      customColors: resolvedColors,
       username: sanitizedUser,
       milestoneStep: sanitizeMilestoneStep(parsed.milestoneStep),
       siteVersion: normalizeSiteVersion(parsed.siteVersion),
@@ -366,15 +379,20 @@ export function getStoredSettings(username?: string): AppSettings {
     };
   } catch (e) {
     console.error('Failed to parse stored settings:', e);
-    return cleanTarget ? { ...DEFAULT_SETTINGS, username: cleanTarget } : DEFAULT_SETTINGS;
+    return cleanTarget
+      ? { ...DEFAULT_SETTINGS, username: cleanTarget, customColors: getCachedSiteColors() }
+      : { ...DEFAULT_SETTINGS, customColors: getCachedSiteColors() };
   }
 }
 
 export function saveStoredSettings(settings: AppSettings): boolean {
   const cleanUser = settings.username.trim().toLowerCase();
+  const normalizedColors = normalizeSiteColorPreferences(settings.customColors || getCachedSiteColors());
+  saveCachedSiteColors(normalizedColors);
   const clean: AppSettings = {
     ...settings,
     theme: 'dark',
+    customColors: normalizedColors,
     username: cleanUser,
   };
   const serialized = JSON.stringify(clean);

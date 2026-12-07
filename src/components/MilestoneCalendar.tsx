@@ -24,6 +24,7 @@ import {
   DEFAULT_TARGET_DATE,
   DEFAULT_TARGET_ELO,
 } from '../utils/eloEngine';
+import { CONTEXT_ACTION_EVENT, ContextActionDetail } from '../utils/contextActions';
 
 interface MilestoneCalendarProps {
   currentElo: number;
@@ -48,6 +49,27 @@ export const MilestoneCalendar: React.FC<MilestoneCalendarProps> = ({
 }) => {
   const [viewDate, setViewDate] = useState<Date>(() => new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+
+  React.useEffect(() => {
+    const onCtxAction = (e: Event) => {
+      const detail = (e as CustomEvent<ContextActionDetail>).detail;
+      if (!detail) return;
+      if (detail.type === 'calendar:go-today') {
+        const now = new Date();
+        setViewDate(now);
+        setSelectedDate(now);
+      } else if (detail.type === 'calendar:select-day') {
+        const parts = detail.dayKey.split('-').map(Number);
+        if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
+          const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+          setViewDate(new Date(parts[0], parts[1] - 1, 1));
+          setSelectedDate(dt);
+        }
+      }
+    };
+    window.addEventListener(CONTEXT_ACTION_EVENT, onCtxAction);
+    return () => window.removeEventListener(CONTEXT_ACTION_EVENT, onCtxAction);
+  }, []);
 
   const monthNames = [
     'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
@@ -218,7 +240,11 @@ export const MilestoneCalendar: React.FC<MilestoneCalendarProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Interactive Calendar Grid */}
-        <div className="lg:col-span-7 rounded-2xl border border-white/[0.08] bg-[#0e131d] p-4 sm:p-6">
+        <div
+          data-ctx-zone="calendar-grid"
+          style={{ backgroundColor: 'var(--app-bg-card)' }}
+          className="lg:col-span-7 rounded-2xl border border-white/[0.08] bg-[#0e131d] p-4 sm:p-6"
+        >
           {/* Calendar Month Navigation */}
           <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-white/[0.08]">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -332,6 +358,8 @@ export const MilestoneCalendar: React.FC<MilestoneCalendarProps> = ({
                 <button
                   key={day}
                   type="button"
+                  data-ctx-zone="calendar-day"
+                  data-ctx-day-key={dateKey}
                   onClick={() => setSelectedDate(dateObj)}
                   className={`h-12 sm:h-16 flex flex-col justify-between p-1 sm:p-2 rounded-lg sm:rounded-xl border text-left transition-all relative ${
                     isSelected

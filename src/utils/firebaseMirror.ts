@@ -49,6 +49,7 @@ import {
   updateFirebaseDiagnostics,
 } from './syncDiagnostics';
 import { sanitizeMilestoneStep } from './eloEngine';
+import { normalizeSiteColorPreferences } from './themeColors';
 
 export interface FirebaseMirrorStatus {
   status: 'idle' | 'syncing' | 'synced' | 'auth_required' | 'error';
@@ -74,6 +75,7 @@ export interface FirestorePlayerDoc {
   autoSyncMinutes: number;
   milestoneStep?: number;
   theme: string;
+  customColorsJson?: string;
   bestRating: number;
   bestMode: GameMode;
   bullet?: number;
@@ -311,6 +313,10 @@ export async function mirrorDataToFirestore(params: {
     // Theme is locked to base dark mode across the entire platform
     const theme: AppTheme = 'dark';
 
+    const customColorsJson = params.settings?.customColors
+      ? JSON.stringify(normalizeSiteColorPreferences(params.settings.customColors))
+      : undefined;
+
     const playerPayload: Record<string, any> = {
       ownerUid: user.uid,
       username: playerId,
@@ -326,6 +332,7 @@ export async function mirrorDataToFirestore(params: {
       autoSyncMinutes,
       milestoneStep: sanitizeMilestoneStep(params.settings?.milestoneStep),
       theme,
+      ...(customColorsJson && customColorsJson.length <= 1200 ? { customColorsJson } : {}),
       bestRating: sanitizeRating(latest?.bestRating) ?? startElo,
       bestMode: isValidMode(latest?.bestMode),
       createdAt: existingPlayerCreatedAt || serverTimestamp(),
@@ -554,6 +561,7 @@ export function subscribePlayerFirestoreExplorer(
         autoSyncMinutes: d.autoSyncMinutes,
         milestoneStep: typeof d.milestoneStep === 'number' ? d.milestoneStep : undefined,
         theme: d.theme,
+        customColorsJson: typeof d.customColorsJson === 'string' ? d.customColorsJson : undefined,
         bestRating: d.bestRating,
         bestMode: d.bestMode,
         bullet: d.bullet,
@@ -724,9 +732,17 @@ export async function fetchPlayerDataFromFirestore(username: string): Promise<{
     const latestRelease =
       Array.isArray(parsedHistory) && parsedHistory.length > 0 ? parsedHistory[0] : undefined;
 
+    let parsedColors = undefined;
+    if (typeof pData.customColorsJson === 'string' && pData.customColorsJson.trim()) {
+      try {
+        parsedColors = normalizeSiteColorPreferences(JSON.parse(pData.customColorsJson));
+      } catch {}
+    }
+
     const settingsPatch: Partial<AppSettings> = {
       username: playerId,
       theme: 'dark',
+      ...(parsedColors ? { customColors: parsedColors } : {}),
       ...(typeof pData.startElo === 'number' ? { startElo: pData.startElo } : {}),
       ...(typeof pData.targetElo === 'number' ? { targetElo: pData.targetElo } : {}),
       ...(typeof pData.startDate === 'string' ? { startDate: pData.startDate } : {}),
@@ -849,9 +865,17 @@ export function subscribePlayerDataRealtime(
       const latestRelease =
         Array.isArray(parsedHistory) && parsedHistory.length > 0 ? parsedHistory[0] : undefined;
 
+      let parsedColors = undefined;
+      if (typeof pData.customColorsJson === 'string' && pData.customColorsJson.trim()) {
+        try {
+          parsedColors = normalizeSiteColorPreferences(JSON.parse(pData.customColorsJson));
+        } catch {}
+      }
+
       const settingsPatch: Partial<AppSettings> = {
         username: playerId,
         theme: 'dark',
+        ...(parsedColors ? { customColors: parsedColors } : {}),
         ...(typeof pData.startElo === 'number' ? { startElo: pData.startElo } : {}),
         ...(typeof pData.targetElo === 'number' ? { targetElo: pData.targetElo } : {}),
         ...(typeof pData.startDate === 'string' ? { startDate: pData.startDate } : {}),

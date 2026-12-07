@@ -124,7 +124,13 @@ export const HeroEloCard: React.FC<HeroEloCardProps> = ({
   });
 
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0e131d] transition-colors">
+    <section
+      data-ctx-zone="hero-elo"
+      data-copy-value={`${currentElo} Elo (${modeConfig[bestMode]?.label || bestMode}) — Objectif ${targetElo} Elo`}
+      data-ctx-label="Elo Actuel"
+      style={{ backgroundColor: 'var(--app-bg-card)' }}
+      className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0e131d] transition-colors"
+    >
       {/* Cool Obsidian Slate Chess Backdrop */}
       <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden">
         <img
@@ -133,8 +139,19 @@ export const HeroEloCard: React.FC<HeroEloCardProps> = ({
           referrerPolicy="no-referrer"
           className="hero-knight-img h-full w-full object-cover object-right-top opacity-25 scale-105"
         />
-        <div className="hero-backdrop-gradient-left absolute inset-0 bg-gradient-to-r from-[#0e131d] via-[#0e131d]/92 to-[#0e131d]/40" />
-        <div className="hero-backdrop-gradient-bottom absolute inset-0 bg-gradient-to-t from-[#0e131d] via-transparent to-transparent" />
+        <div
+          className="hero-backdrop-gradient-left absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(90deg, var(--app-bg-card) 0%, rgba(var(--app-card-rgb), 0.92) 55%, rgba(var(--app-card-rgb), 0.42) 100%)',
+          }}
+        />
+        <div
+          className="hero-backdrop-gradient-bottom absolute inset-0"
+          style={{
+            background: 'linear-gradient(0deg, var(--app-bg-card) 0%, transparent 55%)',
+          }}
+        />
       </div>
 
       <div className="relative z-10 p-4 sm:p-8 lg:p-10 space-y-6 sm:space-y-8">
@@ -179,7 +196,10 @@ export const HeroEloCard: React.FC<HeroEloCardProps> = ({
                 {currentElo}
               </span>
               <div className="flex flex-col">
-                <span className="text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-sky-400">
+                <span
+                  className="text-xs sm:text-sm font-bold uppercase tracking-[0.14em]"
+                  style={{ color: 'var(--app-accent)' }}
+                >
                   Points Elo
                 </span>
                 <span
@@ -271,7 +291,9 @@ export const HeroEloCard: React.FC<HeroEloCardProps> = ({
               <span>Avancement Global Vers {targetElo} Elo (Paliers de {safeStep})</span>
             </span>
             <div className="flex items-center gap-1.5 sm:gap-2 font-mono tabular-nums">
-              <span className="text-base sm:text-xl font-extrabold text-sky-400">{percentage}%</span>
+              <span className="text-base sm:text-xl font-extrabold" style={{ color: 'var(--app-accent)' }}>
+                {percentage}%
+              </span>
               <span className="text-[10px] sm:text-xs text-slate-400">validé</span>
             </div>
           </div>
@@ -279,8 +301,11 @@ export const HeroEloCard: React.FC<HeroEloCardProps> = ({
           <div className="relative pt-2 pb-1">
             <div className="relative h-3.5 sm:h-4 w-full rounded-full bg-[#080b11] p-0.5 border border-white/[0.08] overflow-hidden">
               <div
-                className="hero-progress-fill h-full rounded-full bg-gradient-to-r from-sky-600 via-sky-400 to-slate-100 transition-all duration-700 ease-out"
-                style={{ width: `${Math.min(100, Math.max(0, percentage))}%` }}
+                className="hero-progress-fill h-full rounded-full transition-all duration-700 ease-out"
+                style={{
+                  width: `${Math.min(100, Math.max(0, percentage))}%`,
+                  background: 'linear-gradient(90deg, var(--app-accent) 0%, #ffffff 100%)',
+                }}
               />
 
               {milestones.map((m) => {
