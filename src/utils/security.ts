@@ -592,13 +592,36 @@ export function isExplicitReadOnlyEmbed(): boolean {
   if (typeof window === 'undefined') return false;
   try {
     const params = new URLSearchParams(window.location.search);
+    const embedVal = (params.get('embed') || '').trim().toLowerCase();
     return (
-      params.get('embed') === 'true' ||
+      embedVal === 'true' ||
+      embedVal === '1' ||
       params.get('mode') === 'iframe' ||
-      params.get('view') === 'readonly'
+      params.get('view') === 'readonly' ||
+      params.get('spectator') === 'true'
     );
   } catch {
     return false;
+  }
+}
+
+/**
+ * Extracts the target Chess.com player username defined in the iframe embed URL
+ * (e.g. ?embed=true&player=alpharomeo1500 or ?user=...).
+ */
+export function getEmbedTargetPlayer(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const raw =
+      params.get('player') ||
+      params.get('user') ||
+      params.get('username') ||
+      params.get('u') ||
+      '';
+    return raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  } catch {
+    return '';
   }
 }
 

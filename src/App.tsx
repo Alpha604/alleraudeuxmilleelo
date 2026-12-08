@@ -113,6 +113,7 @@ import {
   buildConfirmedDayHashes,
   computeClientDataSignature,
   fetchJsonBinStatus,
+  fetchServerData,
   formatJsonBinTimestamp,
   getLocalMetrics,
   JSONBIN_TEMPORARILY_DISABLED,
@@ -163,6 +164,7 @@ import {
   getA2fCooldownRemainingSeconds,
   getActiveUserSession,
   getClientIp,
+  getEmbedTargetPlayer,
   getTrustedIps,
   isAdminSessionActive,
   isExplicitReadOnlyEmbed,
@@ -258,6 +260,22 @@ export default function App() {
   // Strict Iframe & Embed Mode Detection
   const isIframe = useMemo(() => isRunningInIframe(), []);
   const readOnlyEmbed = useMemo(() => isExplicitReadOnlyEmbed(), []);
+  const embedTargetPlayer = useMemo(() => getEmbedTargetPlayer(), []);
+  const isIframeSpectatorMode = readOnlyEmbed || isIframe;
+  const iframePlayerUsername = useMemo(
+    () => (isIframeSpectatorMode && embedTargetPlayer ? embedTargetPlayer : 'alpharomeo1500'),
+    [isIframeSpectatorMode, embedTargetPlayer]
+  );
+
+  // Isolated read-only spectator state bound exclusively to the player defined in the iframe code
+  const [iframeSpectatorStats, setIframeSpectatorStats] = useState<ChessComStatsResponse | null>(null);
+  const [iframeSpectatorProfile, setIframeSpectatorProfile] = useState<
+    ChessComProfileResponse | undefined
+  >(undefined);
+  const [iframeSpectatorHistory, setIframeSpectatorHistory] = useState<SyncRecord[]>([]);
+  const [iframeSpectatorSettings, setIframeSpectatorSettings] = useState<AppSettings | null>(null);
+  const [iframeSpectatorSyncing, setIframeSpectatorSyncing] = useState<boolean>(false);
+  const [iframeSpectatorLastSync, setIframeSpectatorLastSync] = useState<string | null>(null);
 
   // Google Sign-In state: any verified Google account can consult read-only; only Owner has Admin/A2F/write access
   const [googleAuthState, setGoogleAuthState] = useState<
@@ -334,8 +352,14 @@ export default function App() {
 
   // Navigation tab synchronized with clean URL paths (/whatsnews, /sync, /charts, etc.)
   const [currentTab, setCurrentTab] = useState<NavTab>(() => {
-    if (typeof window === 'undefined' || isExplicitReadOnlyEmbed()) return 'dashboard';
-    return resolveTabFromPathname(window.location.pathname);
+    if (typeof window === 'undefined') return 'dashboard';
+    const initial = resolveTabFromPathname(window.location.pathname);
+    if (isExplicitReadOnlyEmbed() || isRunningInIframe()) {
+      return initial === 'charts' || initial === 'calendar' || initial === 'profile'
+        ? initial
+        : 'dashboard';
+    }
+    return initial;
   });
   const isPopStateNavRef = useRef<boolean>(false);
   const hasSyncedInitialPathRef = useRef<boolean>(false);
@@ -1076,10 +1100,96 @@ export default function App() {
     }
   }, [siteActivityEvaluation.autoResumedExpired, siteActivityConfig, isAdmin, refreshSiteActivity]);
 
+  // Load isolated live spectator data for the player defined in the iframe URL (?player=...)
+  useEffect(() => {
+    if (!isIframeSpectatorMode) return;
+    let cancelled = false;
+
+    const loadSpectatorPlayer = async () => {
+      setIframeSpectatorSyncing(true);
+      try {
+        const [serverRes, chessRes] = await Promise.all([
+          fetchServerData(iframePlayerUsername).catch(() => null),
+          fetchChessComData(iframePlayerUsername).catch(() => null),
+        ]);
+        if (cancelled) return;
+
+        let resolvedHistory: SyncRecord[] =
+          serverRes?.history && serverRes.history.length > 0 ? serverRes.history : [];
+
+        if (chessRes?.success && chessRes.stats) {
+          setIframeSpectatorStats(chessRes.stats);
+          if (chessRes.profile) setIframeSpectatorProfile(chessRes.profile);
+          setIframeSpectatorLastSync(chessRes.timestamp);
+
+          if (resolvedHistory.length === 0) {
+            const best = getBestGameMode(chessRes.stats);
+            resolvedHistory = [
+              {
+                id: `iframe_${iframePlayerUsername}_${Date.now()}`,
+                timestamp: chessRes.timestamp,
+                username: iframePlayerUsername,
+                bullet: chessRes.stats.chess_bullet?.last?.rating ?? null,
+                blitz: chessRes.stats.chess_blitz?.last?.rating ?? null,
+                rapid: chessRes.stats.chess_rapid?.last?.rating ?? null,
+                puzzles: chessRes.stats.tactics?.highest?.rating ?? null,
+                bestRating: best.rating,
+                bestMode: best.mode,
+                source: chessRes.source,
+              },
+            ];
+          }
+        }
+
+        setIframeSpectatorHistory(resolvedHistory);
+        if (resolvedHistory.length > 0 && !chessRes?.timestamp) {
+          setIframeSpectatorLastSync(resolvedHistory[0].timestamp);
+        }
+
+        const baseStored = getStoredSettings(iframePlayerUsername);
+        const liveBest = chessRes?.success && chessRes.stats ? getBestGameMode(chessRes.stats).rating : 1500;
+        const serverSettings = serverRes?.settings;
+        const spectatorStartElo =
+          serverSettings?.startElo ??
+          (iframePlayerUsername === 'alpharomeo1500'
+            ? baseStored.startElo
+            : resolvedHistory.length > 0
+            ? resolvedHistory[resolvedHistory.length - 1].bestRating
+            : Math.max(400, Math.floor((liveBest - 150) / 50) * 50));
+        const spectatorTargetElo =
+          serverSettings?.targetElo ??
+          (iframePlayerUsername === 'alpharomeo1500'
+            ? baseStored.targetElo
+            : Math.max(2000, Math.ceil((liveBest + 100) / 100) * 100));
+
+        setIframeSpectatorSettings({
+          ...baseStored,
+          ...(serverSettings || {}),
+          username: iframePlayerUsername,
+          theme: 'dark',
+          startElo: spectatorStartElo,
+          targetElo: spectatorTargetElo,
+          customColors: normalizeSiteColorPreferences(
+            serverSettings?.customColors || settings.customColors
+          ),
+        });
+      } finally {
+        if (!cancelled) setIframeSpectatorSyncing(false);
+      }
+    };
+
+    loadSpectatorPlayer();
+    const interval = window.setInterval(loadSpectatorPlayer, 5 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [isIframeSpectatorMode, iframePlayerUsername, settings.customColors]);
+
   // Subscribe to Official Admin Broadcast Letters (/broadcastMessages)
   useEffect(() => {
     const canListen =
-      isExplicitReadOnlyEmbed() || (googleAuthState.ready && googleAuthState.signedIn);
+      isIframeSpectatorMode || (googleAuthState.ready && googleAuthState.signedIn);
     if (!canListen) return;
 
     const unsub = subscribeBroadcastMessagesFirestore({
@@ -1087,13 +1197,14 @@ export default function App() {
       onUpdate: setBroadcastMessages,
     });
     return () => unsub();
-  }, [googleAuthState.ready, googleAuthState.signedIn, googleAuthState.isOwner, isAdmin]);
+  }, [googleAuthState.ready, googleAuthState.signedIn, googleAuthState.isOwner, isAdmin, isIframeSpectatorMode]);
 
   // Live Cross-Device Sync Log & Profile Real-Time Listener (PC <-> Mobile instant sync via Firestore)
   useEffect(() => {
     const canListen =
       !userSession?.isSpectator &&
-      (isExplicitReadOnlyEmbed() || (googleAuthState.ready && googleAuthState.signedIn));
+      !(isIframeSpectatorMode && iframePlayerUsername !== 'alpharomeo1500') &&
+      (isIframeSpectatorMode || (googleAuthState.ready && googleAuthState.signedIn));
     if (!canListen) return;
 
     const unsub = subscribePlayerDataRealtime(settings.username, {
@@ -1142,7 +1253,7 @@ export default function App() {
     const ping = async () => {
       const res = await sendVisitorHeartbeat({
         currentTab,
-        username: settings.username,
+        username: isIframeSpectatorMode ? iframePlayerUsername : settings.username,
         isGoogleAuth: googleAuthState.signedIn,
       });
       if (!active || !res) return;
@@ -1468,17 +1579,17 @@ export default function App() {
 
   // Sync browser URL path <-> currentTab & handle browser Back/Forward
   useEffect(() => {
-    if (readOnlyEmbed || typeof window === 'undefined') return;
+    if (isIframeSpectatorMode || typeof window === 'undefined') return;
     const onPopState = () => {
       isPopStateNavRef.current = true;
       setCurrentTab(resolveTabFromPathname(window.location.pathname));
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [readOnlyEmbed]);
+  }, [isIframeSpectatorMode]);
 
   useEffect(() => {
-    if (readOnlyEmbed || typeof window === 'undefined') return;
+    if (isIframeSpectatorMode || typeof window === 'undefined') return;
     const targetPath = TAB_TO_PATH[currentTab] || '/';
     const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
     const suffix = `${window.location.search || ''}${window.location.hash || ''}`;
@@ -1503,7 +1614,7 @@ export default function App() {
     if (currentPath !== targetPath) {
       window.history.pushState(null, '', `${targetPath}${suffix}`);
     }
-  }, [currentTab, readOnlyEmbed]);
+  }, [currentTab, isIframeSpectatorMode]);
 
   // Real-time Admin Toast Notifications for WhatsNews Banned Words & Chat Verification Requests
   useEffect(() => {
@@ -1779,20 +1890,16 @@ export default function App() {
 
   // In spectator, read-only Google viewer, or iframe mode, ensure user cannot access restricted tabs
   useEffect(() => {
-    const isReadOnly = !isExplicitReadOnlyEmbed() && googleAuthState.signedIn && !googleAuthState.isOwner;
-    if (userSession?.isSpectator) {
+    const isReadOnly = !isIframeSpectatorMode && googleAuthState.signedIn && !googleAuthState.isOwner;
+    if (isIframeSpectatorMode || userSession?.isSpectator) {
       if (
         currentTab === 'history' ||
+        currentTab === 'messages' ||
         currentTab === 'iframe' ||
         currentTab === 'settings' ||
         currentTab === 'admin'
       ) {
         setCurrentTab('dashboard');
-        showToast(
-          'Accès restreint : le Journal Syncs et les réglages sont réservés aux comptes connectés.',
-          'warning',
-          'Mode Spectateur'
-        );
       }
     } else if (
       isReadOnly &&
@@ -1802,7 +1909,14 @@ export default function App() {
     } else if (isIframe && (currentTab === 'settings' || currentTab === 'admin')) {
       setCurrentTab('dashboard');
     }
-  }, [userSession?.isSpectator, googleAuthState.signedIn, googleAuthState.isOwner, isIframe, currentTab, showToast]);
+  }, [
+    isIframeSpectatorMode,
+    userSession?.isSpectator,
+    googleAuthState.signedIn,
+    googleAuthState.isOwner,
+    isIframe,
+    currentTab,
+  ]);
 
   // Open Security Modal with custom title and optional callback upon unlock (Strictly Owner only)
   const handleOpenSecurityModal = useCallback((title: string = 'Accès Protégé', onGranted?: () => void) => {
@@ -2182,7 +2296,8 @@ export default function App() {
       }
     };
 
-    const canRunCloudSync = Boolean(userSession) && (isExplicitReadOnlyEmbed() || googleAuthState.signedIn);
+    const canRunCloudSync =
+      !isIframeSpectatorMode && Boolean(userSession) && googleAuthState.signedIn;
 
     if (canRunCloudSync) {
       doReconciliation(true);
@@ -2406,8 +2521,19 @@ export default function App() {
     });
   }, []);
 
-  // Effective isolated state: strictly separated between Owner (@alpharomeo1500) and Personal User spaces
+  // Effective isolated state: strictly separated between Iframe Spectator, Owner (@alpharomeo1500), and Personal User spaces
   const effectiveSettings = useMemo(() => {
+    if (isIframeSpectatorMode) {
+      const base = iframeSpectatorSettings || {
+        ...settings,
+        username: iframePlayerUsername,
+      };
+      return {
+        ...base,
+        username: iframePlayerUsername,
+        customColors: activeSiteColors,
+      };
+    }
     if (isPersonalAccountMode && personalAccount) {
       const base = personalAccountToAppSettings(personalAccount, 'dark');
       return {
@@ -2419,17 +2545,49 @@ export default function App() {
       ...settings,
       customColors: activeSiteColors,
     };
-  }, [isPersonalAccountMode, personalAccount, settings, activeSiteColors]);
+  }, [
+    isIframeSpectatorMode,
+    iframeSpectatorSettings,
+    iframePlayerUsername,
+    isPersonalAccountMode,
+    personalAccount,
+    settings,
+    activeSiteColors,
+  ]);
 
-  const effectiveHistory = useMemo(
-    () => (isPersonalAccountMode ? personalHistory : syncHistory),
-    [isPersonalAccountMode, personalHistory, syncHistory]
-  );
+  const effectiveHistory = useMemo(() => {
+    if (isIframeSpectatorMode) {
+      if (iframeSpectatorHistory.length > 0) return iframeSpectatorHistory;
+      return iframePlayerUsername === 'alpharomeo1500' ? syncHistory : [];
+    }
+    return isPersonalAccountMode ? personalHistory : syncHistory;
+  }, [
+    isIframeSpectatorMode,
+    iframeSpectatorHistory,
+    iframePlayerUsername,
+    isPersonalAccountMode,
+    personalHistory,
+    syncHistory,
+  ]);
 
-  const effectiveStats = isPersonalAccountMode ? personalStats : stats;
-  const effectiveProfile = isPersonalAccountMode ? personalProfile : profile;
-  const effectiveIsSyncing = isPersonalAccountMode ? isPersonalSyncing : isSyncing;
-  const effectiveLastSyncTime = isPersonalAccountMode
+  const effectiveStats = isIframeSpectatorMode
+    ? iframeSpectatorStats
+    : isPersonalAccountMode
+    ? personalStats
+    : stats;
+  const effectiveProfile = isIframeSpectatorMode
+    ? iframeSpectatorProfile
+    : isPersonalAccountMode
+    ? personalProfile
+    : profile;
+  const effectiveIsSyncing = isIframeSpectatorMode
+    ? iframeSpectatorSyncing
+    : isPersonalAccountMode
+    ? isPersonalSyncing
+    : isSyncing;
+  const effectiveLastSyncTime = isIframeSpectatorMode
+    ? iframeSpectatorLastSync || effectiveHistory[0]?.timestamp || null
+    : isPersonalAccountMode
     ? personalAccount?.lastSyncedAt || personalHistory[0]?.timestamp || null
     : lastSyncTime;
 
@@ -2477,9 +2635,12 @@ export default function App() {
   }, [effectiveStats, effectiveHistory, effectiveSettings.selectedMode, effectiveSettings.startElo]);
 
   // Dynamic starting Elo:
-  // In Personal Mode -> strictly uses the user's configured startElo
+  // In External Spectator or Personal Mode -> uses that player's startElo
   // In Owner Mode (@alpharomeo1500) -> Blitz: 1458, Rapid: 1289, Bullet: 1500
   const effectiveStartElo = useMemo(() => {
+    if (isIframeSpectatorMode && iframePlayerUsername !== 'alpharomeo1500') {
+      return effectiveSettings.startElo;
+    }
     if (isPersonalAccountMode && personalAccount) {
       return personalAccount.startElo;
     }
@@ -2487,6 +2648,8 @@ export default function App() {
       effectiveSettings.selectedMode === 'auto' ? activeBestMode : effectiveSettings.selectedMode;
     return MODE_START_ELOS[modeKey] ?? effectiveSettings.startElo;
   }, [
+    isIframeSpectatorMode,
+    iframePlayerUsername,
     isPersonalAccountMode,
     personalAccount,
     effectiveSettings.selectedMode,
@@ -2653,8 +2816,8 @@ export default function App() {
     );
   }
 
-  // Wait for Firebase Auth restoration before rendering protected screens
-  if (!readOnlyEmbed && !googleAuthState.ready) {
+  // Wait for Firebase Auth restoration before rendering protected screens (bypassed in Iframe Spectator mode)
+  if (!isIframeSpectatorMode && !googleAuthState.ready) {
     return (
       <div className="min-h-screen w-full bg-[#07090e] text-neutral-100 flex flex-col items-center justify-center p-6 font-sans">
         <div className="flex flex-col items-center gap-4 text-center">
@@ -2673,7 +2836,10 @@ export default function App() {
   }
 
   // Enforce mandatory Google Sign-In, real-time account moderation status, and 5h session gate
-  if (!readOnlyEmbed && (!googleAuthState.signedIn || !userSession || Boolean(accountRestriction))) {
+  if (
+    !isIframeSpectatorMode &&
+    (!googleAuthState.signedIn || !userSession || Boolean(accountRestriction))
+  ) {
     return (
       <>
         <LoginPage
@@ -2700,7 +2866,7 @@ export default function App() {
   }
 
   // Animated Onboarding Wizard for newly signed-in non-owner Google users (when Admin toggle is ON)
-  if (shouldShowOnboarding && googleAuthState.uid) {
+  if (!isIframeSpectatorMode && shouldShowOnboarding && googleAuthState.uid) {
     return (
       <>
         <UserOnboardingWizard
@@ -2741,22 +2907,26 @@ export default function App() {
     );
   }
 
-  const isSpectator = false;
-  const effectiveIsIframe = isIframe;
+  const isSpectator = isIframeSpectatorMode || Boolean(userSession?.isSpectator);
+  const effectiveIsIframe = isIframe || isIframeSpectatorMode;
   const isReadOnlyViewer =
-    !readOnlyEmbed && googleAuthState.signedIn && !googleAuthState.isOwner && !isPersonalAccountMode;
-  const hasAdminAccess = !readOnlyEmbed && googleAuthState.isOwner;
-  const googleUserInfo = googleAuthState.signedIn
-    ? {
-        displayName: googleAuthState.displayName,
-        email: googleAuthState.email,
-        photoUrl: googleAuthState.photoUrl,
-        customPhotoUrl: currentGoogleAccount?.customPhotoUrl || undefined,
-        customName: currentGoogleAccount?.customName || undefined,
-        customTag: currentGoogleAccount?.customTag || undefined,
-        canEditProfile: Boolean(currentGoogleAccount?.canEditProfile || googleAuthState.isOwner),
-      }
-    : null;
+    !isIframeSpectatorMode &&
+    googleAuthState.signedIn &&
+    !googleAuthState.isOwner &&
+    !isPersonalAccountMode;
+  const hasAdminAccess = !isIframeSpectatorMode && googleAuthState.isOwner;
+  const googleUserInfo =
+    !isIframeSpectatorMode && googleAuthState.signedIn
+      ? {
+          displayName: googleAuthState.displayName,
+          email: googleAuthState.email,
+          photoUrl: googleAuthState.photoUrl,
+          customPhotoUrl: currentGoogleAccount?.customPhotoUrl || undefined,
+          customName: currentGoogleAccount?.customName || undefined,
+          customTag: currentGoogleAccount?.customTag || undefined,
+          canEditProfile: Boolean(currentGoogleAccount?.canEditProfile || googleAuthState.isOwner),
+        }
+      : null;
   const effectiveSessionExpiresAt = userSession?.expiresAt ?? Date.now() + USER_SESSION_DURATION_MS;
 
   const firebaseIndicatorStatus = deriveFirebaseIndicatorStatus(
@@ -3188,7 +3358,9 @@ export default function App() {
         )}
 
         {/* TAB 6: IFRAME GUIDE */}
-        {currentTab === 'iframe' && googleAuthState.isOwner && <IframeEmbedGuide />}
+        {currentTab === 'iframe' && googleAuthState.isOwner && (
+          <IframeEmbedGuide defaultPlayer={settings.username} />
+        )}
 
         {/* TAB 7: SETTINGS (Protected by 2FA, hidden in iframe & read-only) */}
         {currentTab === 'settings' && !isIframe && googleAuthState.isOwner && (

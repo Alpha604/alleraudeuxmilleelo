@@ -78,6 +78,9 @@ interface ChartPoint {
   dateLabel: string;
   timestamp: number;
   realElo: number | null;
+  rapidElo: number | null;
+  blitzElo: number | null;
+  bulletElo: number | null;
   puzzlesElo: number | null;
   targetElo: number;
   diff: number | null;
@@ -161,6 +164,21 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
   }, []);
   
   // Visual layer toggles
+  const [overlayModes, setOverlayModes] = useState<{
+    rapid: boolean;
+    blitz: boolean;
+    bullet: boolean;
+  }>({
+    rapid: false,
+    blitz: false,
+    bullet: false,
+  });
+  const hasAnyOverlay = overlayModes.rapid || overlayModes.blitz || overlayModes.bullet;
+  const allOverlaysActive = overlayModes.rapid && overlayModes.blitz && overlayModes.bullet;
+  const toggleAllOverlays = () => {
+    const next = !allOverlaysActive;
+    setOverlayModes({ rapid: next, blitz: next, bullet: next });
+  };
   const [showPuzzlesLine, setShowPuzzlesLine] = useState<boolean>(true);
   const [showTargetLine, setShowTargetLine] = useState<boolean>(true);
   const [showAdvanceMarker, setShowAdvanceMarker] = useState<boolean>(true);
@@ -331,7 +349,11 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
     const curr = new Date(projectStartDate);
     const endBoundary = new Date(projectEndDate);
 
+    const isAlphaOrDefault = !username || username.trim().toLowerCase() === 'alpharomeo1500';
     let lastKnownElo = effectiveStartElo;
+    let lastKnownRapid: number | null = isAlphaOrDefault ? (MODE_START_ELOS.rapid ?? null) : null;
+    let lastKnownBlitz: number | null = isAlphaOrDefault ? (MODE_START_ELOS.blitz ?? null) : null;
+    let lastKnownBullet: number | null = isAlphaOrDefault ? (MODE_START_ELOS.bullet ?? null) : null;
     let lastKnownPuzzles: number | null = null;
     let lastKnownMode =
       selectedMode === 'auto' ? `Départ (${autoBestMode.toUpperCase()})` : selectedMode.toUpperCase();
@@ -344,6 +366,22 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
 
       const journalRecord = dailyRecordsMap.get(key);
       const extracted = journalRecord ? getRatingForMode(journalRecord, selectedMode) : null;
+
+      if (journalRecord) {
+        if (typeof journalRecord.rapid === 'number' && journalRecord.rapid > 0) {
+          lastKnownRapid = journalRecord.rapid;
+        }
+        if (typeof journalRecord.blitz === 'number' && journalRecord.blitz > 0) {
+          lastKnownBlitz = journalRecord.blitz;
+        }
+        if (typeof journalRecord.bullet === 'number' && journalRecord.bullet > 0) {
+          lastKnownBullet = journalRecord.bullet;
+        }
+      }
+
+      const rapidElo = isPastOrToday ? lastKnownRapid : null;
+      const blitzElo = isPastOrToday ? lastKnownBlitz : null;
+      const bulletElo = isPastOrToday ? lastKnownBullet : null;
 
       let realElo: number | null = null;
       let isDirectSync = false;
@@ -402,6 +440,9 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
         dateLabel,
         timestamp,
         realElo,
+        rapidElo,
+        blitzElo,
+        bulletElo,
         puzzlesElo,
         targetElo: targetVal,
         diff,
@@ -428,6 +469,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
     startDateStr,
     targetDateStr,
     todayKey,
+    username,
   ]);
 
   // Current Problèmes rating (strictly manual entries from Journal, outside official cadences)
@@ -620,15 +662,39 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
     return visiblePoints.filter((p) => p.realElo !== null);
   }, [visiblePoints]);
 
-  // Dynamic Y-axis scale based on data, account Elo range & optional Problèmes overlay
+  // Dynamic Y-axis scale based on data, account Elo range, superposed cadences & optional Problèmes overlay
   const { yMin, yMax, yTicks } = useMemo(() => {
     const elos = visibleRealPoints.map((p) => p.realElo!);
     const puzzleVals = showPuzzlesLine
       ? visiblePoints.map((p) => p.puzzlesElo).filter((v): v is number => v !== null)
       : [];
+    const rapidVals = overlayModes.rapid
+      ? visiblePoints.map((p) => p.rapidElo).filter((v): v is number => v !== null)
+      : [];
+    const blitzVals = overlayModes.blitz
+      ? visiblePoints.map((p) => p.blitzElo).filter((v): v is number => v !== null)
+      : [];
+    const bulletVals = overlayModes.bullet
+      ? visiblePoints.map((p) => p.bulletElo).filter((v): v is number => v !== null)
+      : [];
     const targetVals = visiblePoints.map((p) => p.targetElo);
-    const minRating = Math.min(effectiveStartElo, ...elos, ...puzzleVals, ...targetVals);
-    const maxRating = Math.max(targetElo, ...elos, ...puzzleVals);
+    const minRating = Math.min(
+      effectiveStartElo,
+      ...elos,
+      ...puzzleVals,
+      ...rapidVals,
+      ...blitzVals,
+      ...bulletVals,
+      ...targetVals
+    );
+    const maxRating = Math.max(
+      targetElo,
+      ...elos,
+      ...puzzleVals,
+      ...rapidVals,
+      ...blitzVals,
+      ...bulletVals
+    );
 
     const calcYMin = Math.floor((minRating - 50) / 100) * 100;
     const calcYMax = Math.ceil((maxRating + 50) / 100) * 100;
@@ -639,7 +705,16 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
       ticks.push(y);
     }
     return { yMin: calcYMin, yMax: calcYMax, yTicks: ticks };
-  }, [visibleRealPoints, visiblePoints, effectiveStartElo, targetElo, showPuzzlesLine]);
+  }, [
+    visibleRealPoints,
+    visiblePoints,
+    effectiveStartElo,
+    targetElo,
+    showPuzzlesLine,
+    overlayModes.rapid,
+    overlayModes.blitz,
+    overlayModes.bullet,
+  ]);
 
   // Visible XAxis ticks
   const visibleTickKeys = useMemo(() => {
@@ -934,6 +1009,41 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
               <span className="font-bold" style={{ color: colors.chartPuzzlesColor }}>
                 {pt.puzzlesElo}
               </span>
+            </div>
+          )}
+
+          {hasAnyOverlay && (pt.rapidElo !== null || pt.blitzElo !== null || pt.bulletElo !== null) && (
+            <div className="space-y-1 pt-1.5 border-t border-white/[0.08]">
+              <div className="text-[10px] uppercase tracking-wider text-slate-400 font-sans">
+                Cadences superposées
+              </div>
+              {overlayModes.rapid && pt.rapidElo !== null && (
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-slate-300 flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#10b981]" />
+                    <span>Rapide :</span>
+                  </span>
+                  <span className="font-bold text-[#10b981]">{pt.rapidElo}</span>
+                </div>
+              )}
+              {overlayModes.blitz && pt.blitzElo !== null && (
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-slate-300 flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#facc15]" />
+                    <span>Blitz :</span>
+                  </span>
+                  <span className="font-bold text-[#facc15]">{pt.blitzElo}</span>
+                </div>
+              )}
+              {overlayModes.bullet && pt.bulletElo !== null && (
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-slate-300 flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#f43f5e]" />
+                    <span>Bullet :</span>
+                  </span>
+                  <span className="font-bold text-[#f43f5e]">{pt.bulletElo}</span>
+                </div>
+              )}
             </div>
           )}
 
@@ -1290,6 +1400,72 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
           </div>
         </div>
 
+        {/* Row 1.5: Superpose multiple cadences simultaneously */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.06]">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-400 mr-1 flex items-center gap-1 shrink-0">
+              <Layers className="h-3.5 w-3.5 text-emerald-400" />
+              <span>Superposer :</span>
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setOverlayModes((prev) => ({ ...prev, rapid: !prev.rapid }))}
+              className={`px-2.5 py-1 rounded-xl text-xs font-semibold border transition-all shrink-0 min-h-[32px] flex items-center gap-1.5 ${
+                overlayModes.rapid
+                  ? 'bg-[#10b981]/15 text-[#10b981] border-[#10b981]/45'
+                  : 'bg-[#080b11] text-slate-400 hover:text-white border-white/[0.08]'
+              }`}
+            >
+              <span className="h-2 w-2 rounded-full bg-[#10b981]" />
+              <span>Rapide</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setOverlayModes((prev) => ({ ...prev, blitz: !prev.blitz }))}
+              className={`px-2.5 py-1 rounded-xl text-xs font-semibold border transition-all shrink-0 min-h-[32px] flex items-center gap-1.5 ${
+                overlayModes.blitz
+                  ? 'bg-[#facc15]/15 text-[#facc15] border-[#facc15]/45'
+                  : 'bg-[#080b11] text-slate-400 hover:text-white border-white/[0.08]'
+              }`}
+            >
+              <span className="h-2 w-2 rounded-full bg-[#facc15]" />
+              <span>Blitz</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setOverlayModes((prev) => ({ ...prev, bullet: !prev.bullet }))}
+              className={`px-2.5 py-1 rounded-xl text-xs font-semibold border transition-all shrink-0 min-h-[32px] flex items-center gap-1.5 ${
+                overlayModes.bullet
+                  ? 'bg-[#f43f5e]/15 text-[#f43f5e] border-[#f43f5e]/45'
+                  : 'bg-[#080b11] text-slate-400 hover:text-white border-white/[0.08]'
+              }`}
+            >
+              <span className="h-2 w-2 rounded-full bg-[#f43f5e]" />
+              <span>Bullet</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleAllOverlays}
+              className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition-all shrink-0 min-h-[32px] ${
+                allOverlaysActive
+                  ? 'bg-white/15 text-white border-white/30'
+                  : 'bg-[#080b11] text-sky-300 hover:bg-sky-400/15 border-sky-400/35'
+              }`}
+            >
+              {allOverlaysActive ? 'Tout masquer' : 'Tout superposer'}
+            </button>
+          </div>
+          {hasAnyOverlay && (
+            <span className="text-[10px] font-mono text-slate-400 hidden lg:inline">
+              Comparaison multi-cadences active sur le graphique
+            </span>
+          )}
+        </div>
+
         {/* Row 2: Zoom controls (+, -, Pan, Reset) + Visual Layers Toggles */}
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pt-2.5 sm:pt-3 border-t border-white/[0.08]">
           {/* Zoom Buttons */}
@@ -1488,6 +1664,24 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                 <span className="font-semibold" style={{ color: colors.chartPuzzlesColor }}>
                   Problèmes (hors cadence)
                 </span>
+              </div>
+            )}
+            {overlayModes.rapid && (
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-[#10b981]" />
+                <span className="font-semibold text-[#10b981]">Rapide</span>
+              </div>
+            )}
+            {overlayModes.blitz && (
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-[#facc15]" />
+                <span className="font-semibold text-[#facc15]">Blitz</span>
+              </div>
+            )}
+            {overlayModes.bullet && (
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-[#f43f5e]" />
+                <span className="font-semibold text-[#f43f5e]">Bullet</span>
               </div>
             )}
             {showTargetLine && (
@@ -1826,6 +2020,47 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({
                     stroke: isLightTheme ? '#0f172a' : '#ffffff',
                     strokeWidth: 2,
                   }}
+                  isAnimationActive={false}
+                />
+              )}
+
+              {/* Superposed Cadence Lines (Rapide / Blitz / Bullet) */}
+              {overlayModes.rapid && (
+                <Line
+                  type="monotone"
+                  dataKey="rapidElo"
+                  name="Rapide"
+                  stroke="#10b981"
+                  strokeWidth={2}
+                  connectNulls={true}
+                  dot={false}
+                  activeDot={{ r: 5, fill: '#10b981', stroke: '#ffffff', strokeWidth: 1.5 }}
+                  isAnimationActive={false}
+                />
+              )}
+              {overlayModes.blitz && (
+                <Line
+                  type="monotone"
+                  dataKey="blitzElo"
+                  name="Blitz"
+                  stroke="#facc15"
+                  strokeWidth={2}
+                  connectNulls={true}
+                  dot={false}
+                  activeDot={{ r: 5, fill: '#facc15', stroke: '#0f172a', strokeWidth: 1.5 }}
+                  isAnimationActive={false}
+                />
+              )}
+              {overlayModes.bullet && (
+                <Line
+                  type="monotone"
+                  dataKey="bulletElo"
+                  name="Bullet"
+                  stroke="#f43f5e"
+                  strokeWidth={2}
+                  connectNulls={true}
+                  dot={false}
+                  activeDot={{ r: 5, fill: '#f43f5e', stroke: '#ffffff', strokeWidth: 1.5 }}
                   isAnimationActive={false}
                 />
               )}

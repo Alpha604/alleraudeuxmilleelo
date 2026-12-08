@@ -154,7 +154,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-30 w-full border-b border-neutral-800 bg-[#07090e] sm:border-b-0 apple-liquid-navbar transition-all overflow-x-clip">
+    <header
+      style={{ backgroundColor: 'var(--app-bg-primary)' }}
+      className="sticky top-0 z-30 w-full border-b border-neutral-800 bg-[#07090e] sm:border-b-0 apple-liquid-navbar transition-all overflow-x-clip"
+    >
       <div className="w-full flex h-14 sm:h-16 items-center justify-between gap-1.5 sm:gap-4 px-2 sm:px-6 lg:px-8">
         {/* Brand identity: Minimalist King Crown + Rising Elo Arrow */}
         <button
@@ -172,9 +175,13 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
           {/* Spectator Mode Indicator */}
           {isSpectator && (
-            <div className="apple-liquid-btn-desktop flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border border-sky-500/40 sm:border-sky-400/30 bg-sky-500/15 sm:bg-sky-400/[0.11] px-2 sm:px-3 text-xs font-bold text-sky-400 sm:text-sky-200 whitespace-nowrap">
-              <Eye className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Spectateur (Lecture Seule)</span>
+            <div
+              title={`Mode Spectateur (Lecture seule) — Joueur suivi : @${username}`}
+              className="apple-liquid-btn-desktop flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border border-sky-500/40 sm:border-sky-400/30 bg-sky-500/15 sm:bg-sky-400/[0.11] px-2 sm:px-3 text-xs font-bold text-sky-400 sm:text-sky-200 whitespace-nowrap"
+            >
+              <Eye className="h-3.5 w-3.5 shrink-0" />
+              <span className="sm:hidden font-mono">@{username}</span>
+              <span className="hidden sm:inline">Spectateur · @{username}</span>
             </div>
           )}
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Ban,
   Bell,
@@ -17,6 +17,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  FileJson,
   Flame,
   Globe,
   History,
@@ -34,6 +35,7 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  Search,
   Server,
   Settings as SettingsIcon,
   ShieldAlert,
@@ -43,6 +45,7 @@ import {
   Sparkles,
   Tag,
   Trash2,
+  Upload,
   User,
   Wifi,
   Wrench,
@@ -99,9 +102,12 @@ import { MobileNotificationPrefs } from '../utils/notifications';
 import { LiquidGlassDurationSlider } from './LiquidGlassDurationSlider';
 import {
   isAccountCreationCurrentlyBlocked,
+  MAX_BANNED_WORDS_COUNT,
   normalizeBannedWordsList,
+  parseBannedWordsImportPayload,
   PlatformConfigPatch,
 } from '../utils/personalAccounts';
+import { findBannedWordsInText } from '../utils/messaging';
 import { formatParisTimestamp, formatSuspensionRemaining } from '../utils/avatarPresets';
 import { DEFAULT_MILESTONE_STEP, sanitizeMilestoneStep } from '../utils/eloEngine';
 
@@ -290,7 +296,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   settings,
   syncHistory,
   onSettingsUpdate,
-  onPreviewTheme,
   onPreviewColors,
   onShowMessage,
   onPurgeAccountData,
@@ -341,6 +346,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     () => platformConfig?.bannedWords || []
   );
   const [bannedWordInput, setBannedWordInput] = useState<string>('');
+  const [showImportPanel, setShowImportPanel] = useState<boolean>(false);
+  const [bannedImportText, setBannedImportText] = useState<string>('');
+  const [bannedImportReplace, setBannedImportReplace] = useState<boolean>(false);
+  const [bannedImportSummary, setBannedImportSummary] = useState<string | null>(null);
+  const [bannedSearchFilter, setBannedSearchFilter] = useState<string>('');
+  const [bannedTestInput, setBannedTestInput] = useState<string>('');
+  const bannedFileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (platformConfig) {
@@ -358,6 +370,44 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     const merged = normalizeBannedWordsList([...bannedWordsDraft, ...tokens]);
     setBannedWordsDraft(merged);
     setBannedWordInput('');
+  };
+
+  const handleApplyImportedBannedWords = (rawPayload: string, replaceAll: boolean) => {
+    const parsed = parseBannedWordsImportPayload(rawPayload);
+    if (parsed.words.length === 0) {
+      onShowMessage('Aucun mot valide détecté dans le texte ou fichier JSON fourni.', 'warning');
+      return;
+    }
+    const nextList = replaceAll
+      ? normalizeBannedWordsList(parsed.words)
+      : normalizeBannedWordsList([...bannedWordsDraft, ...parsed.words]);
+    setBannedWordsDraft(nextList);
+    if (parsed.suggestedMode) {
+      setBannedWordsModeDraft(parsed.suggestedMode);
+    }
+    const labelPrefix = parsed.filterName ? `"${parsed.filterName}" : ` : '';
+    const summary = `${labelPrefix}${parsed.words.length} termes importés (${parsed.breakdown.blockedWords} mots, ${parsed.breakdown.abbreviations} abrév., ${parsed.breakdown.obfuscations} variantes) → ${nextList.length}/${MAX_BANNED_WORDS_COUNT} actifs.`;
+    setBannedImportSummary(summary);
+    setBannedImportText('');
+    setShowImportPanel(false);
+    onShowMessage(
+      `${summary} Cliquez sur "Enregistrer la modération" pour appliquer.`,
+      'success'
+    );
+  };
+
+  const handleBannedFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = typeof reader.result === 'string' ? reader.result : '';
+      if (content.trim()) {
+        handleApplyImportedBannedWords(content, bannedImportReplace);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
   };
 
   // Multiple Trusted IPs state
@@ -391,8 +441,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [newChangeBullet, setNewChangeBullet] = useState<string>('');
   const [forcePopupInput, setForcePopupInput] = useState<boolean>(true);
   const [editingReleaseId, setEditingReleaseId] = useState<string | null>(null);
+  const lastSettingsJsonRef = useRef<string>(JSON.stringify(settings));
 
   useEffect(() => {
+    const incomingJson = JSON.stringify(settings);
+    if (incomingJson === lastSettingsJsonRef.current) return;
+    lastSettingsJsonRef.current = incomingJson;
+
     setForm(settings);
     if (!editingReleaseId) {
       setVersionInput(normalizeSiteVersion(settings.siteVersion));
@@ -889,14 +944,44 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const handleSelectPreset = (presetId: string) => {
     const found = SITE_COLOR_PRESETS.find((p) => p.id === presetId);
     if (!found) return;
-    handleUpdateCustomColors({ ...found.colors });
-    onPreviewTheme?.('dark');
-    onShowMessage(`Palette "${found.name}" appliquée en aperçu. Pensez à enregistrer.`, 'info');
+    const normalized = normalizeSiteColorPreferences({ ...found.colors });
+    const nextSettings: AppSettings = {
+      ...form,
+      milestoneStep: sanitizeMilestoneStep(form.milestoneStep),
+      customColors: normalized,
+      theme: 'dark',
+    };
+    setForm(nextSettings);
+    applySiteColorPreferences(normalized);
+
+    if (isAdmin && !isIframe) {
+      lastSettingsJsonRef.current = JSON.stringify(nextSettings);
+      onPreviewColors?.(null);
+      onSettingsUpdate(nextSettings);
+      onShowMessage(`Palette "${found.name}" appliquée et enregistrée.`, 'success');
+    } else {
+      onPreviewColors?.(normalized);
+      onShowMessage(`Palette "${found.name}" appliquée en aperçu.`, 'info');
+    }
   };
 
   const handleResetColorsOnly = () => {
-    handleUpdateCustomColors({ ...DEFAULT_SITE_COLORS });
-    onShowMessage('Couleurs par défaut restaurées en aperçu. Cliquez sur Enregistrer pour sauvegarder.', 'info');
+    const normalized = normalizeSiteColorPreferences({ ...DEFAULT_SITE_COLORS });
+    handleUpdateCustomColors(normalized);
+    if (isAdmin && !isIframe) {
+      const nextSettings: AppSettings = {
+        ...form,
+        milestoneStep: sanitizeMilestoneStep(form.milestoneStep),
+        customColors: normalized,
+        theme: 'dark',
+      };
+      lastSettingsJsonRef.current = JSON.stringify(nextSettings);
+      onPreviewColors?.(null);
+      onSettingsUpdate(nextSettings);
+      onShowMessage('Couleurs par défaut restaurées et enregistrées.', 'success');
+    } else {
+      onShowMessage('Couleurs par défaut restaurées en aperçu.', 'info');
+    }
   };
 
   const sectionTabs: {
@@ -959,7 +1044,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Selectable Multi-Section Tab Strip */}
-      <div className="flex flex-nowrap items-center gap-1.5 p-1.5 rounded-2xl border border-white/[0.08] bg-[#0e131d] overflow-x-auto scrollbar-none">
+      <div
+        style={{ backgroundColor: 'var(--app-bg-card)' }}
+        className="flex flex-nowrap items-center gap-1.5 p-1.5 rounded-2xl border border-white/[0.08] bg-[#0e131d] overflow-x-auto scrollbar-none"
+      >
         {sectionTabs.map((sec) => {
           const isActive = activeSection === sec.id;
           return (
@@ -987,7 +1075,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {activeSection === 'preferences' && (
         <form onSubmit={handleSubmit} className="space-y-5 animate-in fade-in duration-150">
           {/* Interactive Color Customization Studio */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-4 sm:p-6 space-y-5">
+          <div
+            style={{ backgroundColor: 'var(--app-bg-card)' }}
+            className="rounded-2xl border border-white/[0.08] bg-[#0e131d] p-4 sm:p-6 space-y-5"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
               <div
                 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider"
@@ -1543,167 +1634,328 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           })()}
 
           {/* WhatsNews Banned Words & Abbreviations Moderation Policy */}
-          {platformConfig && onSavePlatformConfig && (
-            <div className="rounded-2xl border border-rose-400/20 bg-[#0e131d] p-4 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-400">
-                  <ShieldAlert className="h-4 w-4" />
-                  <span>Modération WhatsNews · Mots &amp; Abréviations Interdits</span>
+          {platformConfig && onSavePlatformConfig && (() => {
+            const q = bannedSearchFilter.trim().toLowerCase();
+            const visibleBannedWords = q
+              ? bannedWordsDraft.filter((w) => w.toLowerCase().includes(q))
+              : bannedWordsDraft;
+            const liveTestMatches = bannedTestInput.trim()
+              ? findBannedWordsInText(bannedTestInput, bannedWordsDraft)
+              : [];
+
+            return (
+              <div
+                style={{ backgroundColor: 'var(--app-bg-card)' }}
+                className="rounded-2xl border border-rose-400/20 bg-[#0e131d] p-4 sm:p-6 space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-400">
+                    <ShieldAlert className="h-4 w-4" />
+                    <span>Modération WhatsNews · Mots &amp; Abréviations Interdits</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-lg border border-white/10 bg-white/[0.04] text-[11px] font-mono text-slate-300 tabular-nums">
+                      {bannedWordsDraft.length} / {MAX_BANNED_WORDS_COUNT} terme{bannedWordsDraft.length > 1 ? 's' : ''}
+                    </span>
+                  </div>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-lg border border-white/10 bg-white/[0.04] text-[11px] font-mono text-slate-300 tabular-nums">
-                  {bannedWordsDraft.length} terme{bannedWordsDraft.length > 1 ? 's' : ''}
-                </span>
-              </div>
 
-              <div className="space-y-2">
-                <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Définissez les mots ou abréviations surveillés dans les discussions WhatsNews et
-                  le comportement à appliquer lorsqu&apos;un utilisateur en utilise un.
-                </p>
+                <div className="space-y-2">
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                    Détection insensible à la casse, aux accents, aux séparateurs (ex :{' '}
+                    <span className="font-mono text-slate-300">p.u.t.a.i.n</span>,{' '}
+                    <span className="font-mono text-slate-300">F D P</span>,{' '}
+                    <span className="font-mono text-slate-300">m3rd3</span>) et au reste de la phrase.
+                  </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {(
-                    [
-                      {
-                        mode: 'block',
-                        title: 'Bloquer + Alerte Admin',
-                        desc: 'Empêche l’envoi et vous notifie.',
-                        icon: <Ban className="h-3.5 w-3.5 text-rose-400" />,
-                      },
-                      {
-                        mode: 'warn',
-                        title: 'Laisser + Signaler',
-                        desc: 'Laisse passer le message et vous alerte.',
-                        icon: <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />,
-                      },
-                      {
-                        mode: 'none',
-                        title: 'Ne rien faire',
-                        desc: 'Désactive temporairement ce filtre.',
-                        icon: <EyeOff className="h-3.5 w-3.5 text-slate-400" />,
-                      },
-                    ] as {
-                      mode: BannedWordsPolicyMode;
-                      title: string;
-                      desc: string;
-                      icon: React.ReactNode;
-                    }[]
-                  ).map((opt) => {
-                    const active = bannedWordsModeDraft === opt.mode;
-                    return (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {(
+                      [
+                        {
+                          mode: 'block',
+                          title: 'Bloquer + Alerte Admin',
+                          desc: 'Empêche l’envoi et vous notifie.',
+                          icon: <Ban className="h-3.5 w-3.5 text-rose-400" />,
+                        },
+                        {
+                          mode: 'warn',
+                          title: 'Laisser + Signaler',
+                          desc: 'Laisse passer le message et vous alerte.',
+                          icon: <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />,
+                        },
+                        {
+                          mode: 'none',
+                          title: 'Ne rien faire',
+                          desc: 'Désactive temporairement ce filtre.',
+                          icon: <EyeOff className="h-3.5 w-3.5 text-slate-400" />,
+                        },
+                      ] as {
+                        mode: BannedWordsPolicyMode;
+                        title: string;
+                        desc: string;
+                        icon: React.ReactNode;
+                      }[]
+                    ).map((opt) => {
+                      const active = bannedWordsModeDraft === opt.mode;
+                      return (
+                        <button
+                          key={opt.mode}
+                          type="button"
+                          onClick={() => setBannedWordsModeDraft(opt.mode)}
+                          className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                            active
+                              ? 'border-sky-400/60 bg-sky-500/10'
+                              : 'border-white/[0.08] bg-[#080b11] hover:border-white/20'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
+                              {opt.icon}
+                              <span>{opt.title}</span>
+                            </span>
+                            {active && <Check className="h-3.5 w-3.5 text-sky-400 shrink-0" />}
+                          </div>
+                          <p className="text-[10px] text-slate-400 mt-1">{opt.desc}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Add word / abbreviation + JSON Import Controls */}
+                <div className="space-y-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={bannedWordInput}
+                      onChange={(e) => setBannedWordInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddBannedWords();
+                        }
+                      }}
+                      placeholder="Ajouter des mots ou abréviations (séparés par des virgules)..."
+                      className="flex-1 rounded-xl border border-white/10 bg-[#080b11] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+                    />
+                    <div className="flex flex-wrap gap-2 shrink-0">
                       <button
-                        key={opt.mode}
                         type="button"
-                        onClick={() => setBannedWordsModeDraft(opt.mode)}
-                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                          active
-                            ? 'border-sky-400/60 bg-sky-500/10'
-                            : 'border-white/[0.08] bg-[#080b11] hover:border-white/20'
+                        onClick={handleAddBannedWords}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-white transition-colors cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5 text-sky-400" />
+                        <span>Ajouter</span>
+                      </button>
+
+                      <input
+                        ref={bannedFileInputRef}
+                        type="file"
+                        accept=".json,.txt,.csv,application/json,text/plain"
+                        onChange={handleBannedFileUpload}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => bannedFileInputRef.current?.click()}
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-amber-400/35 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-bold text-amber-200 transition-colors cursor-pointer"
+                        title="Importer un fichier .json ou .txt"
+                      >
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>Importer fichier</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowImportPanel((prev) => !prev)}
+                        className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                          showImportPanel
+                            ? 'border-sky-400/60 bg-sky-500/15 text-sky-200'
+                            : 'border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-slate-200'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
-                            {opt.icon}
-                            <span>{opt.title}</span>
-                          </span>
-                          {active && <Check className="h-3.5 w-3.5 text-sky-400 shrink-0" />}
-                        </div>
-                        <p className="text-[10px] text-slate-400 mt-1">{opt.desc}</p>
+                        <FileJson className="h-3.5 w-3.5 text-sky-400" />
+                        <span>Coller JSON / Liste</span>
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
+                    </div>
+                  </div>
 
-              {/* Add word / abbreviation */}
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  value={bannedWordInput}
-                  onChange={(e) => setBannedWordInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddBannedWords();
-                    }
-                  }}
-                  placeholder="Ajouter des mots ou abréviations (séparés par des virgules)..."
-                  className="flex-1 rounded-xl border border-white/10 bg-[#080b11] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddBannedWords}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-white transition-colors cursor-pointer shrink-0"
-                >
-                  <Plus className="h-3.5 w-3.5 text-sky-400" />
-                  <span>Ajouter</span>
-                </button>
-              </div>
+                  {showImportPanel && (
+                    <div className="rounded-xl border border-sky-400/30 bg-[#080b11] p-3.5 space-y-3 animate-in fade-in duration-150">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                          <FileJson className="h-4 w-4 text-sky-400" />
+                          <span>Importer une liste JSON (ex : Ultra Anti-Insultes) ou texte</span>
+                        </span>
+                        <label className="inline-flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={bannedImportReplace}
+                            onChange={(e) => setBannedImportReplace(e.target.checked)}
+                            className="h-3.5 w-3.5 accent-amber-400"
+                          />
+                          <span>Remplacer la liste actuelle</span>
+                        </label>
+                      </div>
+                      <textarea
+                        value={bannedImportText}
+                        onChange={(e) => setBannedImportText(e.target.value)}
+                        rows={5}
+                        placeholder='Collez ici votre JSON (blocked_words, blocked_abbreviations, obfuscation_variants) ou une liste séparée par virgules / retours à la ligne...'
+                        className="w-full rounded-xl border border-white/10 bg-[#0b1019] px-3 py-2 text-[11px] font-mono text-slate-100 placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[10px] text-slate-400">
+                          Capacité maximale : {MAX_BANNED_WORDS_COUNT} termes (déduplication automatique sans casse ni accent).
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setShowImportPanel(false)}
+                            className="px-3 py-1.5 rounded-lg border border-white/10 text-[11px] font-semibold text-slate-300 hover:text-white cursor-pointer"
+                          >
+                            Fermer
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!bannedImportText.trim()}
+                            onClick={() =>
+                              handleApplyImportedBannedWords(bannedImportText, bannedImportReplace)
+                            }
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-sky-400 hover:bg-sky-300 text-[#080b11] text-[11px] font-extrabold disabled:opacity-40 cursor-pointer"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                            <span>Importer dans la liste</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
-              {bannedWordsDraft.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5 p-3 rounded-xl border border-white/[0.06] bg-[#080b11] max-h-40 overflow-y-auto">
-                  {bannedWordsDraft.map((word) => (
-                    <span
-                      key={word}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-rose-400/30 bg-rose-500/10 text-[11px] font-mono text-rose-200"
-                    >
-                      <span>{word}</span>
+                  {bannedImportSummary && (
+                    <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-200 flex items-center justify-between gap-2">
+                      <span>{bannedImportSummary}</span>
                       <button
                         type="button"
-                        onClick={() =>
-                          setBannedWordsDraft((prev) => prev.filter((w) => w !== word))
-                        }
-                        className="text-rose-300/70 hover:text-white cursor-pointer"
-                        title={`Retirer ${word}`}
+                        onClick={() => setBannedImportSummary(null)}
+                        className="text-emerald-300 hover:text-white"
                       >
-                        <X className="h-3 w-3" />
+                        <X className="h-3.5 w-3.5" />
                       </button>
-                    </span>
-                  ))}
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div className="rounded-xl border border-dashed border-white/10 bg-[#080b11] px-3 py-3 text-[11px] text-slate-500 text-center">
-                  Aucun mot ou abréviation dans la liste pour le moment.
-                </div>
-              )}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                {bannedWordsDraft.length > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => setBannedWordsDraft([])}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 text-[11px] font-semibold text-slate-400 hover:text-rose-300 hover:border-rose-400/30 cursor-pointer"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                    <span>Vider la liste</span>
-                  </button>
-                ) : (
-                  <span />
+                {/* Search filter + Banned Words Chips */}
+                {bannedWordsDraft.length > 12 && (
+                  <div className="relative">
+                    <Search className="h-3.5 w-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={bannedSearchFilter}
+                      onChange={(e) => setBannedSearchFilter(e.target.value)}
+                      placeholder={`Filtrer parmi les ${bannedWordsDraft.length} termes...`}
+                      className="w-full rounded-xl border border-white/10 bg-[#080b11] pl-8 pr-3 py-1.5 text-[11px] text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+                    />
+                  </div>
                 )}
 
-                <button
-                  type="button"
-                  disabled={isSavingPlatformConfig}
-                  onClick={() => {
-                    if (!isAdmin) {
-                      onOpenSecurityModal?.('Enregistrer les règles de modération WhatsNews');
-                      return;
-                    }
-                    void onSavePlatformConfig({
-                      bannedWordsMode: bannedWordsModeDraft,
-                      bannedWords: bannedWordsDraft,
-                    });
-                  }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-xs font-bold text-rose-200 transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  <Save className="h-3.5 w-3.5" />
-                  <span>
-                    {isSavingPlatformConfig ? 'Enregistrement...' : 'Enregistrer la modération'}
-                  </span>
-                </button>
+                {visibleBannedWords.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5 p-3 rounded-xl border border-white/[0.06] bg-[#080b11] max-h-48 overflow-y-auto">
+                    {visibleBannedWords.map((word) => (
+                      <span
+                        key={word}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-rose-400/30 bg-rose-500/10 text-[11px] font-mono text-rose-200"
+                      >
+                        <span>{word}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBannedWordsDraft((prev) => prev.filter((w) => w !== word))
+                          }
+                          className="text-rose-300/70 hover:text-white cursor-pointer"
+                          title={`Retirer ${word}`}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-white/10 bg-[#080b11] px-3 py-3 text-[11px] text-slate-500 text-center">
+                    {bannedWordsDraft.length > 0
+                      ? 'Aucun terme ne correspond à votre recherche.'
+                      : 'Aucun mot ou abréviation dans la liste pour le moment.'}
+                  </div>
+                )}
+
+                {/* Live Filter Tester */}
+                <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-slate-300">
+                      Tester le filtre sur une phrase complète :
+                    </span>
+                    {bannedTestInput.trim() && (
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                          liveTestMatches.length > 0
+                            ? 'border-rose-400/40 bg-rose-500/15 text-rose-300'
+                            : 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
+                        }`}
+                      >
+                        {liveTestMatches.length > 0
+                          ? `Détecté : ${liveTestMatches.join(', ')}`
+                          : 'Message autorisé (aucun mot interdit)'}
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={bannedTestInput}
+                    onChange={(e) => setBannedTestInput(e.target.value)}
+                    placeholder="Ex : Salut mec P.U.T.A.I.N ou Bien joué sur cette partie..."
+                    className="w-full rounded-lg border border-white/10 bg-[#0b1019] px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  {bannedWordsDraft.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setBannedWordsDraft([])}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 text-[11px] font-semibold text-slate-400 hover:text-rose-300 hover:border-rose-400/30 cursor-pointer"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>Vider la liste</span>
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={isSavingPlatformConfig}
+                    onClick={() => {
+                      if (!isAdmin) {
+                        onOpenSecurityModal?.('Enregistrer les règles de modération WhatsNews');
+                        return;
+                      }
+                      void onSavePlatformConfig({
+                        bannedWordsMode: bannedWordsModeDraft,
+                        bannedWords: bannedWordsDraft,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-xs font-bold text-rose-200 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    <span>
+                      {isSavingPlatformConfig ? 'Enregistrement...' : 'Enregistrer la modération'}
+                    </span>
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           <div className="flex items-center justify-between pt-2">
             {isSaved ? (

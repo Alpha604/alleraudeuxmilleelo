@@ -45,6 +45,8 @@ function normalizeBannedWordsMode(raw: unknown): BannedWordsPolicyMode {
   return raw === 'block' || raw === 'none' || raw === 'warn' ? raw : 'warn';
 }
 
+export const MAX_BANNED_WORDS_COUNT = 500;
+
 export function normalizeBannedWordsList(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
@@ -54,14 +56,141 @@ export function normalizeBannedWordsList(raw: unknown): string[] {
       .trim()
       .toLowerCase()
       .replace(/\s+/g, ' ')
-      .slice(0, 40);
+      .slice(0, 60);
     if (clean.length >= 1 && !seen.has(clean)) {
       seen.add(clean);
       out.push(clean);
-      if (out.length >= 120) break;
+      if (out.length >= MAX_BANNED_WORDS_COUNT) break;
     }
   }
   return out;
+}
+
+export interface BannedWordsImportResult {
+  words: string[];
+  format: 'json' | 'text';
+  filterName?: string;
+  suggestedMode?: BannedWordsPolicyMode;
+  breakdown: {
+    blockedWords: number;
+    abbreviations: number;
+    obfuscations: number;
+    totalUnique: number;
+  };
+  error?: string;
+}
+
+export function parseBannedWordsImportPayload(rawInput: string): BannedWordsImportResult {
+  const trimmed = (rawInput || '').trim();
+  if (!trimmed) {
+    return {
+      words: [],
+      format: 'text',
+      breakdown: { blockedWords: 0, abbreviations: 0, obfuscations: 0, totalUnique: 0 },
+      error: 'Le contenu importé est vide.',
+    };
+  }
+
+  // 1. Try JSON import first (supports Ultra Anti-Insultes JSON, arrays, or { bannedWords / words })
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      let blockedArr: unknown[] = [];
+      let abbrArr: unknown[] = [];
+      let obfArr: unknown[] = [];
+      let extraArr: unknown[] = [];
+      let filterName: string | undefined;
+      let suggestedMode: BannedWordsPolicyMode | undefined;
+
+      if (Array.isArray(parsed)) {
+        blockedArr = parsed;
+      } else if (parsed && typeof parsed === 'object') {
+        const obj = parsed as Record<string, unknown>;
+        if (typeof obj.filter_name === 'string' && obj.filter_name.trim()) {
+          filterName = obj.filter_name.trim();
+        }
+        if (Array.isArray(obj.blocked_words)) blockedArr = obj.blocked_words;
+        if (Array.isArray(obj.blocked_abbreviations)) abbrArr = obj.blocked_abbreviations;
+        if (Array.isArray(obj.obfuscation_variants)) obfArr = obj.obfuscation_variants;
+        if (Array.isArray(obj.bannedWords)) extraArr = extraArr.concat(obj.bannedWords);
+        if (Array.isArray(obj.words)) extraArr = extraArr.concat(obj.words);
+
+        if (obj.enabled === false) {
+          suggestedMode = 'none';
+        } else if (
+          obj.actions &&
+          typeof obj.actions === 'object' &&
+          (obj.actions as Record<string, unknown>).on_match
+        ) {
+          const act = String((obj.actions as Record<string, unknown>).on_match).toLowerCase();
+          if (act.includes('block') || act.includes('spam') || act.includes('move')) {
+            suggestedMode = 'block';
+          } else if (act.includes('warn') || act.includes('flag') || act.includes('notify')) {
+            suggestedMode = 'warn';
+          }
+        }
+      }
+
+      const normBlocked = normalizeBannedWordsList([...blockedArr, ...extraArr]);
+      const normAbbr = normalizeBannedWordsList(abbrArr);
+      const normObf = normalizeBannedWordsList(obfArr);
+      const merged = normalizeBannedWordsList([...normBlocked, ...normAbbr, ...normObf]);
+
+      if (merged.length === 0) {
+        return {
+          words: [],
+          format: 'json',
+          breakdown: { blockedWords: 0, abbreviations: 0, obfuscations: 0, totalUnique: 0 },
+          error: 'Aucun mot trouvé dans ce JSON (attendu : blocked_words, blocked_abbreviations, obfuscation_variants ou tableau).',
+        };
+      }
+
+      return {
+        words: merged,
+        format: 'json',
+        filterName,
+        suggestedMode,
+        breakdown: {
+          blockedWords: normBlocked.length,
+          abbreviations: normAbbr.length,
+          obfuscations: normObf.length,
+          totalUnique: merged.length,
+        },
+      };
+    } catch {
+      return {
+        words: [],
+        format: 'json',
+        breakdown: { blockedWords: 0, abbreviations: 0, obfuscations: 0, totalUnique: 0 },
+        error: 'JSON invalide : vérifiez la syntaxe (accolades, virgules, guillemets).',
+      };
+    }
+  }
+
+  // 2. Fallback: plain text / CSV / newline separated list
+  const tokens = trimmed
+    .split(/[\n,;]+/)
+    .map((s) => s.trim().replace(/^["']|["']$/g, ''))
+    .filter(Boolean);
+  const words = normalizeBannedWordsList(tokens);
+  if (words.length === 0) {
+    return {
+      words: [],
+      format: 'text',
+      breakdown: { blockedWords: 0, abbreviations: 0, obfuscations: 0, totalUnique: 0 },
+      error: 'Aucun mot valide détecté.',
+    };
+  }
+  return {
+    words,
+    format: 'text',
+    breakdown: {
+      blockedWords: words.length,
+      abbreviations: 0,
+      obfuscations: 0,
+      totalUnique: words.length,
+    },
+  };
 }
 
 export const DEFAULT_PLATFORM_CONFIG: PlatformFeatureConfig = {

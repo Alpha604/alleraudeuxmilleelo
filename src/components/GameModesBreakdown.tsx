@@ -72,10 +72,12 @@ export const GameModesBreakdown: React.FC<GameModesBreakdownProps> = ({ stats, b
           return (
             <div
               key={mode.key}
+              style={{
+                backgroundColor: 'var(--app-bg-card)',
+                borderColor: isCurrentBest ? 'rgba(var(--app-accent-rgb), 0.45)' : undefined,
+              }}
               className={`flex items-center justify-between p-3.5 rounded-2xl border transition-colors ${
-                isCurrentBest
-                  ? 'border-sky-400/40 bg-[#0e1522]'
-                  : 'border-white/[0.08] bg-[#0e131d]'
+                isCurrentBest ? '' : 'border-white/[0.08]'
               }`}
             >
               <div className="flex items-center gap-3 min-w-0">
@@ -125,14 +127,23 @@ export const GameModesBreakdown: React.FC<GameModesBreakdownProps> = ({ stats, b
           return (
             <div
               key={mode.key}
+              style={{
+                backgroundColor: 'var(--app-bg-card)',
+                borderColor: isCurrentBest ? 'rgba(var(--app-accent-rgb), 0.48)' : undefined,
+              }}
               className={`relative overflow-hidden rounded-3xl border p-6 transition-colors ${
-                isCurrentBest
-                  ? 'border-sky-400/45 bg-[#0e1522]'
-                  : 'border-white/[0.08] bg-[#0e131d] hover:border-white/[0.15]'
+                isCurrentBest ? '' : 'border-white/[0.08] hover:border-white/[0.15]'
               }`}
             >
               {isCurrentBest && (
-                <div className="absolute top-0 right-0 rounded-bl-2xl bg-sky-400/15 border-l border-b border-sky-400/35 px-3.5 py-1 text-[10px] font-bold text-sky-400 uppercase tracking-widest">
+                <div
+                  style={{
+                    backgroundColor: 'rgba(var(--app-accent-rgb), 0.14)',
+                    borderColor: 'rgba(var(--app-accent-rgb), 0.35)',
+                    color: 'var(--app-accent)',
+                  }}
+                  className="absolute top-0 right-0 rounded-bl-2xl border-l border-b px-3.5 py-1 text-[10px] font-bold uppercase tracking-widest"
+                >
                   Leader
                 </div>
               )}

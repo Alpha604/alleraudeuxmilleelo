@@ -748,11 +748,26 @@ export async function deleteChatMessage(userId: string, messageId: string): Prom
 
 export function normalizeModerationText(text: string): string {
   return (text || '')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function normalizeLeetChars(text: string): string {
+  return text
+    .replace(/[@]/g, 'a')
+    .replace(/[!1]/g, 'i')
+    .replace(/3/g, 'e')
+    .replace(/0/g, 'o')
+    .replace(/5|\$/g, 's')
+    .replace(/7/g, 't');
+}
+
+function stripSeparators(text: string): string {
+  return text.replace(/[^a-z0-9]/g, '');
 }
 
 function escapeRegExp(str: string): string {
@@ -766,8 +781,31 @@ export function findBannedWordsInText(
   if (!text || !Array.isArray(bannedWords) || bannedWords.length === 0) return [];
   const normText = normalizeModerationText(text);
   if (!normText) return [];
-  // Collapsed token view ignoring repeated symbols/punctuation inside words
+
+  // Standard space/punctuation-separated tokens (also support l' / j' / d' apostrophe stripping)
+  const rawTokens = normText.split(/[^a-z0-9*!@$._-]+/).filter(Boolean);
   const tokens = normText.split(/[^a-z0-9]+/).filter(Boolean);
+  const tokenSet = new Set(tokens);
+  const leetTokens = tokens.map((t) => normalizeLeetChars(t));
+  const leetText = normalizeLeetChars(normText);
+
+  // Detect spelled-out or dotted/spaced obfuscations like "p.u.t.a.i.n" or "f d p"
+  const compactNoSep = stripSeparators(normText);
+  const compactLeetNoSep = stripSeparators(leetText);
+
+  // Collapsed single-letter runs e.g. "f d p" -> "fdp", "p u t a i n" -> "putain"
+  const spacedLetterRuns: string[] = [];
+  const singleLetterChunks = normText.match(/(?:^|\s)([a-z0-9](?:[\s._*-]+[a-z0-9]){1,})(?=\s|$)/g);
+  if (singleLetterChunks) {
+    for (const chunk of singleLetterChunks) {
+      const joined = stripSeparators(chunk);
+      if (joined.length >= 2) {
+        spacedLetterRuns.push(joined);
+        spacedLetterRuns.push(normalizeLeetChars(joined));
+      }
+    }
+  }
+
   const matched: string[] = [];
 
   for (const rawTerm of bannedWords) {
@@ -776,14 +814,60 @@ export function findBannedWordsInText(
     if (!normTerm) continue;
 
     let hit = false;
-    if (/^[a-z0-9]+$/.test(normTerm)) {
-      if (tokens.includes(normTerm)) {
+    const isPlainWord = /^[a-z0-9]+$/.test(normTerm);
+
+    if (isPlainWord) {
+      // 1. Exact word token match anywhere in sentence ("Connard!", "tu es un fdp.", "SALOPE")
+      if (tokenSet.has(normTerm)) {
+        hit = true;
+      }
+      // 2. Spelled-out obfuscated runs ("f d p", "p u t a i n")
+      if (!hit && spacedLetterRuns.includes(normTerm)) {
+        hit = true;
+      }
+      // 3. Token leet-normalized match ("put1" -> "puti", "m3rd3" -> "merde") or symbol-masked token ("enc*le")
+      if (!hit) {
+        const leetTerm = normalizeLeetChars(normTerm);
+        if (leetTokens.includes(leetTerm)) {
+          hit = true;
+        }
+      }
+      // 4. Explicit obfuscation check without false positives on short normal substrings (only terms >= 5 chars inside joined separators like p.u.t.a.i.n -> putain)
+      if (!hit && rawTokens.some((rt) => /[*@$!._-]/.test(rt) && stripSeparators(normalizeLeetChars(rt)) === normalizeLeetChars(normTerm))) {
         hit = true;
       }
     } else {
-      const re = new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(normTerm)}(?:$|[^a-z0-9])`);
-      if (re.test(normText)) {
+      // Multi-word phrase ("ta gueule", "fils de pute", "casse-toi") or explicit obfuscation variant ("p.u.t.a.i.n", "enc*lé", "f.d.p")
+      const startsAlnum = /^[a-z0-9]/.test(normTerm);
+      const endsAlnum = /[a-z0-9]$/.test(normTerm);
+      const flexiblePattern = normTerm
+        .split(/\s+/)
+        .map((part) => escapeRegExp(part))
+        .join('[\\s\\-\'’.,!?:;*]+');
+      const boundaryRegex = new RegExp(
+        `${startsAlnum ? '(?:^|[^a-z0-9])' : ''}${flexiblePattern}${endsAlnum ? '(?:$|[^a-z0-9])' : ''}`
+      );
+      if (boundaryRegex.test(normText) || boundaryRegex.test(leetText)) {
         hit = true;
+      }
+
+      // Check stripped separators for obfuscation variants (e.g., "p.u.t.a.i.n" -> "putain", "f.d.p" -> "fdp")
+      if (!hit) {
+        const compactTerm = stripSeparators(normalizeLeetChars(normTerm));
+        if (compactTerm.length >= 2) {
+          if (spacedLetterRuns.includes(compactTerm)) {
+            hit = true;
+          } else if (compactTerm.length >= 5 && (compactNoSep.includes(compactTerm) || compactLeetNoSep.includes(compactTerm))) {
+            hit = true;
+          } else if (
+            rawTokens.some((rt) => {
+              const strippedRt = stripSeparators(normalizeLeetChars(rt));
+              return strippedRt === compactTerm || (compactTerm.length >= 4 && strippedRt.includes(compactTerm));
+            })
+          ) {
+            hit = true;
+          }
+        }
       }
     }
 
@@ -849,7 +933,7 @@ export async function createModerationAlert(params: {
       threadId: params.threadId.slice(0, 128),
       threadName: params.threadName.slice(0, 100),
       messagePreview: sanitizePreviewForRule(params.messagePreview),
-      matchedWords: params.matchedWords.map((w) => String(w).slice(0, 40)).slice(0, 10),
+      matchedWords: params.matchedWords.map((w) => String(w).slice(0, 60)).slice(0, 10),
       actionTaken: params.actionTaken,
       modeAtTime: params.modeAtTime,
       status: 'open',

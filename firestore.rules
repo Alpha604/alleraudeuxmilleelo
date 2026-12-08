@@ -505,7 +505,7 @@ service cloud.firestore {
         (!('accountCreationPausedUntil' in data) || ((data.accountCreationPausedUntil is int || data.accountCreationPausedUntil is float) && data.accountCreationPausedUntil >= 0)) &&
         (!('accountCreationPauseReason' in data) || (data.accountCreationPauseReason is string && data.accountCreationPauseReason.size() <= 240)) &&
         (!('bannedWordsMode' in data) || data.bannedWordsMode in ['block', 'warn', 'none']) &&
-        (!('bannedWords' in data) || (data.bannedWords is list && data.bannedWords.size() <= 120 && (data.bannedWords.size() == 0 || (data.bannedWords[0] is string && data.bannedWords[0].size() >= 1 && data.bannedWords[0].size() <= 40)))) &&
+        (!('bannedWords' in data) || (data.bannedWords is list && data.bannedWords.size() <= 500 && (data.bannedWords.size() == 0 || (data.bannedWords[0] is string && data.bannedWords[0].size() >= 1 && data.bannedWords[0].size() <= 60)))) &&
         (data.updatedAtMs is int || data.updatedAtMs is float) && data.updatedAtMs >= 0 &&
         data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 80 &&
         isValidId(data.updatedByUid) &&
@@ -767,7 +767,7 @@ service cloud.firestore {
         data.threadName is string && data.threadName.size() <= 100 &&
         data.messagePreview is string && data.messagePreview.size() <= 220 &&
         data.matchedWords is list && data.matchedWords.size() >= 1 && data.matchedWords.size() <= 10 &&
-        data.matchedWords[0] is string && data.matchedWords[0].size() <= 40 &&
+        data.matchedWords[0] is string && data.matchedWords[0].size() <= 60 &&
         data.actionTaken in ['blocked', 'flagged'] &&
         data.modeAtTime in ['block', 'warn'] &&
         data.status in ['open', 'resolved'] &&

@@ -852,7 +852,8 @@
         },
         "bannedWords": {
           "type": "array",
-          "description": "Forbidden words and abbreviations list for WhatsNews moderation."
+          "maxItems": 500,
+          "description": "Forbidden words, abbreviations, and obfuscation variants list (up to 500 terms) for WhatsNews moderation."
         },
         "updatedAtMs": { "type": "number" },
         "updatedBy": {

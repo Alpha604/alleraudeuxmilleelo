@@ -11,7 +11,9 @@ import {
   Check,
   CheckCheck,
   ChevronDown,
+  ChevronRight,
   Clock,
+  Copy,
   CornerUpLeft,
   Crown,
   Edit3,
@@ -281,8 +283,18 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
   const [inChatSearchOpen, setInChatSearchOpen] = useState(false);
   const [inChatSearchQuery, setInChatSearchQuery] = useState('');
   const [showContactInfo, setShowContactInfo] = useState(false);
+  const [showRoomInfo, setShowRoomInfo] = useState(false);
+  const [roomInfoMemberSearch, setRoomInfoMemberSearch] = useState('');
+  const [busyRoomMemberUid, setBusyRoomMemberUid] = useState<string | null>(null);
   const [showHeaderActionsMenu, setShowHeaderActionsMenu] = useState(false);
   const [activeReactionBarMsgId, setActiveReactionBarMsgId] = useState<string | null>(null);
+  const [mobileActionMsg, setMobileActionMsg] = useState<{
+    kind: 'dm' | 'group';
+    msgId: string;
+    senderName: string;
+    text: string;
+    isMine: boolean;
+  } | null>(null);
   const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
   const [showScrollBottomBtn, setShowScrollBottomBtn] = useState(false);
 
@@ -510,7 +522,9 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
     setInChatSearchOpen(false);
     setInChatSearchQuery('');
     setShowHeaderActionsMenu(false);
+    setShowRoomInfo(false);
     setActiveReactionBarMsgId(null);
+    setMobileActionMsg(null);
 
     const unsub = subscribeConversationMessages(
       activeDmUserId,
@@ -541,7 +555,9 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
     setInChatSearchOpen(false);
     setInChatSearchQuery('');
     setShowHeaderActionsMenu(false);
+    setShowContactInfo(false);
     setActiveReactionBarMsgId(null);
+    setMobileActionMsg(null);
 
     const unsub = subscribeChatGroupMessages(
       activeGroupId,
@@ -1605,67 +1621,77 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
       return (
         <div className="flex-1 flex flex-col min-h-0 relative" data-ctx-zone="whatsapp-thread">
           {/* Group / Community Header */}
-          <div className="px-3 sm:px-4 py-2.5 bg-[#202c33] border-b border-white/[0.06] flex items-center justify-between gap-2 shrink-0 z-20">
-            <div className="flex items-center gap-2.5 min-w-0">
+          <div className="px-2.5 sm:px-4 py-2 sm:py-2.5 min-h-[56px] bg-[#202c33] border-b border-white/[0.06] flex items-center justify-between gap-2 shrink-0 z-20">
+            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
               <button
                 type="button"
-                onClick={() => setActiveSelection(null)}
-                className="lg:hidden h-9 w-9 rounded-full hover:bg-white/[0.08] flex items-center justify-center text-[#aebac1] hover:text-white shrink-0 cursor-pointer"
-                aria-label="Retour"
+                onClick={() => {
+                  setShowRoomInfo(false);
+                  setActiveSelection(null);
+                }}
+                className="lg:hidden h-11 w-11 -ml-1 rounded-full hover:bg-white/[0.08] active:bg-white/[0.12] flex items-center justify-center text-[#aebac1] hover:text-white shrink-0 cursor-pointer"
+                aria-label="Retour aux salons"
               >
                 <ArrowLeft className="h-5 w-5" />
               </button>
 
-              <div
-                className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 border ${
-                  isCommunity
-                    ? 'bg-sky-500/15 border-sky-500/35 text-sky-300'
-                    : 'bg-[#00a884]/15 border-[#00a884]/35 text-[#00a884]'
-                }`}
+              <button
+                type="button"
+                onClick={() => setShowRoomInfo((p) => !p)}
+                className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer group"
               >
-                {isCommunity ? <Layers className="h-5 w-5" /> : <Users className="h-5 w-5" />}
-              </div>
-
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-sm font-semibold text-[#e9edef] truncate">
-                    {selectedGroup.name}
-                  </h2>
-                  <span className="px-1.5 py-0.5 rounded bg-white/[0.08] text-[10px] font-bold text-[#aebac1]">
-                    {isCommunity ? 'Communauté' : 'Groupe'}
-                  </span>
-                  {selectedGroupParentCommunity && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setActiveSelection({
-                          kind: 'group',
-                          groupId: selectedGroupParentCommunity.groupId,
-                        })
-                      }
-                      className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 text-[10px] font-bold cursor-pointer"
-                    >
-                      ↳ {selectedGroupParentCommunity.name}
-                    </button>
-                  )}
+                <div
+                  className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 border ${
+                    isCommunity
+                      ? 'bg-sky-500/15 border-sky-500/35 text-sky-300'
+                      : 'bg-[#00a884]/15 border-[#00a884]/35 text-[#00a884]'
+                  }`}
+                >
+                  {isCommunity ? <Layers className="h-5 w-5" /> : <Users className="h-5 w-5" />}
                 </div>
-                <p className="text-[11px] text-[#8696a0] truncate">
-                  {selectedGroup.memberUids.length} membre(s) ·{' '}
-                  {selectedGroup.isPublic ? 'Public' : 'Privé'}
-                  {selectedGroup.description ? ` · ${selectedGroup.description}` : ''}
-                </p>
-              </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <h2 className="text-sm font-semibold text-[#e9edef] truncate group-hover:underline">
+                      {selectedGroup.name}
+                    </h2>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                        isCommunity
+                          ? 'bg-sky-500/15 text-sky-300'
+                          : 'bg-[#00a884]/15 text-[#00a884]'
+                      }`}
+                    >
+                      {isCommunity ? 'Communauté' : 'Groupe'}
+                    </span>
+                    {!selectedGroup.allowMemberMessages && (
+                      <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold shrink-0">
+                        Annonces
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-[#8696a0] truncate">
+                    {selectedGroup.memberUids.length} membre(s) ·{' '}
+                    {selectedGroup.isPublic ? 'Public' : 'Privé'}
+                    {selectedGroupParentCommunity
+                      ? ` · ${selectedGroupParentCommunity.name}`
+                      : selectedGroup.description
+                      ? ` · ${selectedGroup.description}`
+                      : ' · Toucher pour infos'}
+                  </p>
+                </div>
+              </button>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0 relative">
+            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0 relative">
               <button
                 type="button"
                 onClick={() => {
                   setInChatSearchOpen((p) => !p);
                   setInChatSearchQuery('');
                 }}
-                title="Rechercher"
-                className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                title="Rechercher dans ce salon"
+                className={`h-10 w-10 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
                   inChatSearchOpen
                     ? 'bg-[#00a884]/20 text-[#00a884]'
                     : 'text-[#aebac1] hover:bg-white/[0.06] hover:text-white'
@@ -1674,74 +1700,119 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                 <Search className="h-4.5 w-4.5" />
               </button>
 
+              <button
+                type="button"
+                onClick={() => setShowRoomInfo((p) => !p)}
+                title="Infos et membres du salon"
+                className={`h-10 w-10 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                  showRoomInfo
+                    ? 'bg-[#00a884]/20 text-[#00a884]'
+                    : 'text-[#aebac1] hover:bg-white/[0.06] hover:text-white'
+                }`}
+              >
+                <Info className="h-4.5 w-4.5" />
+              </button>
+
               {isOwnerAdmin && (
                 <button
                   type="button"
                   onClick={() => openEditGroupModal(selectedGroup)}
                   title="Modifier ce salon"
-                  className="h-9 w-9 rounded-full flex items-center justify-center text-[#aebac1] hover:bg-white/[0.06] hover:text-white cursor-pointer"
+                  className="h-10 w-10 rounded-full flex items-center justify-center text-[#aebac1] hover:bg-white/[0.06] hover:text-white cursor-pointer"
                 >
                   <Edit3 className="h-4 w-4" />
-                </button>
-              )}
-
-              {!isOwnerAdmin && isMemberOfSelectedGroup && currentUid && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const res = await leaveChatGroup(selectedGroup.groupId, currentUid);
-                    if (res.success) {
-                      onNotify(`Vous avez quitté « ${selectedGroup.name} ».`, 'info');
-                    }
-                  }}
-                  title="Quitter le salon"
-                  className="h-9 w-9 rounded-full flex items-center justify-center text-[#aebac1] hover:bg-rose-500/15 hover:text-rose-300 cursor-pointer"
-                >
-                  <LogOut className="h-4 w-4" />
                 </button>
               )}
             </div>
           </div>
 
-          {/* Community Linked Sub-Groups Strip */}
+          {/* Upgraded Community Hub & Interactive Sub-Groups Card Strip */}
           {isCommunity && (
-            <div className="px-4 py-2.5 bg-[#182229] border-b border-white/[0.06] space-y-2 shrink-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-sky-300 flex items-center gap-1.5">
-                  <Hash className="h-3.5 w-3.5" />
-                  <span>Groupes rattachés ({selectedGroupChildGroups.length})</span>
-                </span>
-                {isOwnerAdmin && (
+            <div className="px-3 sm:px-4 py-3 bg-[#152028] border-b border-white/[0.07] space-y-2.5 shrink-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-sky-300">
+                    <Hash className="h-3.5 w-3.5 shrink-0" />
+                    <span>Groupes de la communauté ({selectedGroupChildGroups.length})</span>
+                  </span>
+                  {selectedGroupParentCommunity === null && selectedGroup.description && (
+                    <span className="hidden md:inline text-[11px] text-[#8696a0] truncate max-w-xs">
+                      · {selectedGroup.description}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => openCreateGroupModal('group', selectedGroup.groupId)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#00a884]/15 hover:bg-[#00a884]/25 text-[#00a884] text-[11px] font-bold cursor-pointer"
+                    onClick={() => setShowRoomInfo(true)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[#e9edef] text-[11px] font-semibold cursor-pointer"
                   >
-                    <Plus className="h-3 w-3" />
-                    <span>Ajouter un groupe</span>
+                    <Users className="h-3 w-3 text-sky-300" />
+                    <span>{selectedGroup.memberUids.length} membres</span>
                   </button>
-                )}
+                  {isOwnerAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => openCreateGroupModal('group', selectedGroup.groupId)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#00a884]/15 hover:bg-[#00a884]/25 text-[#00a884] text-[11px] font-bold cursor-pointer"
+                    >
+                      <Plus className="h-3 w-3" />
+                      <span>Sous-groupe</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {selectedGroupChildGroups.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedGroupChildGroups.map((child) => (
+              {selectedGroupChildGroups.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-white/10 bg-[#111b21]/70 px-3 py-2 text-[11px] text-[#8696a0] flex items-center justify-between gap-2">
+                  <span>Aucun groupe rattaché à cette communauté pour l&apos;instant.</span>
+                  {isOwnerAdmin && (
                     <button
-                      key={child.groupId}
                       type="button"
-                      onClick={() => {
-                        setLeftSection('groups');
-                        setActiveSelection({ kind: 'group', groupId: child.groupId });
-                      }}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/10 bg-[#202c33] hover:bg-[#2a3942] text-xs font-semibold text-white cursor-pointer"
+                      onClick={() => openCreateGroupModal('group', selectedGroup.groupId)}
+                      className="text-[#00a884] font-bold hover:underline shrink-0 cursor-pointer"
                     >
-                      <Users className="h-3 w-3 text-[#00a884]" />
-                      <span>{child.name}</span>
-                      <span className="text-[10px] text-[#8696a0]">
-                        ({child.memberUids.length})
-                      </span>
+                      + Créer le premier
                     </button>
-                  ))}
+                  )}
+                </div>
+              ) : (
+                <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-2 overflow-x-auto scrollbar-none pb-0.5">
+                  {selectedGroupChildGroups.map((child) => {
+                    const isChildMember =
+                      isOwnerAdmin || Boolean(currentUid && child.memberUids.includes(currentUid));
+                    return (
+                      <button
+                        key={child.groupId}
+                        type="button"
+                        onClick={async () => {
+                          if (!isChildMember && child.isPublic && currentUid && isChatVerified) {
+                            await joinPublicChatGroup(child.groupId, currentUid);
+                          }
+                          setLeftSection('groups');
+                          setActiveSelection({ kind: 'group', groupId: child.groupId });
+                        }}
+                        className="min-w-[210px] sm:min-w-0 flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-white/[0.08] bg-[#1e2a32] hover:bg-[#26353e] active:scale-[0.99] transition-all text-left cursor-pointer shrink-0"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="h-9 w-9 rounded-xl bg-[#00a884]/15 border border-[#00a884]/35 flex items-center justify-center text-[#00a884] shrink-0">
+                            <Users className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-white truncate">
+                              {child.name}
+                            </div>
+                            <div className="text-[10px] text-[#8696a0] truncate">
+                              {child.memberUids.length} membre(s)
+                              {child.lastMessageText ? ` · ${child.lastMessageText}` : ''}
+                            </div>
+                          </div>
+                        </div>
+                        <ChevronRight className="h-4 w-4 text-[#8696a0] shrink-0" />
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1889,7 +1960,24 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                           )}
 
                           <div
-                            className={`relative max-w-[84%] sm:max-w-[68%] px-3 pt-1.5 pb-1.5 shadow-sm transition-all ${
+                            onClick={(e) => {
+                              if (
+                                typeof window !== 'undefined' &&
+                                window.innerWidth < 640 &&
+                                !msg.deleted &&
+                                !(e.target as HTMLElement).closest('button')
+                              ) {
+                                setMobileActionMsg({
+                                  kind: 'group',
+                                  msgId: msg.messageId,
+                                  senderName:
+                                    msg.senderRole === 'admin' ? 'Administration' : msg.senderName,
+                                  text: msg.text,
+                                  isMine,
+                                });
+                              }
+                            }}
+                            className={`relative max-w-[86%] sm:max-w-[68%] px-3 pt-1.5 pb-1.5 shadow-sm transition-all ${
                               isMine
                                 ? `bg-[#005c4b] text-[#e9edef] rounded-lg ${
                                     isFirstInBurst ? 'rounded-tr-none' : ''
@@ -2048,7 +2136,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
           </div>
 
           {/* Group Bottom Bar */}
-          <div className="bg-[#202c33] border-t border-white/[0.06] shrink-0 relative px-3 sm:px-4 py-2.5 space-y-2">
+          <div className="bg-[#202c33] border-t border-white/[0.06] shrink-0 relative px-2.5 sm:px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-2">
             {!isOwnerAdmin && !isChatVerified ? (
               renderVerificationLockGate(true)
             ) : !isMemberOfSelectedGroup ? (
@@ -2073,7 +2161,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                       setJoiningGroupId(null);
                     }
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#00a884] hover:bg-[#06cf9c] text-[#0b141a] text-xs font-extrabold cursor-pointer shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#00a884] hover:bg-[#06cf9c] text-[#0b141a] text-xs font-extrabold cursor-pointer shrink-0 min-h-[44px]"
                 >
                   <UserPlus className="h-4 w-4" />
                   <span>
@@ -2098,7 +2186,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setReplyingTo(null)}
-                      className="h-8 w-8 rounded-full hover:bg-white/10 text-[#8696a0] hover:text-white flex items-center justify-center cursor-pointer"
+                      className="h-9 w-9 rounded-full hover:bg-white/10 text-[#8696a0] hover:text-white flex items-center justify-center cursor-pointer"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -2160,7 +2248,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                         }
                       }}
                       placeholder={`Écrire dans ${selectedGroup.name}...`}
-                      className="w-full rounded-xl bg-[#2a3942] px-4 py-2.5 text-sm text-[#e9edef] placeholder-[#8696a0] focus:outline-none resize-none max-h-32 leading-snug"
+                      className="w-full rounded-xl bg-[#2a3942] px-3.5 sm:px-4 py-2.5 text-base sm:text-sm text-[#e9edef] placeholder-[#8696a0] focus:outline-none resize-none max-h-32 leading-snug"
                     />
                   </div>
                   <button
@@ -2233,17 +2321,20 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
 
     return (
       <div className="flex-1 flex flex-col min-h-0 relative" data-ctx-zone="whatsapp-thread">
-        {/* Top Bar */}
-        <div className="px-3 sm:px-4 py-2.5 bg-[#202c33] border-b border-white/[0.06] flex items-center justify-between gap-2 shrink-0 z-20">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setActiveSelection(null)}
-              className="lg:hidden h-9 w-9 rounded-full hover:bg-white/[0.08] flex items-center justify-center text-[#aebac1] hover:text-white shrink-0 cursor-pointer"
-              aria-label="Retour aux discussions"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
+          {/* Top Bar */}
+          <div className="px-2.5 sm:px-4 py-2 sm:py-2.5 min-h-[56px] bg-[#202c33] border-b border-white/[0.06] flex items-center justify-between gap-2 shrink-0 z-20">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowContactInfo(false);
+                  setActiveSelection(null);
+                }}
+                className="lg:hidden h-11 w-11 -ml-1 rounded-full hover:bg-white/[0.08] active:bg-white/[0.12] flex items-center justify-center text-[#aebac1] hover:text-white shrink-0 cursor-pointer"
+                aria-label="Retour aux discussions"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </button>
 
             <button
               type="button"
@@ -2629,7 +2720,23 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                         )}
 
                         <div
-                          className={`relative max-w-[84%] sm:max-w-[68%] px-3 pt-1.5 pb-1.5 shadow-sm transition-all ${
+                          onClick={(e) => {
+                            if (
+                              typeof window !== 'undefined' &&
+                              window.innerWidth < 640 &&
+                              !(e.target as HTMLElement).closest('button')
+                            ) {
+                              setMobileActionMsg({
+                                kind: 'dm',
+                                msgId: msg.messageId,
+                                senderName:
+                                  msg.senderRole === 'admin' ? 'Administration' : msg.senderName,
+                                text: msg.text,
+                                isMine,
+                              });
+                            }
+                          }}
+                          className={`relative max-w-[86%] sm:max-w-[68%] px-3 pt-1.5 pb-1.5 shadow-sm transition-all ${
                             isMine
                               ? `bg-[#005c4b] text-[#e9edef] rounded-lg ${
                                   isFirstInBurst ? 'rounded-tr-none' : ''
@@ -2789,7 +2896,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
         </div>
 
         {/* Bottom Composer */}
-        <div className="bg-[#202c33] border-t border-white/[0.06] shrink-0 relative px-3 sm:px-4 py-2.5 space-y-2">
+        <div className="bg-[#202c33] border-t border-white/[0.06] shrink-0 relative px-2.5 sm:px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-2">
           {!isOwnerAdmin && !isChatVerified ? (
             renderVerificationLockGate(true)
           ) : isChatBlockedForUser ? (
@@ -2817,7 +2924,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setReplyingTo(null)}
-                    className="h-8 w-8 rounded-full hover:bg-white/10 text-[#8696a0] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+                    className="h-9 w-9 rounded-full hover:bg-white/10 text-[#8696a0] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -2893,7 +3000,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                         ? `Écrire un message à ${selectedThread?.displayName || 'cet utilisateur'}`
                         : 'Écrivez un message'
                     }
-                    className="w-full rounded-xl bg-[#2a3942] px-4 py-2.5 text-sm text-[#e9edef] placeholder-[#8696a0] focus:outline-none resize-none max-h-32 leading-snug"
+                    className="w-full rounded-xl bg-[#2a3942] px-3.5 sm:px-4 py-2.5 text-base sm:text-sm text-[#e9edef] placeholder-[#8696a0] focus:outline-none resize-none max-h-32 leading-snug"
                   />
                   {draftText.length > 750 && (
                     <span className="absolute right-3 bottom-1.5 text-[10px] font-mono text-[#8696a0] tabular-nums">
@@ -2936,6 +3043,10 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
       room.kind === 'group' && room.communityId
         ? communitiesList.find((c) => c.groupId === room.communityId)
         : null;
+    const childGroupsCount =
+      room.kind === 'community'
+        ? groupsList.filter((g) => g.communityId === room.groupId).length
+        : 0;
 
     return (
       <button
@@ -2945,8 +3056,8 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
           setAdminQueueDrawer('none');
           setActiveSelection({ kind: 'group', groupId: room.groupId });
         }}
-        className={`w-full flex items-center gap-3 px-3.5 py-3 text-left transition-colors cursor-pointer ${
-          isSelected ? 'bg-[#2a3942]' : 'hover:bg-[#202c33]'
+        className={`w-full flex items-center gap-3 px-3.5 py-3.5 sm:py-3 text-left transition-colors cursor-pointer min-h-[64px] ${
+          isSelected ? 'bg-[#2a3942]' : 'hover:bg-[#202c33] active:bg-[#202c33]'
         }`}
       >
         <div
@@ -2961,8 +3072,9 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[13.5px] font-semibold text-[#e9edef] truncate">
-              {room.name}
+            <span className="text-[14px] sm:text-[13.5px] font-semibold text-[#e9edef] truncate flex items-center gap-1.5">
+              <span className="truncate">{room.name}</span>
+              {!room.isPublic && <Lock className="h-3 w-3 text-[#8696a0] shrink-0" />}
             </span>
             <span className="text-[11px] font-mono text-[#8696a0] shrink-0 tabular-nums">
               {room.lastMessageAt > 0 ? formatShortRelative(room.lastMessageAt) : ''}
@@ -2976,11 +3088,19 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                 : room.description || 'Salon prêt'}
             </p>
             <div className="flex items-center gap-1 shrink-0">
-              {parentComm && (
+              {room.kind === 'community' && childGroupsCount > 0 && (
                 <span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[9px] font-bold">
+                  {childGroupsCount} grp
+                </span>
+              )}
+              {parentComm && (
+                <span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[9px] font-bold max-w-[90px] truncate">
                   {parentComm.name}
                 </span>
               )}
+              <span className="px-1.5 py-0.5 rounded bg-white/[0.06] text-[#aebac1] text-[9px] font-mono tabular-nums">
+                {room.memberUids.length}
+              </span>
               {!isMember && room.isPublic && (
                 <span className="px-1.5 py-0.5 rounded bg-[#00a884]/20 text-[#00a884] text-[9px] font-bold">
                   Public
@@ -2998,7 +3118,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
 
   return (
     <>
-      <div className="rounded-3xl border border-white/[0.08] bg-[#111b21] shadow-2xl overflow-hidden flex flex-col lg:grid lg:grid-cols-12 h-[calc(100vh-11rem)] min-h-[520px] max-h-[840px]">
+      <div className="rounded-2xl sm:rounded-3xl border border-white/[0.08] bg-[#111b21] shadow-2xl overflow-hidden flex flex-col lg:grid lg:grid-cols-12 h-[calc(100dvh-7.5rem)] sm:h-[calc(100vh-11rem)] min-h-[480px] sm:min-h-[520px] max-h-[880px]">
         {/* Left WhatsApp Chats Sidebar */}
         <div
           className={`lg:col-span-4 xl:col-span-4 border-b lg:border-b-0 lg:border-r border-white/[0.07] flex flex-col min-h-0 bg-[#111b21] ${
@@ -3006,7 +3126,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
           }`}
         >
           {/* Top Header */}
-          <div className="px-4 py-3 bg-[#202c33] border-b border-white/[0.06] flex items-center justify-between gap-2 shrink-0">
+          <div className="px-3.5 sm:px-4 py-3 bg-[#202c33] border-b border-white/[0.06] flex items-center justify-between gap-2 shrink-0 min-h-[56px]">
             <div className="flex items-center gap-2.5">
               <div className="h-9 w-9 rounded-full bg-[#005c4b] border border-[#00a884]/40 flex items-center justify-center text-[#facc15]">
                 {isOwnerAdmin ? (
@@ -3035,7 +3155,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                     openCreateGroupModal(leftSection === 'communities' ? 'community' : 'group')
                   }
                   title="Créer un Groupe ou une Communauté"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#00a884] hover:bg-[#06cf9c] text-[#0b141a] text-[11px] font-extrabold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#00a884] hover:bg-[#06cf9c] text-[#0b141a] text-xs font-extrabold cursor-pointer min-h-[38px]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Créer</span>
@@ -3065,7 +3185,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                     setLeftSection(sec.id);
                     setAdminQueueDrawer('none');
                   }}
-                  className={`px-2 py-1.5 rounded-lg text-[11px] font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer ${
+                  className={`px-2 py-2 sm:py-1.5 min-h-[40px] sm:min-h-[34px] rounded-lg text-[11px] font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer ${
                     leftSection === sec.id
                       ? 'bg-[#00a884] text-[#0b141a]'
                       : 'text-[#aebac1] hover:text-white'
@@ -3342,27 +3462,274 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
           </div>
         </div>
 
-        {/* Right Chat Canvas + Optional Contact Info */}
+        {/* Right Chat Canvas + Optional Slide-Over Panels */}
         <div
-          className={`lg:col-span-8 xl:col-span-8 flex min-h-0 ${
+          className={`lg:col-span-8 xl:col-span-8 flex min-h-0 relative ${
             hasActiveRightPane ? 'flex flex-1' : 'hidden lg:flex'
           }`}
         >
           {renderMessageThread()}
 
-          {/* Optional Contact Info Drawer (Desktop Admin DM) */}
+          {/* Room Info & Members Slide-Over Panel (Groups & Communities — Mobile + Desktop) */}
+          {showRoomInfo &&
+            activeSelection?.kind === 'group' &&
+            selectedGroup &&
+            adminQueueDrawer === 'none' && (
+              <div className="absolute inset-0 xl:static xl:w-80 z-40 border-l border-white/[0.07] bg-[#111b21] flex flex-col shrink-0">
+                <div className="px-4 py-3 bg-[#202c33] border-b border-white/[0.06] flex items-center justify-between min-h-[56px]">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowRoomInfo(false)}
+                      className="xl:hidden h-9 w-9 -ml-1 rounded-full hover:bg-white/10 text-[#aebac1] hover:text-white flex items-center justify-center cursor-pointer"
+                    >
+                      <ArrowLeft className="h-5 w-5" />
+                    </button>
+                    <span className="text-sm font-bold text-[#e9edef]">
+                      {selectedGroup.kind === 'community' ? 'Infos Communauté' : 'Infos Groupe'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowRoomInfo(false)}
+                    className="hidden xl:flex p-1.5 rounded-full text-[#8696a0] hover:text-white hover:bg-white/10 cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+                  {/* Room Summary */}
+                  <div className="flex flex-col items-center text-center gap-2.5 pt-2">
+                    <div
+                      className={`h-16 w-16 rounded-2xl flex items-center justify-center border ${
+                        selectedGroup.kind === 'community'
+                          ? 'bg-sky-500/15 border-sky-500/35 text-sky-300'
+                          : 'bg-[#00a884]/15 border-[#00a884]/35 text-[#00a884]'
+                      }`}
+                    >
+                      {selectedGroup.kind === 'community' ? (
+                        <Layers className="h-8 w-8" />
+                      ) : (
+                        <Users className="h-8 w-8" />
+                      )}
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-white">{selectedGroup.name}</h3>
+                      <p className="text-[11px] text-[#8696a0] mt-0.5">
+                        {selectedGroup.kind === 'community' ? 'Communauté' : 'Groupe'} ·{' '}
+                        {selectedGroup.isPublic ? 'Public' : 'Privé'} ·{' '}
+                        {selectedGroup.memberUids.length} membre(s)
+                      </p>
+                    </div>
+                    {selectedGroup.description && (
+                      <p className="text-xs text-[#aebac1] bg-[#182229] border border-white/[0.06] rounded-xl p-3 w-full text-left leading-relaxed">
+                        {selectedGroup.description}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Quick Actions */}
+                  <div className="space-y-2">
+                    {isOwnerAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => openEditGroupModal(selectedGroup)}
+                        className="w-full py-2.5 px-3 rounded-xl bg-[#202c33] hover:bg-[#2a3942] border border-white/10 text-white font-bold flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <Edit3 className="h-3.5 w-3.5 text-[#00a884]" />
+                        <span>Modifier les paramètres du salon</span>
+                      </button>
+                    )}
+
+                    {!isOwnerAdmin && isMemberOfSelectedGroup && currentUid && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await leaveChatGroup(selectedGroup.groupId, currentUid);
+                          if (res.success) {
+                            setShowRoomInfo(false);
+                            onNotify(`Vous avez quitté « ${selectedGroup.name} ».`, 'info');
+                          }
+                        }}
+                        className="w-full py-2.5 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 font-bold flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <LogOut className="h-3.5 w-3.5" />
+                        <span>Quitter ce salon</span>
+                      </button>
+                    )}
+
+                    {!isOwnerAdmin && !isMemberOfSelectedGroup && selectedGroup.isPublic && currentUid && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await joinPublicChatGroup(selectedGroup.groupId, currentUid);
+                          if (res.success) {
+                            onNotify(`Vous avez rejoint « ${selectedGroup.name} ».`, 'success');
+                          }
+                        }}
+                        className="w-full py-2.5 px-3 rounded-xl bg-[#00a884] hover:bg-[#06cf9c] text-[#0b141a] font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <UserPlus className="h-3.5 w-3.5" />
+                        <span>Rejoindre ce salon</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Members List + Admin Instant Add/Remove */}
+                  <div className="space-y-2 pt-2 border-t border-white/[0.06]">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-white">
+                        Membres ({selectedGroup.memberUids.length})
+                      </span>
+                      {!selectedGroup.allowMemberMessages && (
+                        <span className="text-[10px] text-amber-300 font-semibold">
+                          Annonces Admin
+                        </span>
+                      )}
+                    </div>
+
+                    {isOwnerAdmin && (
+                      <div className="relative">
+                        <Search className="h-3.5 w-3.5 text-[#8696a0] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={roomInfoMemberSearch}
+                          onChange={(e) => setRoomInfoMemberSearch(e.target.value)}
+                          placeholder="Ajouter ou retirer un membre..."
+                          className="w-full rounded-lg bg-[#202c33] pl-8 pr-3 py-1.5 text-xs text-white placeholder-[#8696a0] focus:outline-none"
+                        />
+                      </div>
+                    )}
+
+                    <div className="space-y-1 max-h-64 overflow-y-auto pr-0.5">
+                      {(isOwnerAdmin
+                        ? googleAccounts.filter((acc) => {
+                            const q = roomInfoMemberSearch.trim().toLowerCase();
+                            if (!q) {
+                              return (
+                                acc.uid === currentUid ||
+                                selectedGroup.memberUids.includes(acc.uid)
+                              );
+                            }
+                            return (
+                              resolveEffectiveAccountName(acc).toLowerCase().includes(q) ||
+                              acc.email.toLowerCase().includes(q)
+                            );
+                          })
+                        : googleAccounts.filter((acc) => selectedGroup.memberUids.includes(acc.uid))
+                      ).map((acc) => {
+                        const isMember = selectedGroup.memberUids.includes(acc.uid);
+                        const isSelfOwner = acc.role === 'owner';
+                        const name = resolveEffectiveAccountName(acc);
+                        const avatar = resolveEffectiveAccountAvatar(acc);
+
+                        return (
+                          <div
+                            key={acc.uid}
+                            className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#182229] border border-white/[0.05]"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <div className="relative shrink-0">
+                                <UserAvatar
+                                  photoUrl={avatar}
+                                  name={name}
+                                  size="xs"
+                                  rounded="full"
+                                />
+                                {acc.isOnline && (
+                                  <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#00a884] ring-1 ring-[#182229]" />
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold text-white truncate flex items-center gap-1">
+                                  <span className="truncate">{name}</span>
+                                  {isSelfOwner && (
+                                    <Crown className="h-3 w-3 text-[#facc15] shrink-0" />
+                                  )}
+                                </div>
+                                <div className="text-[10px] text-[#8696a0] truncate">
+                                  {acc.isOnline ? 'En ligne' : 'Hors ligne'}
+                                </div>
+                              </div>
+                            </div>
+
+                            {isOwnerAdmin && !isSelfOwner && (
+                              <button
+                                type="button"
+                                disabled={busyRoomMemberUid === acc.uid}
+                                onClick={async () => {
+                                  setBusyRoomMemberUid(acc.uid);
+                                  try {
+                                    const nextUids = isMember
+                                      ? selectedGroup.memberUids.filter((u) => u !== acc.uid)
+                                      : Array.from(
+                                          new Set([...selectedGroup.memberUids, acc.uid])
+                                        ).slice(0, 200);
+                                    const res = await updateChatGroup(selectedGroup.groupId, {
+                                      name: selectedGroup.name,
+                                      description: selectedGroup.description,
+                                      communityId: selectedGroup.communityId,
+                                      isPublic: selectedGroup.isPublic,
+                                      allowMemberMessages: selectedGroup.allowMemberMessages,
+                                      memberUids: nextUids,
+                                    });
+                                    if (res.success) {
+                                      onNotify(
+                                        isMember
+                                          ? `${name} retiré(e) du salon.`
+                                          : `${name} ajouté(e) au salon.`,
+                                        'info'
+                                      );
+                                    }
+                                  } finally {
+                                    setBusyRoomMemberUid(null);
+                                  }
+                                }}
+                                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 cursor-pointer disabled:opacity-50 ${
+                                  isMember
+                                    ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
+                                    : 'bg-[#00a884]/20 text-[#00a884] hover:bg-[#00a884]/30'
+                                }`}
+                              >
+                                {busyRoomMemberUid === acc.uid
+                                  ? '...'
+                                  : isMember
+                                  ? 'Retirer'
+                                  : 'Ajouter'}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+          {/* Optional Contact Info Drawer (Admin DM — Mobile + Desktop) */}
           {showContactInfo &&
             isOwnerAdmin &&
             activeSelection?.kind === 'dm' &&
             selectedThread &&
             adminQueueDrawer === 'none' && (
-              <div className="hidden xl:flex w-72 border-l border-white/[0.07] bg-[#111b21] flex-col shrink-0">
-                <div className="px-4 py-3 bg-[#202c33] border-b border-white/[0.06] flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#e9edef]">Infos du contact</span>
+              <div className="absolute inset-0 xl:static xl:w-72 z-40 border-l border-white/[0.07] bg-[#111b21] flex flex-col shrink-0">
+                <div className="px-4 py-3 bg-[#202c33] border-b border-white/[0.06] flex items-center justify-between min-h-[56px]">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowContactInfo(false)}
+                      className="xl:hidden h-9 w-9 -ml-1 rounded-full hover:bg-white/10 text-[#aebac1] hover:text-white flex items-center justify-center cursor-pointer"
+                    >
+                      <ArrowLeft className="h-5 w-5" />
+                    </button>
+                    <span className="text-sm font-bold text-[#e9edef]">Infos du contact</span>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setShowContactInfo(false)}
-                    className="p-1 rounded-full text-[#8696a0] hover:text-white cursor-pointer"
+                    className="hidden xl:flex p-1 rounded-full text-[#8696a0] hover:text-white cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -3428,7 +3795,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                             !selectedThread.account!.chatVerified
                           )
                         }
-                        className={`w-full py-2 px-3 rounded-xl text-xs font-bold cursor-pointer ${
+                        className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold cursor-pointer ${
                           selectedThread.account.chatVerified
                             ? 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
                             : 'bg-sky-500/20 text-sky-300 hover:bg-sky-500/30'
@@ -3444,7 +3811,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleSpamMute(0)}
-                        className="w-full py-2 px-3 rounded-xl bg-emerald-500/15 text-emerald-300 text-xs font-bold hover:bg-emerald-500/25 cursor-pointer"
+                        className="w-full py-2.5 px-3 rounded-xl bg-emerald-500/15 text-emerald-300 text-xs font-bold hover:bg-emerald-500/25 cursor-pointer"
                       >
                         Lever mute anti-spam ({adminSelectedUserSpamMutedSec}s)
                       </button>
@@ -3452,7 +3819,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleSpamMute(5)}
-                        className="w-full py-2 px-3 rounded-xl bg-amber-500/15 text-amber-300 text-xs font-bold hover:bg-amber-500/25 cursor-pointer"
+                        className="w-full py-2.5 px-3 rounded-xl bg-amber-500/15 text-amber-300 text-xs font-bold hover:bg-amber-500/25 cursor-pointer"
                       >
                         Mute anti-spam 5 min
                       </button>
@@ -3462,15 +3829,18 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleToggleBlock(false)}
-                        className="w-full py-2 px-3 rounded-xl bg-[#00a884] text-[#0b141a] text-xs font-extrabold hover:bg-[#06cf9c] cursor-pointer"
+                        className="w-full py-2.5 px-3 rounded-xl bg-[#00a884] text-[#0b141a] text-xs font-extrabold hover:bg-[#06cf9c] cursor-pointer"
                       >
                         Débloquer utilisateur
                       </button>
                     ) : (
                       <button
                         type="button"
-                        onClick={() => setBlockReasonPromptOpen(true)}
-                        className="w-full py-2 px-3 rounded-xl bg-rose-500/15 text-rose-300 text-xs font-bold hover:bg-rose-500/25 cursor-pointer"
+                        onClick={() => {
+                          setShowContactInfo(false);
+                          setBlockReasonPromptOpen(true);
+                        }}
+                        className="w-full py-2.5 px-3 rounded-xl bg-rose-500/15 text-rose-300 text-xs font-bold hover:bg-rose-500/25 cursor-pointer"
                       >
                         Bloquer cet utilisateur
                       </button>
@@ -3481,6 +3851,102 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
             )}
         </div>
       </div>
+
+      {/* MOBILE TAP MESSAGE ACTION SHEET (Reply / React / Copy / Delete) */}
+      {mobileActionMsg && (
+        <div
+          className="fixed inset-0 z-[120] sm:hidden flex items-end justify-center bg-black/70 backdrop-blur-xs"
+          onClick={() => setMobileActionMsg(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full rounded-t-3xl border-t border-white/15 bg-[#182229] p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3 shadow-2xl"
+          >
+            <div className="mx-auto h-1 w-10 rounded-full bg-white/20" />
+            <div className="rounded-xl bg-[#111b21] border border-white/[0.06] px-3 py-2 text-xs text-[#aebac1] line-clamp-2">
+              <span className="font-bold text-[#00a884] mr-1">{mobileActionMsg.senderName}:</span>
+              {mobileActionMsg.text}
+            </div>
+
+            <div className="flex items-center justify-between gap-1 rounded-2xl bg-[#202c33] p-2">
+              {QUICK_REACTIONS.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  onClick={async () => {
+                    if (mobileActionMsg.kind === 'dm') {
+                      const target = dmMessages.find((m) => m.messageId === mobileActionMsg.msgId);
+                      if (target) await handleToggleDmReaction(target, emoji);
+                    } else {
+                      const target = groupMessages.find((m) => m.messageId === mobileActionMsg.msgId);
+                      if (target) await handleToggleGroupReaction(target, emoji);
+                    }
+                    setMobileActionMsg(null);
+                  }}
+                  className="h-11 w-11 rounded-full hover:bg-white/10 active:scale-110 flex items-center justify-center text-xl cursor-pointer"
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setReplyingTo({
+                    messageId: mobileActionMsg.msgId,
+                    senderName: mobileActionMsg.senderName,
+                    text: mobileActionMsg.text,
+                  });
+                  setMobileActionMsg(null);
+                  textareaRef.current?.focus();
+                }}
+                className="flex items-center justify-center gap-2 py-3 rounded-xl bg-[#202c33] text-white text-xs font-bold min-h-[46px] cursor-pointer"
+              >
+                <CornerUpLeft className="h-4 w-4 text-[#00a884]" />
+                <span>Répondre</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(mobileActionMsg.text);
+                    onNotify('Message copié.', 'info');
+                  } catch {
+                    // ignore
+                  }
+                  setMobileActionMsg(null);
+                }}
+                className="flex items-center justify-center gap-2 py-3 rounded-xl bg-[#202c33] text-white text-xs font-bold min-h-[46px] cursor-pointer"
+              >
+                <Copy className="h-4 w-4 text-sky-400" />
+                <span>Copier</span>
+              </button>
+            </div>
+
+            {isOwnerAdmin && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (mobileActionMsg.kind === 'dm' && activeDmUserId) {
+                    await deleteChatMessage(activeDmUserId, mobileActionMsg.msgId);
+                  } else if (mobileActionMsg.kind === 'group' && activeGroupId) {
+                    await deleteChatGroupMessage(activeGroupId, mobileActionMsg.msgId, true);
+                  }
+                  setMobileActionMsg(null);
+                  onNotify('Message supprimé.', 'info');
+                }}
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-300 text-xs font-bold min-h-[46px] cursor-pointer"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>Supprimer ce message</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* COMPACT ADMIN GROUP / COMMUNITY MODAL */}
       {isOwnerAdmin && groupModalOpen && (

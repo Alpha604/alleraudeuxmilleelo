@@ -75,6 +75,7 @@ interface DayEntry {
   dateFormatted: string;
   isToday: boolean;
   isPast: boolean;
+  isSunday: boolean;
   status: 'synced' | 'missing';
   syncState: 'missing' | 'verifying' | 'verified' | 'pending';
   hasPuzzles: boolean;
@@ -198,6 +199,12 @@ export const SyncLog: React.FC<SyncLogProps> = ({
         }
       }
 
+      const isSunday =
+        new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Europe/Paris',
+          weekday: 'short',
+        }).format(current) === 'Sun';
+
       days.push({
         dateKey: key,
         dateObj: new Date(current),
@@ -210,6 +217,7 @@ export const SyncLog: React.FC<SyncLogProps> = ({
         }),
         isToday,
         isPast,
+        isSunday,
         status,
         syncState,
         hasPuzzles,
@@ -260,7 +268,29 @@ export const SyncLog: React.FC<SyncLogProps> = ({
       (!d.hasPuzzles || (!d.isToday && d.record.puzzlesConfirmed !== true))
   ).length;
 
-  // Trigger manual completion of a missing date with pre-fill from the sync right above
+  const getPreviousDayRecord = (targetDateKey: string): SyncRecord | null => {
+    const prevEntry = Array.from(recordsByDateKey.entries())
+      .filter(([k]) => k < targetDateKey)
+      .sort((a, b) => b[0].localeCompare(a[0]))[0];
+    return prevEntry ? prevEntry[1] : null;
+  };
+
+  const getPreviousDayPuzzles = (targetDateKey: string): number | null => {
+    const prevWithPuzzles = Array.from(recordsByDateKey.entries())
+      .filter(([k, r]) => k < targetDateKey && typeof r.puzzles === 'number' && r.puzzles > 0)
+      .sort((a, b) => b[0].localeCompare(a[0]))[0];
+    return prevWithPuzzles?.[1]?.puzzles ?? null;
+  };
+
+  const prevPuzzlesForModal = useMemo(() => {
+    if (!manualDateKey) return null;
+    const prevWithPuzzles = Array.from(recordsByDateKey.entries())
+      .filter(([k, r]) => k < manualDateKey && typeof r.puzzles === 'number' && r.puzzles > 0)
+      .sort((a, b) => b[0].localeCompare(a[0]))[0];
+    return prevWithPuzzles?.[1]?.puzzles ?? null;
+  }, [manualDateKey, recordsByDateKey]);
+
+  // Trigger manual completion of a missing date with pre-fill from the chronological previous day
   const handleOpenAddModal = (dateKey: string, index: number, customDate = false) => {
     if (isIframe || isReadOnlyViewer) return;
     if (!canMutateDirectly) {
@@ -274,43 +304,50 @@ export const SyncLog: React.FC<SyncLogProps> = ({
     setIsCustomDateMode(customDate);
     setManualDateKey(dateKey);
 
-    // Look for the sync record directly above in the displayed list
-    let referenceRecord: SyncRecord | null = null;
-    for (let i = index - 1; i >= 0; i--) {
-      if (filteredDays[i].record) {
-        referenceRecord = filteredDays[i].record!;
-        break;
-      }
-    }
-    // If none found above (e.g. top of list), look at the closest one below
+    let referenceRecord: SyncRecord | null = getPreviousDayRecord(dateKey);
     if (!referenceRecord) {
-      for (let i = index + 1; i < filteredDays.length; i++) {
-        if (filteredDays[i].record) {
+      for (let i = index - 1; i >= 0; i--) {
+        if (filteredDays[i]?.record) {
           referenceRecord = filteredDays[i].record!;
           break;
         }
       }
     }
-    // Fallback to latest history record if any
+    if (!referenceRecord) {
+      for (let i = index + 1; i < filteredDays.length; i++) {
+        if (filteredDays[i]?.record) {
+          referenceRecord = filteredDays[i].record!;
+          break;
+        }
+      }
+    }
     if (!referenceRecord && history.length > 0) {
       referenceRecord = history[0];
     }
+
+    const prevPuzzles = getPreviousDayPuzzles(dateKey);
 
     if (referenceRecord) {
       setManualBullet(String(referenceRecord.bullet ?? 1533));
       setManualBlitz(String(referenceRecord.blitz ?? 1504));
       setManualRapid(String(referenceRecord.rapid ?? 1289));
-      setManualPuzzles(referenceRecord.puzzles ? String(referenceRecord.puzzles) : '');
+      setManualPuzzles(
+        referenceRecord.puzzles && referenceRecord.puzzles > 0
+          ? String(referenceRecord.puzzles)
+          : prevPuzzles
+          ? String(prevPuzzles)
+          : ''
+      );
     } else {
       setManualBullet('1533');
       setManualBlitz('1504');
       setManualRapid('1289');
-      setManualPuzzles('');
+      setManualPuzzles(prevPuzzles ? String(prevPuzzles) : '');
     }
     setManualModalOpen(true);
   };
 
-  // Trigger modification of an existing sync
+  // Trigger modification of an existing sync (pre-fills Problèmes with previous day's Elo if empty)
   const handleOpenEditModal = (day: DayEntry, focusPuzzles = false) => {
     if (isIframe || isReadOnlyViewer) return;
     if (!canMutateDirectly) {
@@ -330,7 +367,10 @@ export const SyncLog: React.FC<SyncLogProps> = ({
     setManualBullet(String(day.record?.bullet ?? ''));
     setManualBlitz(String(day.record?.blitz ?? ''));
     setManualRapid(String(day.record?.rapid ?? ''));
-    setManualPuzzles(day.record?.puzzles ? String(day.record.puzzles) : '');
+    const existingPuzzles =
+      day.record?.puzzles && day.record.puzzles > 0 ? day.record.puzzles : null;
+    const prevPuzzles = getPreviousDayPuzzles(day.dateKey);
+    setManualPuzzles(existingPuzzles ? String(existingPuzzles) : prevPuzzles ? String(prevPuzzles) : '');
     setManualModalOpen(true);
     if (focusPuzzles) {
       setTimeout(() => {
@@ -915,24 +955,39 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                     <tr
                       key={day.dateKey}
                       className={`transition-colors ${
+                        day.isSunday ? 'border-t-2 border-t-rose-500/45' : ''
+                      } ${
                         isMissing
                           ? 'bg-[#ef4444]/[0.06] hover:bg-[#ef4444]/[0.10] border-l-4 border-l-[#ef4444]'
+                          : day.isSunday
+                          ? 'bg-rose-500/[0.04] hover:bg-rose-500/[0.09] border-l-4 border-l-rose-500'
                           : 'hover:bg-neutral-800/40 border-l-4 border-l-[#10b981]'
                       }`}
                     >
                       {/* Date */}
                       <td className="py-3 px-4 font-sans text-[11px] whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
-                          <span className={`font-bold ${isMissing ? 'text-[#ef4444]' : 'text-white'}`}>
+                          <span
+                            className={`font-bold ${
+                              day.isSunday || isMissing ? 'text-rose-400' : 'text-white'
+                            }`}
+                          >
                             {day.dateFormatted}
                           </span>
+                          {day.isSunday && (
+                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold font-mono uppercase">
+                              Dim
+                            </span>
+                          )}
                           {day.isToday && (
                             <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#facc15]/20 text-[#facc15] font-bold font-mono">
                               Aujourd'hui
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] text-neutral-400 font-mono">{day.dateKey}</div>
+                        <div className={`text-[10px] font-mono ${day.isSunday ? 'text-rose-400/75' : 'text-neutral-400'}`}>
+                          {day.dateKey}
+                        </div>
                       </td>
 
                       {/* Status — compact pastille dot on mobile, text badge on sm+ */}
@@ -1192,11 +1247,16 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                   <label className="block text-xs font-bold text-neutral-300 font-sans mb-1">
                     Date de la journée (YYYY-MM-DD)
                   </label>
-                  <input
+                    <input
                     type="date"
                     required
                     value={manualDateKey}
-                    onChange={(e) => setManualDateKey(e.target.value)}
+                    onChange={(e) => {
+                      const nextKey = e.target.value;
+                      setManualDateKey(nextKey);
+                      const prevP = getPreviousDayPuzzles(nextKey);
+                      if (prevP) setManualPuzzles(String(prevP));
+                    }}
                     className="w-full rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white font-mono focus:border-[#facc15] focus:outline-none"
                   />
                 </div>
@@ -1249,9 +1309,20 @@ export const SyncLog: React.FC<SyncLogProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-orange-400 font-sans mb-1">
-                    Problèmes / Tactique (saisie le jour même ou lendemain — confirmation le lendemain)
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-xs font-bold text-orange-400 font-sans">
+                      Problèmes / Tactique
+                    </label>
+                    {prevPuzzlesForModal !== null && (
+                      <button
+                        type="button"
+                        onClick={() => setManualPuzzles(String(prevPuzzlesForModal))}
+                        className="text-[10px] font-mono px-2 py-0.5 rounded-lg bg-orange-500/15 border border-orange-500/35 text-orange-300 hover:bg-orange-500/25 transition-colors"
+                      >
+                        Veille : {prevPuzzlesForModal}
+                      </button>
+                    )}
+                  </div>
                   <input
                     ref={puzzlesInputRef}
                     type="number"
