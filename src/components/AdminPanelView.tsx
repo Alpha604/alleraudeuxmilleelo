@@ -104,7 +104,6 @@ import { auth } from '../firebase';
 import {
   blockIpAddressDirect,
   blockVisitor,
-  deleteTrustedIpTag,
   deleteVisitorRecord,
   fetchVisitorsList,
   getOrCreateVisitorId,

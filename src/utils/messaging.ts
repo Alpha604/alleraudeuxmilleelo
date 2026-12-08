@@ -964,18 +964,23 @@ function parseChatGroupMessageDoc(id: string, raw: Record<string, any>): ChatGro
   };
 }
 
-export function subscribeChatGroups(
-  isAdmin: boolean,
-  currentUid: string | null,
-  onUpdate: (groups: ChatGroupRecord[]) => void,
-  onError?: (err: unknown) => void
-): () => void {
+export function subscribeChatGroups({
+  isOwnerAdmin,
+  currentUid,
+  onUpdate,
+  onError,
+}: {
+  isOwnerAdmin: boolean;
+  currentUid: string | null;
+  onUpdate: (groups: ChatGroupRecord[]) => void;
+  onError?: (err: unknown) => void;
+}): () => void {
   if (!currentUid) {
     onUpdate([]);
     return () => {};
   }
 
-  if (isAdmin) {
+  if (isOwnerAdmin) {
     const q = query(collection(db, 'chatGroups'), orderBy('updatedAt', 'desc'), limit(120));
     return onSnapshot(
       q,

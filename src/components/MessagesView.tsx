@@ -626,6 +626,13 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
         setInChatSearchOpen((prev) => !prev);
         return;
       }
+      if (
+        detail.type !== 'whatsapp:reply' &&
+        detail.type !== 'whatsapp:react' &&
+        detail.type !== 'whatsapp:delete'
+      ) {
+        return;
+      }
 
       if (activeSelection?.kind === 'group' && activeGroupId) {
         const targetGrpMsg = groupMessages.find((m) => m.messageId === detail.messageId);

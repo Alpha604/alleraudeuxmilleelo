@@ -55,6 +55,17 @@ service cloud.firestore {
         );
     }
 
+    function isChatVerifiedUser() {
+      return isVerifiedUser() && (
+        isAdmin() ||
+        (
+          exists(/databases/$(database)/documents/googleAccounts/$(request.auth.uid)) &&
+          'chatVerified' in get(/databases/$(database)/documents/googleAccounts/$(request.auth.uid)).data &&
+          get(/databases/$(database)/documents/googleAccounts/$(request.auth.uid)).data.chatVerified == true
+        )
+      );
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -87,6 +98,14 @@ service cloud.firestore {
         );
     }
 
+    function existsChatGroup(groupId) {
+      return exists(/databases/$(database)/documents/chatGroups/$(groupId));
+    }
+
+    function getChatGroup(groupId) {
+      return get(/databases/$(database)/documents/chatGroups/$(groupId)).data;
+    }
+
     // 3. Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
     function isValidPlayerMirror(data, playerId) {
       return data.keys().hasAll([
@@ -99,6 +118,7 @@ service cloud.firestore {
           'ownerUid', 'username', 'project', 'sourceEngine', 'recordsCount',
           'startElo', 'targetElo', 'startDate', 'targetDate', 'selectedMode',
           'trajectoryModel', 'autoSyncMinutes', 'milestoneStep', 'theme', 'customColorsJson',
+          'enableContextMenu',
           'bestRating', 'bestMode', 'bullet', 'blitz', 'rapid', 'puzzles', 'jsonBinSyncedAt',
           'siteVersion', 'siteVersionNote', 'siteVersionTitle',
           'siteVersionCategory', 'siteVersionHistoryJson', 'siteVersionUpdatedAt',
@@ -121,6 +141,7 @@ service cloud.firestore {
         (!('milestoneStep' in data) || ((data.milestoneStep is int || data.milestoneStep is float) && data.milestoneStep >= 10 && data.milestoneStep <= 1000)) &&
         data.theme in ['dark', 'light', 'ocean', 'colors', 'system'] &&
         (!('customColorsJson' in data) || (data.customColorsJson is string && data.customColorsJson.size() <= 1200)) &&
+        (!('enableContextMenu' in data) || data.enableContextMenu is bool) &&
         isValidRatingField(data.bestRating) &&
         data.bestMode in ['bullet', 'blitz', 'rapid'] &&
         (!('bullet' in data) || isValidRatingField(data.bullet)) &&
@@ -274,6 +295,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'visitorId', 'ip', 'ipPrefix', 'ipHistory', 'deviceType', 'browser',
           'os', 'screen', 'currentTab', 'username', 'isGoogleAuth', 'googleUid', 'isAdminActive',
+          'isOnline',
           'firstSeen', 'lastSeen', 'connectionCount', 'blocked', 'blockedByIp',
           'blockedAt', 'blockReason', 'sourceOrigin', 'createdAt', 'updatedAt'
         ]) &&
@@ -292,6 +314,7 @@ service cloud.firestore {
         data.isGoogleAuth is bool &&
         (!('googleUid' in data) || (data.googleUid is string && data.googleUid.size() <= 128)) &&
         data.isAdminActive is bool &&
+        (!('isOnline' in data) || data.isOnline is bool) &&
         (data.firstSeen is int || data.firstSeen is float) && data.firstSeen >= 0 &&
         (data.lastSeen is int || data.lastSeen is float) && data.lastSeen >= 0 &&
         (data.connectionCount is int || data.connectionCount is float) && data.connectionCount >= 1 && data.connectionCount <= 1000000 &&
@@ -324,6 +347,24 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
+    function isValidTrustedIpTag(data, ipHash) {
+      return data.keys().hasAll([
+          'ipHash', 'ip', 'isHabitual', 'label', 'updatedAt', 'updatedByUid', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ipHash', 'ip', 'isHabitual', 'label', 'updatedAt', 'updatedByUid', 'createdAt'
+        ]) &&
+        isValidSha256Id(data.ipHash) &&
+        data.ipHash == ipHash &&
+        data.ip is string && data.ip.size() >= 1 && data.ip.size() <= 64 &&
+        data.isHabitual is bool &&
+        data.label is string && data.label.size() <= 48 &&
+        (data.updatedAt is int || data.updatedAt is float) && data.updatedAt >= 0 &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
     function isValidAvatarString(val) {
       return val is string &&
         val.size() <= 500 &&
@@ -331,6 +372,17 @@ service cloud.firestore {
           val == '' ||
           val.matches('^https://.*') ||
           val.matches('^preset:[a-z0-9\\-]+$')
+        );
+    }
+
+    function isValidChatAvatar(val) {
+      return val is string &&
+        val.size() <= 500 &&
+        (
+          val == '' ||
+          val.matches('^https://.*') ||
+          val.matches('^preset:[a-z0-9\\-]+$') ||
+          val.matches('^data:image/.*')
         );
     }
 
@@ -346,7 +398,8 @@ service cloud.firestore {
           'suspendedUntil', 'canEditProfile', 'nameLocked', 'avatarLocked', 'forceDisconnectAt',
           'customName', 'customTag', 'tagColor', 'adminNote', 'firstSeenAt', 'lastSeenAt',
           'connectionCount', 'lastIp', 'ipHistory', 'lastDeviceType', 'lastBrowser', 'lastOs',
-          'lastVisitorId', 'lastOrigin', 'createdAt', 'updatedAt'
+          'lastVisitorId', 'lastOrigin', 'isOnline', 'chatVerified', 'chatVerificationStatus',
+          'chatVerificationNote', 'chatVerificationRequestedAt', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.uid) &&
         data.uid == accountId &&
@@ -377,6 +430,11 @@ service cloud.firestore {
         data.lastOs is string && data.lastOs.size() >= 1 && data.lastOs.size() <= 40 &&
         data.lastVisitorId is string && data.lastVisitorId.size() <= 64 &&
         data.lastOrigin is string && data.lastOrigin.size() <= 120 &&
+        (!('isOnline' in data) || data.isOnline is bool) &&
+        (!('chatVerified' in data) || data.chatVerified is bool) &&
+        (!('chatVerificationStatus' in data) || data.chatVerificationStatus in ['none', 'pending', 'approved', 'rejected']) &&
+        (!('chatVerificationNote' in data) || (data.chatVerificationNote is string && data.chatVerificationNote.size() <= 240)) &&
+        (!('chatVerificationRequestedAt' in data) || ((data.chatVerificationRequestedAt is int || data.chatVerificationRequestedAt is float) && data.chatVerificationRequestedAt >= 0)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&
         data.updatedAt == request.time;
@@ -438,6 +496,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'configId', 'allowUserOnboarding', 'accountCreationPaused',
           'accountCreationPausedUntil', 'accountCreationPauseReason',
+          'bannedWordsMode', 'bannedWords',
           'updatedAtMs', 'updatedBy', 'updatedByUid', 'createdAt', 'updatedAt'
         ]) &&
         data.configId == 'global' &&
@@ -445,6 +504,8 @@ service cloud.firestore {
         (!('accountCreationPaused' in data) || data.accountCreationPaused is bool) &&
         (!('accountCreationPausedUntil' in data) || ((data.accountCreationPausedUntil is int || data.accountCreationPausedUntil is float) && data.accountCreationPausedUntil >= 0)) &&
         (!('accountCreationPauseReason' in data) || (data.accountCreationPauseReason is string && data.accountCreationPauseReason.size() <= 240)) &&
+        (!('bannedWordsMode' in data) || data.bannedWordsMode in ['block', 'warn', 'none']) &&
+        (!('bannedWords' in data) || (data.bannedWords is list && data.bannedWords.size() <= 120 && (data.bannedWords.size() == 0 || (data.bannedWords[0] is string && data.bannedWords[0].size() >= 1 && data.bannedWords[0].size() <= 40)))) &&
         (data.updatedAtMs is int || data.updatedAtMs is float) && data.updatedAtMs >= 0 &&
         data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 80 &&
         isValidId(data.updatedByUid) &&
@@ -574,7 +635,7 @@ service cloud.firestore {
         data.userId == userId &&
         data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 160 &&
         data.userDisplayName is string && data.userDisplayName.size() >= 1 && data.userDisplayName.size() <= 80 &&
-        isValidAvatarString(data.userPhotoUrl) &&
+        isValidChatAvatar(data.userPhotoUrl) &&
         data.lastMessagePreview is string && data.lastMessagePreview.size() <= 220 &&
         (data.lastMessageAtMs is int || data.lastMessageAtMs is float) && data.lastMessageAtMs >= 0 &&
         data.lastSenderRole in ['admin', 'user'] &&
@@ -612,7 +673,7 @@ service cloud.firestore {
         isValidId(data.senderUid) &&
         data.senderRole in ['admin', 'user'] &&
         data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
-        isValidAvatarString(data.senderAvatar) &&
+        isValidChatAvatar(data.senderAvatar) &&
         data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
         (!('replyToId' in data) || (data.replyToId is string && data.replyToId.size() <= 80)) &&
         (!('replyToSender' in data) || (data.replyToSender is string && data.replyToSender.size() <= 80)) &&
@@ -621,6 +682,98 @@ service cloud.firestore {
         (!('reactionUser' in data) || (data.reactionUser is string && data.reactionUser.size() <= 16)) &&
         (data.createdAtMs is int || data.createdAtMs is float) && data.createdAtMs >= 0 &&
         data.createdAt is timestamp;
+    }
+
+    function isValidChatGroup(data, groupId) {
+      return data.keys().hasAll([
+          'groupId', 'kind', 'name', 'description', 'avatarUrl', 'communityId',
+          'createdByUid', 'createdByName', 'isPublic', 'allowMemberMessages',
+          'memberUids', 'lastMessageText', 'lastMessageAt', 'lastSenderName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'groupId', 'kind', 'name', 'description', 'avatarUrl', 'communityId',
+          'createdByUid', 'createdByName', 'isPublic', 'allowMemberMessages',
+          'memberUids', 'lastMessageText', 'lastMessageAt', 'lastSenderName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.groupId) &&
+        data.groupId == groupId &&
+        data.kind in ['group', 'community'] &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.description is string && data.description.size() <= 300 &&
+        isValidChatAvatar(data.avatarUrl) &&
+        data.communityId is string && data.communityId.size() <= 80 &&
+        isValidId(data.createdByUid) &&
+        data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 80 &&
+        data.isPublic is bool &&
+        data.allowMemberMessages is bool &&
+        data.memberUids is list && data.memberUids.size() <= 200 &&
+        (data.memberUids.size() == 0 || (data.memberUids[0] is string && data.memberUids[0].size() <= 128)) &&
+        data.lastMessageText is string && data.lastMessageText.size() <= 220 &&
+        (data.lastMessageAt is int || data.lastMessageAt is float) && data.lastMessageAt >= 0 &&
+        data.lastSenderName is string && data.lastSenderName.size() <= 80 &&
+        (data.createdAt is int || data.createdAt is float) && data.createdAt >= 0 &&
+        (data.updatedAt is int || data.updatedAt is float) && data.updatedAt >= 0;
+    }
+
+    function isValidChatGroupMessage(data, groupId, messageId) {
+      return data.keys().hasAll([
+          'messageId', 'groupId', 'senderUid', 'senderName',
+          'senderPhotoUrl', 'senderRole', 'text', 'createdAt', 'deleted'
+        ]) &&
+        data.keys().hasOnly([
+          'messageId', 'groupId', 'senderUid', 'senderName',
+          'senderPhotoUrl', 'senderRole', 'text', 'createdAt', 'deleted',
+          'replyToId', 'replyToPreview', 'replyToSenderName', 'reactions'
+        ]) &&
+        isValidId(data.messageId) &&
+        data.messageId == messageId &&
+        isValidId(data.groupId) &&
+        data.groupId == groupId &&
+        isValidId(data.senderUid) &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+        isValidChatAvatar(data.senderPhotoUrl) &&
+        data.senderRole in ['admin', 'user'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+        (data.createdAt is int || data.createdAt is float) && data.createdAt >= 0 &&
+        data.deleted is bool &&
+        (!('replyToId' in data) || (data.replyToId is string && data.replyToId.size() <= 80)) &&
+        (!('replyToPreview' in data) || (data.replyToPreview is string && data.replyToPreview.size() <= 240)) &&
+        (!('replyToSenderName' in data) || (data.replyToSenderName is string && data.replyToSenderName.size() <= 80)) &&
+        (!('reactions' in data) || (data.reactions is map && data.reactions.size() <= 32));
+    }
+
+    function isValidModerationAlert(data, alertId) {
+      return data.keys().hasAll([
+          'alertId', 'uid', 'email', 'displayName', 'photoUrl',
+          'threadType', 'threadId', 'threadName', 'messagePreview',
+          'matchedWords', 'actionTaken', 'modeAtTime', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'alertId', 'uid', 'email', 'displayName', 'photoUrl',
+          'threadType', 'threadId', 'threadName', 'messagePreview',
+          'matchedWords', 'actionTaken', 'modeAtTime', 'status', 'createdAt',
+          'resolvedAt', 'resolvedBy'
+        ]) &&
+        isValidId(data.alertId) &&
+        data.alertId == alertId &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        isValidChatAvatar(data.photoUrl) &&
+        data.threadType in ['dm', 'group'] &&
+        data.threadId is string && data.threadId.size() <= 128 &&
+        data.threadName is string && data.threadName.size() <= 100 &&
+        data.messagePreview is string && data.messagePreview.size() <= 220 &&
+        data.matchedWords is list && data.matchedWords.size() >= 1 && data.matchedWords.size() <= 10 &&
+        data.matchedWords[0] is string && data.matchedWords[0].size() <= 40 &&
+        data.actionTaken in ['blocked', 'flagged'] &&
+        data.modeAtTime in ['block', 'warn'] &&
+        data.status in ['open', 'resolved'] &&
+        (data.createdAt is int || data.createdAt is float) && data.createdAt >= 0 &&
+        (!('resolvedAt' in data) || ((data.resolvedAt is int || data.resolvedAt is float) && data.resolvedAt >= 0)) &&
+        (!('resolvedBy' in data) || (data.resolvedBy is string && data.resolvedBy.size() <= 80));
     }
 
     // 4. Collection Rules
@@ -651,6 +804,7 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly([
           'recordsCount', 'startElo', 'targetElo', 'startDate', 'targetDate',
           'selectedMode', 'trajectoryModel', 'autoSyncMinutes', 'milestoneStep', 'theme', 'customColorsJson',
+          'enableContextMenu',
           'bestRating', 'bestMode', 'bullet', 'blitz', 'rapid', 'puzzles',
           'jsonBinSyncedAt', 'siteVersion', 'siteVersionNote', 'siteVersionTitle',
           'siteVersionCategory', 'siteVersionHistoryJson', 'siteVersionUpdatedAt',
@@ -797,8 +951,8 @@ service cloud.firestore {
             isAdmin() &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'ip', 'ipPrefix', 'ipHistory', 'deviceType', 'browser', 'os', 'screen',
-              'currentTab', 'username', 'isGoogleAuth', 'googleUid', 'isAdminActive', 'lastSeen',
-              'connectionCount', 'blocked', 'blockedByIp', 'blockedAt', 'blockReason',
+              'currentTab', 'username', 'isGoogleAuth', 'googleUid', 'isAdminActive', 'isOnline',
+              'lastSeen', 'connectionCount', 'blocked', 'blockedByIp', 'blockedAt', 'blockReason',
               'sourceOrigin', 'updatedAt'
             ])
           ) ||
@@ -806,8 +960,8 @@ service cloud.firestore {
             incoming().isAdminActive == false &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'ip', 'ipPrefix', 'ipHistory', 'deviceType', 'browser', 'os', 'screen',
-              'currentTab', 'username', 'isGoogleAuth', 'googleUid', 'isAdminActive', 'lastSeen',
-              'connectionCount', 'sourceOrigin', 'updatedAt'
+              'currentTab', 'username', 'isGoogleAuth', 'googleUid', 'isAdminActive', 'isOnline',
+              'lastSeen', 'connectionCount', 'sourceOrigin', 'updatedAt'
             ])
           )
         );
@@ -833,7 +987,26 @@ service cloud.firestore {
       allow delete: if isValidSha256Id(ipHash) && isAdmin();
     }
 
-    // PII-Isolated Google Accounts Registry (Admin moderation, personalization & IP telemetry)
+    // Admin Habitual IP Tags & Labels
+    match /trustedIpTags/{ipHash} {
+      allow get: if isValidSha256Id(ipHash) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidSha256Id(ipHash) &&
+        isAdmin() &&
+        isValidTrustedIpTag(incoming(), ipHash) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidSha256Id(ipHash) &&
+        isAdmin() &&
+        isValidTrustedIpTag(incoming(), ipHash) &&
+        incoming().ipHash == existing().ipHash &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'ip', 'isHabitual', 'label', 'updatedAt', 'updatedByUid'
+        ]);
+      allow delete: if isValidSha256Id(ipHash) && isAdmin();
+    }
+
+    // PII-Isolated Google Accounts Registry (Admin moderation, personalization, WhatsNews verification & IP telemetry)
     match /googleAccounts/{accountId} {
       allow get: if isValidId(accountId) && isVerifiedUser() && (
         accountId == request.auth.uid || isAdmin()
@@ -859,7 +1032,11 @@ service cloud.firestore {
             (!('nameLocked' in incoming()) || incoming().nameLocked == false) &&
             (!('avatarLocked' in incoming()) || incoming().avatarLocked == false) &&
             (!('suspendedUntil' in incoming()) || incoming().suspendedUntil == 0) &&
-            (!('forceDisconnectAt' in incoming()) || incoming().forceDisconnectAt == 0)
+            (!('forceDisconnectAt' in incoming()) || incoming().forceDisconnectAt == 0) &&
+            (!('chatVerified' in incoming()) || incoming().chatVerified == false) &&
+            (!('chatVerificationStatus' in incoming()) || incoming().chatVerificationStatus == 'none') &&
+            (!('chatVerificationNote' in incoming()) || incoming().chatVerificationNote == '') &&
+            (!('chatVerificationRequestedAt' in incoming()) || incoming().chatVerificationRequestedAt == 0)
           )
         );
       allow update: if isValidId(accountId) &&
@@ -877,7 +1054,9 @@ service cloud.firestore {
               'suspendedUntil', 'canEditProfile', 'nameLocked', 'avatarLocked', 'forceDisconnectAt',
               'customName', 'customTag', 'tagColor', 'adminNote', 'lastSeenAt',
               'connectionCount', 'lastIp', 'ipHistory', 'lastDeviceType',
-              'lastBrowser', 'lastOs', 'lastVisitorId', 'lastOrigin', 'updatedAt'
+              'lastBrowser', 'lastOs', 'lastVisitorId', 'lastOrigin',
+              'isOnline', 'chatVerified', 'chatVerificationStatus',
+              'chatVerificationNote', 'chatVerificationRequestedAt', 'updatedAt'
             ])
           ) ||
           (
@@ -886,7 +1065,9 @@ service cloud.firestore {
               'googleDisplayName', 'photoUrl', 'customName', 'customPhotoUrl',
               'lastSeenAt', 'connectionCount', 'lastIp', 'ipHistory',
               'lastDeviceType', 'lastBrowser', 'lastOs', 'lastVisitorId',
-              'lastOrigin', 'updatedAt'
+              'lastOrigin', 'isOnline',
+              'chatVerificationStatus', 'chatVerificationNote', 'chatVerificationRequestedAt',
+              'updatedAt'
             ]) &&
             (
               incoming().customName == existing().customName ||
@@ -906,6 +1087,16 @@ service cloud.firestore {
                 'canEditProfile' in existing() &&
                 existing().canEditProfile == true &&
                 (!('avatarLocked' in existing()) || existing().avatarLocked == false)
+              )
+            ) &&
+            (
+              !incoming().diff(existing()).affectedKeys().hasAny([
+                'chatVerificationStatus', 'chatVerificationNote', 'chatVerificationRequestedAt'
+              ]) ||
+              (
+                !isAccountDataRestricted(existing()) &&
+                incoming().chatVerificationStatus == 'pending' &&
+                (!('chatVerified' in existing()) || existing().chatVerified == false)
               )
             )
           )
@@ -936,7 +1127,7 @@ service cloud.firestore {
       allow delete: if configId == 'global' && isAdmin();
     }
 
-    // Global Admin Toggle for Multi-User Onboarding & Account Creation Pause
+    // Global Admin Toggle for Multi-User Onboarding, Account Creation Pause & WhatsNews Banned Words
     match /platformConfig/{configId} {
       allow get: if configId == 'global' && isVerifiedUser();
       allow list: if false;
@@ -952,6 +1143,7 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly([
           'allowUserOnboarding', 'accountCreationPaused',
           'accountCreationPausedUntil', 'accountCreationPauseReason',
+          'bannedWordsMode', 'bannedWords',
           'updatedAtMs', 'updatedBy', 'updatedByUid', 'updatedAt'
         ]);
       allow delete: if configId == 'global' && isAdmin();
@@ -1099,7 +1291,7 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
-    // Direct Messagerie Conversations (Admin <-> User, with Blocking & Server Anti-Spam)
+    // Direct Messagerie Conversations (Admin <-> Verified Chat User, with Blocking & Server Anti-Spam)
     match /conversations/{userId} {
       allow get: if isValidId(userId) && isVerifiedUser() && (
         isAdmin() ||
@@ -1118,6 +1310,7 @@ service cloud.firestore {
           (
             userId == request.auth.uid &&
             !isGoogleAccountRestricted() &&
+            isChatVerifiedUser() &&
             incoming().chatBlocked == false &&
             incoming().chatBlockedAt == 0 &&
             incoming().chatBlockReason == '' &&
@@ -1147,8 +1340,9 @@ service cloud.firestore {
                 incoming().diff(existing()).affectedKeys().hasOnly(['unreadByUser', 'lastReadByUserAtMs', 'updatedAt']) &&
                 incoming().unreadByUser == 0
               ) ||
-              // Case B: User sends a message (enforces block, mute, and 2-second server rate limit)
+              // Case B: Verified chat user sends a message (enforces block, mute, and 2-second server rate limit)
               (
+                isChatVerifiedUser() &&
                 existing().chatBlocked == false &&
                 existing().spamMutedUntilMs <= request.time.toMillis() &&
                 incoming().lastSenderRole == 'user' &&
@@ -1196,6 +1390,7 @@ service cloud.firestore {
               incoming().senderUid == request.auth.uid &&
               incoming().senderRole == 'user' &&
               !isGoogleAccountRestricted() &&
+              isChatVerifiedUser() &&
               existsAfter(/databases/$(database)/documents/conversations/$(userId)) &&
               getAfter(/databases/$(database)/documents/conversations/$(userId)).data.chatBlocked == false &&
               getAfter(/databases/$(database)/documents/conversations/$(userId)).data.lastUserMessageAt == request.time
@@ -1221,6 +1416,7 @@ service cloud.firestore {
             (
               userId == request.auth.uid &&
               !isGoogleAccountRestricted() &&
+              isChatVerifiedUser() &&
               (!exists(/databases/$(database)/documents/conversations/$(userId)) ||
                 get(/databases/$(database)/documents/conversations/$(userId)).data.chatBlocked == false) &&
               incoming().diff(existing()).affectedKeys().hasOnly(['reactionUser'])
@@ -1228,6 +1424,163 @@ service cloud.firestore {
           );
         allow delete: if isValidId(userId) && isValidId(messageId) && isAdmin();
       }
+    }
+
+    // WhatsNews Groupes & Communautés
+    match /chatGroups/{groupId} {
+      allow get: if isValidId(groupId) && isVerifiedUser() && (
+        isAdmin() ||
+        (
+          !isGoogleAccountRestricted() &&
+          (resource == null || resource.data.isPublic == true || request.auth.uid in resource.data.memberUids)
+        )
+      );
+      allow list: if isVerifiedUser() && (
+        isAdmin() ||
+        (
+          !isGoogleAccountRestricted() &&
+          (resource.data.isPublic == true || request.auth.uid in resource.data.memberUids)
+        )
+      );
+      allow create: if isValidId(groupId) &&
+        isAdmin() &&
+        isValidChatGroup(incoming(), groupId) &&
+        incoming().createdByUid == request.auth.uid;
+      allow update: if isValidId(groupId) &&
+        isVerifiedUser() &&
+        isValidChatGroup(incoming(), groupId) &&
+        incoming().groupId == existing().groupId &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'description', 'avatarUrl', 'communityId', 'isPublic',
+              'allowMemberMessages', 'memberUids', 'lastMessageText',
+              'lastMessageAt', 'lastSenderName', 'updatedAt'
+            ])
+          ) ||
+          (
+            !isGoogleAccountRestricted() &&
+            isChatVerifiedUser() &&
+            existing().isPublic == true &&
+            !(request.auth.uid in existing().memberUids) &&
+            (request.auth.uid in incoming().memberUids) &&
+            incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+            incoming().memberUids.hasAll(existing().memberUids) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+          ) ||
+          (
+            !isGoogleAccountRestricted() &&
+            (request.auth.uid in existing().memberUids) &&
+            !(request.auth.uid in incoming().memberUids) &&
+            existing().memberUids.size() == incoming().memberUids.size() + 1 &&
+            existing().memberUids.hasAll(incoming().memberUids) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+          ) ||
+          (
+            !isGoogleAccountRestricted() &&
+            isChatVerifiedUser() &&
+            existing().allowMemberMessages == true &&
+            (request.auth.uid in existing().memberUids) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'lastMessageText', 'lastMessageAt', 'lastSenderName', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(groupId) && isAdmin();
+
+      match /messages/{messageId} {
+        allow get: if isValidId(groupId) && isValidId(messageId) && isVerifiedUser() && (
+          isAdmin() ||
+          (
+            !isGoogleAccountRestricted() &&
+            existsChatGroup(groupId) &&
+            (getChatGroup(groupId).isPublic == true || request.auth.uid in getChatGroup(groupId).memberUids)
+          )
+        );
+        allow list: if isValidId(groupId) && isVerifiedUser() && (
+          isAdmin() ||
+          (
+            !isGoogleAccountRestricted() &&
+            existsChatGroup(groupId) &&
+            (getChatGroup(groupId).isPublic == true || request.auth.uid in getChatGroup(groupId).memberUids)
+          )
+        );
+        allow create: if isValidId(groupId) &&
+          isValidId(messageId) &&
+          isVerifiedUser() &&
+          isValidChatGroupMessage(incoming(), groupId, messageId) &&
+          incoming().senderUid == request.auth.uid &&
+          incoming().deleted == false &&
+          existsAfter(/databases/$(database)/documents/chatGroups/$(groupId)) &&
+          (
+            (
+              isAdmin() &&
+              incoming().senderRole == 'admin'
+            ) ||
+            (
+              !isGoogleAccountRestricted() &&
+              isChatVerifiedUser() &&
+              incoming().senderRole == 'user' &&
+              existsChatGroup(groupId) &&
+              getChatGroup(groupId).allowMemberMessages == true &&
+              (request.auth.uid in getChatGroup(groupId).memberUids) &&
+              getAfter(/databases/$(database)/documents/chatGroups/$(groupId)).data.lastMessageAt == incoming().createdAt
+            )
+          );
+        allow update: if isValidId(groupId) &&
+          isValidId(messageId) &&
+          isVerifiedUser() &&
+          isValidChatGroupMessage(incoming(), groupId, messageId) &&
+          incoming().messageId == existing().messageId &&
+          incoming().groupId == existing().groupId &&
+          incoming().senderUid == existing().senderUid &&
+          incoming().senderName == existing().senderName &&
+          incoming().senderPhotoUrl == existing().senderPhotoUrl &&
+          incoming().senderRole == existing().senderRole &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            (
+              isAdmin() &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['reactions', 'deleted', 'text'])
+            ) ||
+            (
+              !isGoogleAccountRestricted() &&
+              isChatVerifiedUser() &&
+              existing().deleted == false &&
+              existsChatGroup(groupId) &&
+              (getChatGroup(groupId).isPublic == true || request.auth.uid in getChatGroup(groupId).memberUids) &&
+              incoming().deleted == existing().deleted &&
+              incoming().text == existing().text &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['reactions'])
+            )
+          );
+        allow delete: if isValidId(groupId) && isValidId(messageId) && isAdmin();
+      }
+    }
+
+    // WhatsNews Banned-Words Moderation Alerts
+    match /moderationAlerts/{alertId} {
+      allow get: if isValidId(alertId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(alertId) &&
+        isVerifiedUser() &&
+        isValidModerationAlert(incoming(), alertId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().status == 'open' &&
+        !('resolvedAt' in incoming()) &&
+        !('resolvedBy' in incoming()) &&
+        !isGoogleAccountRestricted();
+      allow update: if isValidId(alertId) &&
+        isAdmin() &&
+        isValidModerationAlert(incoming(), alertId) &&
+        incoming().alertId == existing().alertId &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolvedAt', 'resolvedBy']);
+      allow delete: if isValidId(alertId) && isAdmin();
     }
   }
 }

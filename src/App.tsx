@@ -203,6 +203,57 @@ import {
   triggerNotificationHaptic,
 } from './utils/notifications';
 
+const TAB_TO_PATH: Record<NavTab, string> = {
+  dashboard: '/',
+  charts: '/charts',
+  calendar: '/calendar',
+  history: '/sync',
+  messages: '/whatsnews',
+  profile: '/profile',
+  iframe: '/iframe',
+  settings: '/settings',
+  admin: '/admin',
+};
+
+function resolveTabFromPathname(pathname: string): NavTab {
+  const clean = (pathname || '/').trim().toLowerCase().replace(/\/+$/, '') || '/';
+  switch (clean) {
+    case '/whatsnews':
+    case '/messages':
+    case '/chat':
+      return 'messages';
+    case '/sync':
+    case '/history':
+    case '/historique':
+      return 'history';
+    case '/charts':
+    case '/graphique':
+    case '/graphiques':
+      return 'charts';
+    case '/calendar':
+    case '/calendrier':
+      return 'calendar';
+    case '/profile':
+    case '/profil':
+      return 'profile';
+    case '/iframe':
+    case '/embed':
+      return 'iframe';
+    case '/settings':
+    case '/parametres':
+    case '/parametre':
+      return 'settings';
+    case '/admin':
+    case '/administration':
+      return 'admin';
+    case '/':
+    case '/dashboard':
+    case '/tableau-de-bord':
+    default:
+      return 'dashboard';
+  }
+}
+
 export default function App() {
   // Strict Iframe & Embed Mode Detection
   const isIframe = useMemo(() => isRunningInIframe(), []);
@@ -281,8 +332,13 @@ export default function App() {
     return getStoredSyncHistory('alpharomeo1500');
   });
 
-  // Navigation tab
-  const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
+  // Navigation tab synchronized with clean URL paths (/whatsnews, /sync, /charts, etc.)
+  const [currentTab, setCurrentTab] = useState<NavTab>(() => {
+    if (typeof window === 'undefined' || isExplicitReadOnlyEmbed()) return 'dashboard';
+    return resolveTabFromPathname(window.location.pathname);
+  });
+  const isPopStateNavRef = useRef<boolean>(false);
+  const hasSyncedInitialPathRef = useRef<boolean>(false);
   const [previewColors, setPreviewColors] = useState<SiteColorPreferences | null>(null);
 
   // Live state
@@ -663,17 +719,45 @@ export default function App() {
     return () => unsub();
   }, [googleAuthState.signedIn, googleAuthState.uid]);
 
-  // Subscribe to all Google accounts directory when Owner Admin A2F is active
+  // Subscribe to all Google accounts directory & WhatsNews moderation alerts when Owner is signed in
   useEffect(() => {
-    if (!googleAuthState.isOwner || !isAdmin) {
+    if (!googleAuthState.ready || !googleAuthState.signedIn || !googleAuthState.isOwner) {
       setAdminGoogleAccounts([]);
+      seenPendingChatUidsRef.current = null;
       return;
     }
     const unsub = subscribeAllGoogleAccountsFirestore({
-      onUpdate: (list) => setAdminGoogleAccounts(list),
+      onUpdate: (list) => {
+        if (seenPendingChatUidsRef.current === null) {
+          seenPendingChatUidsRef.current = new Set(
+            list
+              .filter((a) => a.role !== 'owner' && !a.chatVerified && a.chatVerificationStatus === 'pending')
+              .map((a) => a.uid)
+          );
+        }
+        setAdminGoogleAccounts(list);
+      },
     });
     return () => unsub();
-  }, [googleAuthState.isOwner, isAdmin]);
+  }, [googleAuthState.ready, googleAuthState.signedIn, googleAuthState.isOwner]);
+
+  useEffect(() => {
+    if (!googleAuthState.ready || !googleAuthState.signedIn || !googleAuthState.isOwner) {
+      setModerationAlerts([]);
+      seenAlertIdsRef.current = null;
+      return;
+    }
+    const unsub = subscribeModerationAlertsAdmin(
+      (list) => {
+        if (seenAlertIdsRef.current === null) {
+          seenAlertIdsRef.current = new Set(list.map((a) => a.id));
+        }
+        setModerationAlerts(list);
+      },
+      () => {}
+    );
+    return () => unsub();
+  }, [googleAuthState.ready, googleAuthState.signedIn, googleAuthState.isOwner]);
 
   // Subscribe to global platformConfig (admin toggle for multi-user onboarding)
   useEffect(() => {
@@ -1381,6 +1465,98 @@ export default function App() {
     },
     [notifPrefs]
   );
+
+  // Sync browser URL path <-> currentTab & handle browser Back/Forward
+  useEffect(() => {
+    if (readOnlyEmbed || typeof window === 'undefined') return;
+    const onPopState = () => {
+      isPopStateNavRef.current = true;
+      setCurrentTab(resolveTabFromPathname(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [readOnlyEmbed]);
+
+  useEffect(() => {
+    if (readOnlyEmbed || typeof window === 'undefined') return;
+    const targetPath = TAB_TO_PATH[currentTab] || '/';
+    const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
+    const suffix = `${window.location.search || ''}${window.location.hash || ''}`;
+
+    if (isPopStateNavRef.current) {
+      isPopStateNavRef.current = false;
+      hasSyncedInitialPathRef.current = true;
+      if (currentPath !== targetPath) {
+        window.history.replaceState(null, '', `${targetPath}${suffix}`);
+      }
+      return;
+    }
+
+    if (!hasSyncedInitialPathRef.current) {
+      hasSyncedInitialPathRef.current = true;
+      if (currentPath !== targetPath) {
+        window.history.replaceState(null, '', `${targetPath}${suffix}`);
+      }
+      return;
+    }
+
+    if (currentPath !== targetPath) {
+      window.history.pushState(null, '', `${targetPath}${suffix}`);
+    }
+  }, [currentTab, readOnlyEmbed]);
+
+  // Real-time Admin Toast Notifications for WhatsNews Banned Words & Chat Verification Requests
+  useEffect(() => {
+    if (!googleAuthState.isOwner || seenAlertIdsRef.current === null) return;
+    const seen = seenAlertIdsRef.current;
+    const newlyOpened: ModerationAlertRecord[] = [];
+    for (const alert of moderationAlerts) {
+      if (!seen.has(alert.id)) {
+        seen.add(alert.id);
+        if (alert.status === 'open') {
+          newlyOpened.push(alert);
+        }
+      }
+    }
+    if (newlyOpened.length > 0) {
+      const latest = newlyOpened[0];
+      const wordsStr = latest.matchedWords.slice(0, 3).join(', ');
+      showToast(
+        `${latest.displayName} a utilisé un terme interdit${wordsStr ? ` (${wordsStr})` : ''} dans ${
+          latest.threadType === 'group' ? `le salon "${latest.threadName || 'Groupe'}"` : 'WhatsNews'
+        }.`,
+        'warning',
+        'Alerte modération WhatsNews',
+        { bypassDnd: true, persist: true, targetTab: 'messages' }
+      );
+    }
+  }, [moderationAlerts, googleAuthState.isOwner, showToast]);
+
+  useEffect(() => {
+    if (!googleAuthState.isOwner || seenPendingChatUidsRef.current === null) return;
+    const seen = seenPendingChatUidsRef.current;
+    const newRequesters: GoogleAccountRecord[] = [];
+    for (const acc of adminGoogleAccounts) {
+      const isPending =
+        acc.role !== 'owner' && !acc.chatVerified && acc.chatVerificationStatus === 'pending';
+      if (isPending && !seen.has(acc.uid)) {
+        seen.add(acc.uid);
+        newRequesters.push(acc);
+      } else if (!isPending && seen.has(acc.uid)) {
+        seen.delete(acc.uid);
+      }
+    }
+    if (newRequesters.length > 0) {
+      const latest = newRequesters[0];
+      const label = resolveEffectiveAccountName(latest);
+      showToast(
+        `${label} demande la validation pour discuter sur WhatsNews.`,
+        'info',
+        'Validation WhatsNews requise',
+        { bypassDnd: true, persist: true, targetTab: 'messages' }
+      );
+    }
+  }, [adminGoogleAccounts, googleAuthState.isOwner, showToast]);
 
   // Enforce timed suspension auto-unlock tick & admin force-disconnect signal
   useEffect(() => {
